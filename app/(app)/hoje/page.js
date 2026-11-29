@@ -23,6 +23,8 @@ import MoedaHex from '@/components/MoedaHex';
 
 export const dynamic = 'force-dynamic';
 
+const ESTRELA_D = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
+
 export default async function Hoje({ searchParams }) {
   const sp = await searchParams;
   const { supabase, eu, membros, gestor, familia: fam } = await exigirMembro();
@@ -41,8 +43,6 @@ export default async function Hoje({ searchParams }) {
   const seg = addDias(dia, -((diaSemana(dia) + 6) % 7)), dom = addDias(seg, 6);
   const lista = await ocorrencias(supabase, { de: addDias(dia, -7), ate: dom, membros: [alvo.id] });
   const comSt = lista.map((o) => ({ o, st: statusExibido(o, hoje) }));
-  const daSemana = comSt.filter((x) => x.o.data >= seg && x.o.data <= dom && x.st !== 'adiada');
-  const semFeitas = daSemana.filter((x) => x.st.startsWith('cumprida')).length;
   const prio = (a, b) => (b.o.tarefa?.prioritaria ? 1 : 0) - (a.o.tarefa?.prioritaria ? 1 : 0);
   const doDia = comSt.filter((x) => x.o.data === dia);
   const pendentesAntes = comSt.filter((x) => x.o.data < dia && (x.st === 'atrasada'));
@@ -54,7 +54,9 @@ export default async function Hoje({ searchParams }) {
   const restantes = doDia.filter((x) => !x.st.startsWith('cumprida') && !['adiada', 'adiamento_pedido'].includes(x.st)).length;
   // @regra 28/11 Thomas: tudo feito antes das 19h NÃO parece dia encerrado (pode entrar tarefa nova): "por enquanto". Vale para todos os perfis.
   const porEnquanto = dia === hoje && total > 0 && feitas === total && Number(agoraHHMM().slice(0, 2)) < 19;
-  const estrelas = visaoCrianca(alvo) && total ? Math.round((feitas / total) * 5) : null;
+  // @decisao 29/11 Thomas (opção C): UMA conta só no quadro azul. Criança: uma estrela por tarefa (até 8; mais que isso,
+  // uma estrela grande com "10 de 12"). Adolescente e adulto: "N de M feitas" com a barra. A conta da semana fica na Evolução.
+  const estrelasDia = visaoCrianca(alvo) && total > 0;
   // Para a comemoração do fim do dia: dias seguidos com tudo feito (contando hoje) e os dias completos da semana.
   const diaOk = (d) => { const l = comSt.filter((x) => x.o.data === d && x.st !== 'adiada'); return l.length > 0 && l.every((x) => x.st.startsWith('cumprida')); };
   let seqAntes = 0; while (seqAntes < 7 && diaOk(addDias(hoje, -(seqAntes + 1)))) seqAntes++;
@@ -96,6 +98,14 @@ export default async function Hoje({ searchParams }) {
   const novaHref = `/tarefas/nova?${new URLSearchParams({ ...(dia !== hoje ? { d: dia } : {}), ...(gestor ? { m: alvo.id } : {}), volta: `/hoje${veTodos ? `?m=${alvo.id}` : ''}` })}`;
   const temLado = desAlvo.length > 0 || cofre || (des && !gestor && alvo.id === eu.id && pfAlvo !== 'c' && !desAlvo.some((d) => d.membro_id));
 
+  // Pílula de mel com as moedas ganhas hoje (destino das moedas que voam). @decisao 29/11 Thomas aprovou.
+  const pilulaMoedas = moedasHoje != null && (
+    <span className="fd-moedas" data-moedas-caixa="" aria-label={`${moedasHoje} ${moedasHoje === 1 ? 'moeda ganha' : 'moedas ganhas'} hoje`}>
+      <span className="ic" data-moedas-ic=""><MoedaHex tam={22} /></span>
+      <span aria-hidden="true">+<span data-moedas-alvo="" data-moedas-valor={moedasHoje} data-moedas-novo="1">{moedasHoje}</span></span><small aria-hidden="true">hoje</small>
+    </span>
+  );
+
   return (
     <main className="estreito hoje-tela">
       <div className="cab">
@@ -128,23 +138,19 @@ export default async function Hoje({ searchParams }) {
       })}
 
       {/* Tarefas primeiro (U1): o quadro azul vira uma faixa fina. */}
-      <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas`}>
-        {/* @decisao 29/11 Thomas: "Semana: 5 de 12 tarefas" parecia 12 semanas; agora diz que são tarefas da semana. */}
-        <div className="faixa-l"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{daSemana.length > 0 && <small>{semFeitas} de {daSemana.length} tarefas da semana</small>}</div>
-        <div className="barra"><div style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} /></div>
-        {estrelas != null && (
+      <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas${porEnquanto ? ', por enquanto' : ''}`}>
+        {estrelasDia ? (
           <div className="fd-baixo">
-            <div className="estrelas" aria-label={`${estrelas} de 5 estrelas hoje${porEnquanto ? ', por enquanto' : ''}`}>
-              {[0, 1, 2, 3, 4].map((i) => <svg key={i} width="22" height="22" viewBox="0 0 24 24" className={i < estrelas ? 'on' : ''} aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}
-            </div>
-            {/* @decisao 29/11 Thomas aprovou: estrelas = progresso do dia; a pílula de mel = moedas ganhas hoje (destino das moedas que voam). */}
-            {moedasHoje != null && (
-              <span className="fd-moedas" data-moedas-caixa="" aria-label={`${moedasHoje} ${moedasHoje === 1 ? 'moeda ganha' : 'moedas ganhas'} hoje`}>
-                <span className="ic" data-moedas-ic=""><MoedaHex tam={22} /></span>
-                <span aria-hidden="true">+<span data-moedas-alvo="" data-moedas-valor={moedasHoje} data-moedas-novo="1">{moedasHoje}</span></span><small aria-hidden="true">hoje</small>
-              </span>
-            )}
+            {total <= 8
+              ? <div className="estrelas uma" aria-hidden="true">{Array.from({ length: total }, (_, i) => <svg key={i} width="24" height="24" viewBox="0 0 24 24" className={i < feitas ? 'on' : ''}><path d={ESTRELA_D} /></svg>)}</div>
+              : <div className="estrelas uma muitas" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" className="on"><path d={ESTRELA_D} /></svg><b>{feitas} de {total}</b></div>}
+            {pilulaMoedas}
           </div>
+        ) : (
+          <>
+            <div className="faixa-l fd-linha"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{pilulaMoedas}</div>
+            <div className="barra"><div style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} /></div>
+          </>
         )}
       </div>
 
