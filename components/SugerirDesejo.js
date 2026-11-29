@@ -24,7 +24,8 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
   return (
     <>
       <button type="button" className="btn" disabled={cheio} onClick={() => setAberto(true)}><Icone nome="mais" tam={18} cor="#fff" />Desejo</button>
-      {aberto && (
+      {/* @cuidado 29/11 (erro do Thomas): a folha de Sugestões (z-index 60) abria ATRÁS do balão (z-index 1000). Agora o balão some enquanto a folha está aberta; o que foi digitado fica guardado no estado. */}
+      {aberto && !folha && (
         <div className="balao-fundo" onClick={(e) => { if (e.target === e.currentTarget) fechar(); }}>
           <div className="balao" role="dialog" aria-modal="true" aria-labelledby="desejo-tit">
             <div className="balao-ic" style={{ background: 'var(--mel-fundo)', color: 'var(--mel)' }}><Icone nome="presente" tam={26} /></div>
