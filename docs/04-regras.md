@@ -61,7 +61,8 @@ Cada um tem cabeçalho `@arquivo` explicando o que faz e quem usa. Por tipo: **r
 - **Engrenagem**: só liga/desliga pessoas e as regras "Pode adiar" e "Exige justificativa" (`salvarLancamentoTela`, só para outras pessoas).
 - **Responsáveis e adultos** lançam o previsto; **criança e adolescente** só lançam o dia de ontem, com o previsto fixo definido pelos responsáveis (lido por `ra_tela_previsto_dia`).
 - **Criança** vê estrelas (`components/TelaEstrelas.js`); os demais veem o gráfico de sempre (`TelaGrafico`).
-- Foto/galeria: `components/Foto.js` com `redondo`, igual na tela e no cartão da tarefa em Hoje.
+- Foto/galeria: `components/Foto.js` com `redondo`, igual na tela e no cartão da tarefa em Hoje. O modo padrão (ex.: Novo desejo) também usa os 2 botões redondos azuis, com "Foto opcional" ao lado.
+- Folha aberta de dentro de um balão (ex.: Sugestões do Novo desejo): classe `folha sobre-balao`, senão ela fica atrás do balão.
 - **Lançar ontem** aceita só celular, só computador ou os dois; se os dois ficarem vazios, `salvarTelaReal` devolve "Preencha o tempo do celular ou do computador. Pelo menos um deles." (sem o balão do navegador).
 - **"Usar o mesmo de"** (previsto): uma linha, à direita, botão azul pequeno (`.hoje-peq`) com o nome; com 2 ou mais pessoas vira "Copiar de…" e abre a lista.
 

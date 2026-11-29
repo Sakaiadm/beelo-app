@@ -1,7 +1,7 @@
 'use client';
 // @arquivo  Foto.js: foto do dia da tarefa (câmera ou galeria), com data da foto.
 // @tipo     componente
-// @usa      lib/supabase/client, lib/rede, lib/exif, ./Icone (modo `redondo`: 2 ícones azuis, usado no tempo de tela)
+// @usa      lib/supabase/client, lib/rede, lib/exif, ./Icone (modo `redondo` e modo padrão: 2 botões redondos azuis; o padrão mostra também "Foto opcional")
 // @usado-por components/Reportar.js, components/SugerirDesejo.js, components/Tarefa.js, components/TelaForms.js
 import { useRef, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -89,8 +89,9 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
         </div>
       ) : (
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="btn sec peq icone" aria-label="Tirar foto" title="Tirar foto" onClick={() => cam.current.click()}><Icone nome="camera" tam={20} /></button>
-        <button type="button" className="btn sec peq icone" aria-label="Escolher da galeria" title="Escolher da galeria" onClick={() => gal.current.click()}><Icone nome="galeria" tam={20} /></button>
+        {/* @decisao 29/11 Thomas: câmera e galeria no padrão do app (botão redondo azul com ícone branco), como no tempo de tela. */}
+        <button type="button" className="btn icone redondo" aria-label="Tirar foto" title="Tirar foto" onClick={() => cam.current.click()}><Icone nome="camera" tam={22} cor="#fff" /></button>
+        <button type="button" className="btn icone redondo" aria-label="Escolher da galeria" title="Escolher da galeria" onClick={() => gal.current.click()}><Icone nome="galeria" tam={22} cor="#fff" /></button>
         {estado.previa && <img src={estado.previa} alt="Prévia da foto" className="foto-mini" />}
         <span style={{ fontSize: 'var(--f-apoio)', color: estado.msg.startsWith('Essa foto') ? 'var(--erro)' : 'var(--cinza)' }}>
           {estado.msg || (obrigatoria ? 'Foto obrigatória' : 'Foto opcional') + (soHoje ? ' · de hoje' : '')}

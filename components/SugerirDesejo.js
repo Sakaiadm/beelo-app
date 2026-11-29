@@ -6,6 +6,7 @@
 // @decisao  28/11 Thomas: mesmo padrão da Nova tarefa: botão azul "+ Desejo" no alto, rótulo + botão Sugestões (lâmpada) acima do campo,
 //           folha de Sugestões em categorias (grade com ícones). Tocar numa ideia só preenche o nome; quem confirma é a pessoa.
 // @cuidado  os preços não são escolhidos aqui: os responsáveis combinam o valor ao responder.
+//           A folha de Sugestões abre POR CIMA do balão do cadastro: precisa da classe `sobre-balao` (o balão usa z-index 1000).
 import { useState } from 'react';
 import Form from './Form';
 import Foto from './Foto';
@@ -46,7 +47,7 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
         </div>
       )}
       {aberto && folha && (
-        <div className="folha" role="dialog" aria-modal="true" aria-label="Sugestões de desejos">
+        <div className="folha sobre-balao" role="dialog" aria-modal="true" aria-label="Sugestões de desejos">
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(false)}><Icone nome="esq" tam={26} /></button><h2>Sugestões</h2></div>
             <div className="grade-cat" role="group" aria-label="Categoria">
