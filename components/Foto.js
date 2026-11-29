@@ -26,6 +26,7 @@ function fotoDeHoje(d) {
   const hoje = dia(new Date()), ontem = dia(new Date(Date.now() - 86400e3));
   return dia(d) === hoje || (dia(d) === ontem && horaBR() < 7);
 }
+// @decisao 29/11 Thomas: os botões de foto e galeria seguem sempre o padrão azul redondo com ícone branco (também fora do modo `redondo`).
 // redondo: só dois ícones redondos azuis (câmera e galeria) para o tempo de tela, em todo lugar onde se lança (Thomas 27/11).
 // semCamera: só o botão da galeria (relato de problema, Thomas 27/11). grande: prévia grande com "Tirar outra" / "Da galeria" (seção 42). aoMudar(caminho): avisa quando a foto fica pronta ou é refeita.
 export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHoje, grande, redondo, semCamera, rotuloGaleria, aoMudar }) {
@@ -89,8 +90,8 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
         </div>
       ) : (
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="btn sec peq icone" aria-label="Tirar foto" title="Tirar foto" onClick={() => cam.current.click()}><Icone nome="camera" tam={20} /></button>
-        <button type="button" className="btn sec peq icone" aria-label="Escolher da galeria" title="Escolher da galeria" onClick={() => gal.current.click()}><Icone nome="galeria" tam={20} /></button>
+        <button type="button" className="btn icone redondo" aria-label="Tirar foto" title="Tirar foto" onClick={() => cam.current.click()}><Icone nome="camera" tam={22} cor="#fff" /></button>
+        <button type="button" className="btn icone redondo" aria-label="Escolher da galeria" title="Escolher da galeria" onClick={() => gal.current.click()}><Icone nome="galeria" tam={22} cor="#fff" /></button>
         {estado.previa && <img src={estado.previa} alt="Prévia da foto" className="foto-mini" />}
         <span style={{ fontSize: 'var(--f-apoio)', color: estado.msg.startsWith('Essa foto') ? 'var(--erro)' : 'var(--cinza)' }}>
           {estado.msg || (obrigatoria ? 'Foto obrigatória' : 'Foto opcional') + (soHoje ? ' · de hoje' : '')}

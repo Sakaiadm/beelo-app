@@ -195,8 +195,8 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
           </div>
         </div>
       )}
-      <details className="mais-op form-mais" open={!!t?.id && !!(t.descricao || t.exige_foto || t.prioritaria || t.data_fim)}>
-        <summary>Mais opções</summary>
+      {/* @decisao 29/11 Thomas: nada de "Mais opções" recolhido; todas as opções ficam visíveis, a pessoa só rola a tela. */}
+      <div className="form-mais">
         <label>Categoria</label>
         {categorias.length <= 5 ? (
           <div className="seg" role="radiogroup" aria-label="Categoria">
@@ -239,7 +239,7 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
         </div>}
         <label htmlFor="descricao">Detalhes (opcional)</label>
         <textarea id="descricao" name="descricao" maxLength={1000} defaultValue={t?.descricao || ''} />
-      </details>
+      </div>
       <button className="btn bloco" style={{ marginTop: 16 }}>Salvar tarefa</button>
     </Form>
   );
