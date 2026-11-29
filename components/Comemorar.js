@@ -22,7 +22,7 @@ export default function Comemorar({ itens, nome, crianca }) {
     rodando.current = x.id;
     (async () => {
       const A = await import('@/lib/festaAnim');
-      const premio = x.d.recompensa === 'estrelas' ? `+${x.d.estrelas} estrelinhas no cofrinho` : x.d.recompensa === 'semanas' ? 'Mais uma semana conquistada' : null;
+      const premio = x.d.recompensa === 'estrelas' ? `+${x.d.estrelas} moedas no cofrinho` : null;
       const sub = `Você foi constante${nome ? `, ${nome}` : ''}! ${x.d.periodo === 'mes' ? 'No dia 1º começa um mês novo.' : 'Na segunda começa uma semana nova.'}`;
       const icone = ic.current?.querySelector('svg')?.innerHTML || '';
       if (!crianca) await A.conquistaAdulto({ titulo: x.titulo, sub, premio });

@@ -71,7 +71,7 @@ export default async function Hoje({ searchParams }) {
   const des = desafiosLigados(fam) && dia === hoje ? await carregarDesafios(supabase, { eu, membros }) : null;
   const desAlvo = des ? des.desafios.filter((d) => d.membro_id === alvo.id || !d.membro_id) : [];
   const pfAlvo = perfil(alvo);
-  const cofre = des && pfAlvo !== 'j' && (desAlvo.some((d) => d.membro_id) || des.saldo[alvo.id]?.estrelas || des.saldo[alvo.id]?.semanas) ? vitrineDe(alvo, des.premios, des.saldo) : null;
+  const cofre = des && pfAlvo !== 'j' && (desAlvo.some((d) => d.membro_id) || des.saldo[alvo.id]?.estrelas) ? vitrineDe(alvo, des.premios, des.saldo) : null;
   // Lista de desejos: o desejo aprovado que a pessoa está juntando aparece no cartão do desafio.
   const desejoMeta = cofre && !cofre.sugerida && cofre.meta?.membro_id === alvo.id ? cofre.meta : null;
   const desAprovado = des && alvo.id === eu.id ? des.desejos.find((x) => x.membro_id === eu.id && x.desejo === 'aprovado' && Date.now() - new Date(x.respondido_em).getTime() < 2 * 86400e3) : null;
@@ -158,15 +158,15 @@ export default async function Hoje({ searchParams }) {
               <Link prefetch={false} key={d.id} className="lin-des" href="/desafios">
                 <span className={`des-ic${d.membro_id ? '' : ' mel'}`}><Icone nome={d.icone || 'hoje'} tam={20} /></span>
                 <span className="corpo"><b>{d.membro_id ? d.titulo : `Família: ${d.titulo}`}</b><small>{mensagem(d, d.atual)}</small>
-                  {desejoMeta && d.membro_id === alvo.id && ['estrelas', 'semanas'].includes(d.recompensa) && <small>Cumprindo: {d.recompensa === 'semanas' ? '+1 semana' : `+${d.estrelas || 10}`} para {desejoMeta.nome}</small>}</span>
+                  {desejoMeta && d.membro_id === alvo.id && ['estrelas', 'semanas'].includes(d.recompensa) && <small>Cumprindo: {`+${d.estrelas || 50}`} para {desejoMeta.nome}</small>}</span>
                 <i aria-hidden="true">›</i>
               </Link>
             ))}
             {cofre && (
               <Link prefetch={false} className="lin-des" href={alvo.id === eu.id ? '/desafios/cofrinho' : `/desafios/cofrinho?m=${alvo.id}`}>
-                <span className="des-ic mel">{cofre.moeda === 'semanas' ? <Hexagono tam={22} /> : <Estrela tam={20} />}</span>
-                <span className="corpo"><b>{cofre.moeda === 'semanas' ? 'Semanas conquistadas' : alvo.id === eu.id ? 'Meu cofrinho' : `Cofrinho de ${alvo.nome}`}</b>
-                  <small>{cofre.tem} {cofre.moeda === 'semanas' ? (cofre.tem === 1 ? 'semana' : 'semanas') : 'estrelinhas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
+                <span className="des-ic mel"><Hexagono tam={22} /></span>
+                <span className="corpo"><b>{alvo.id === eu.id ? 'Meu cofrinho' : `Cofrinho de ${alvo.nome}`}</b>
+                  <small>{cofre.tem} {cofre.tem === 1 ? 'moeda' : 'moedas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
                 <i aria-hidden="true">›</i>
               </Link>
             )}

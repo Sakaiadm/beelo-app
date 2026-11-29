@@ -10,7 +10,7 @@ import { esquecerSessoes } from '@/lib/sessao';
 import { traduzirErro } from '@/lib/rede';
 import { hojeISO, addDias, agoraHHMM } from '@/lib/util';
 import { COLS_MEMBRO } from '@/lib/membros';
-import { desafioDe, maisLeve, perfil, recompensaDe, diasPorMeta, opcoesMeta, PREMIOS, PREMIOS_FAMILIA, MAX_POR_PESSOA, CICLOS } from '@/lib/desafios';
+import { desafioDe, maisLeve, perfil, recompensaDe, diasPorMeta, opcoesMeta, PREMIOS, PREMIOS_FAMILIA, MAX_POR_PESSOA, CICLOS, GANHO_SEMANA, CENTAVOS_OPCOES } from '@/lib/desafios';
 
 function revalidar() { esquecerSessoes(); revalidatePath('/', 'layout'); }
 const uuid = (v) => (/^[0-9a-f-]{36}$/i.test(String(v || '')) ? String(v) : null);
@@ -121,7 +121,7 @@ export async function criarDesafio(_, fd) {
     const reg = {
       familia_id: eu.familia_id, membro_id: m?.id || null, grupo, catalogo: c.id, titulo: c.t, descricao: c.d, icone: c.icone,
       tipo: c.tipo, alvo: c.alvo === 'tela' ? 'tarefa' : c.alvo, criterio: c.criterio, dias_semana: c.dsem || null, meta,
-      periodo: c.periodo, coringa: fd.get('coringa') === '1', dia_bom_pct: c.diaBom || 100, recompensa: recompensaDe(pf), estrelas: 10,
+      periodo: c.periodo, coringa: fd.get('coringa') === '1', dia_bom_pct: c.diaBom || 100, recompensa: recompensaDe(pf), estrelas: GANHO_SEMANA,
       premio: pf === 'familia' ? premioFamilia : null, criado_por: eu.id, categorias: [],
     };
     // Categorias que contam.
@@ -259,6 +259,14 @@ export async function alternarPremio(fd) {
   await supabase.from('ra_premios').update({ ativo: fd.get('ativo') === '1' }).eq('id', uuid(fd.get('id')));
   revalidatePath('/desafios/premios');
 }
+// @decisao 27/11 Thomas (prévia): "x" na Vitrine exclui o prêmio de vez. Pedidos já feitos guardam o nome (premio_id vira vazio) e a meta de quem juntava cai na sugestão do app.
+export async function excluirPremio(fd) {
+  const supabase = await supabaseServer();
+  const eu = await quemSou(supabase);
+  if (eu?.papel !== 'gestor') return;
+  await supabase.from('ra_premios').delete().eq('id', uuid(fd.get('id')));
+  revalidatePath('/desafios/premios');
+}
 export async function adicionarPremio(_, fd) {
   const supabase = await supabaseServer();
   const eu = await quemSou(supabase);
@@ -270,10 +278,12 @@ export async function adicionarPremio(_, fd) {
   } else {
     const nome = txt(fd, 'nome');
     const custo = Number(fd.get('custo'));
+    const reais = Number(String(fd.get('reais') || '').replace(',', '.'));
     const faixa = ['ate8', 'mais8', 'todos', 'teen'].includes(fd.get('faixa')) ? fd.get('faixa') : 'todos';
     if (!nome) return { erro: 'Dê um nome para o prêmio' };
-    if (!(custo >= 1 && custo <= 1000)) return { erro: faixa === 'teen' ? 'Quantas semanas? (de 1 a 1000)' : 'Quantas estrelinhas? (de 1 a 1000)' };
-    reg = { familia_id: eu.familia_id, catalogo: null, nome, custo: Math.round(custo), moeda: faixa === 'teen' ? 'semanas' : 'estrelas', faixa, ativo: true };
+    if (!(custo >= 1 && custo <= 100000)) return { erro: 'Quantas moedas? (de 1 a 100.000)' };
+    // @decisao 28/11 Thomas: o Responsável digita o valor em reais e o app converte; guardamos o valor para mostrar "≈ R$" sem mudar o preço depois.
+    reg = { familia_id: eu.familia_id, catalogo: null, nome, custo: Math.round(custo), moeda: 'estrelas', faixa, ativo: true, valor_reais: reais > 0 && reais < 1000000 ? reais : null };
   }
   const ja = cat ? (await supabase.from('ra_premios').select('id').eq('catalogo', cat.id).maybeSingle()).data : null;
   const { error } = ja
@@ -301,7 +311,7 @@ export async function sugerirDesejo(_, fd) {
 export async function responderDesejo(_, fd) {
   const aprovar = fd.get('aprovar') === '1';
   const custo = Number(fd.get('custo'));
-  if (aprovar && !(custo >= 1 && custo <= 1000)) return { erro: 'Escolha quanto o desejo vale.' };
+  if (aprovar && !(custo >= 1 && custo <= 100000)) return { erro: 'Escolha quanto o desejo vale.' };
   if (aprovar && !txt(fd, 'nome')) return { erro: 'Dê um nome para o prêmio.' };
   const r = await rpcDesejo('ra_desejo_responder', {
     p_id: uuid(fd.get('id')), p_aprovar: aprovar, p_nome: txt(fd, 'nome'), p_custo: aprovar ? Math.round(custo) : null,
@@ -317,11 +327,25 @@ export async function editarPremio(_, fd) {
   const nome = txt(fd, 'nome');
   const custo = Number(fd.get('custo'));
   if (!nome) return { erro: 'Dê um nome para o prêmio' };
-  if (!(custo >= 1 && custo <= 1000)) return { erro: 'O valor vai de 1 a 1000.' };
-  const { error } = await supabase.from('ra_premios').update({ nome, custo: Math.round(custo) }).eq('id', uuid(fd.get('id')));
+  if (!(custo >= 1 && custo <= 100000)) return { erro: 'O valor vai de 1 a 100.000 moedas.' };
+  const { error } = await supabase.from('ra_premios').update({ nome, custo: Math.round(custo), valor_reais: null }).eq('id', uuid(fd.get('id')));
   if (error) return erroDe(error);
   revalidar();
   return { ok: true, msg: 'Prêmio atualizado.' };
+}
+
+// ═══ SEÇÃO: Moedas (SQL 0039) ═══
+// @rpc ra_moeda_valor: o Responsável escolhe quanto vale 1 moeda (25, 50 ou 100 centavos). Só vale para prêmios NOVOS.
+export async function moedaValor(_, fd) {
+  const c = Number(fd.get('centavos'));
+  if (!CENTAVOS_OPCOES.includes(c)) return { erro: 'Escolha 25, 50 ou 100 centavos.' };
+  const r = await rpc('ra_moeda_valor', { p_centavos: c });
+  return r.ok ? { ok: true, msg: 'Valor da moeda mudou. Vale para os prêmios novos.' } : r;
+}
+// @rpc ra_desafio_confirmar_auto: "Manter" no aviso de renovação automática (zera a conta do automático).
+export async function confirmarAuto(_, fd) {
+  const r = await rpc('ra_desafio_confirmar_auto', { p_id: uuid(fd.get('id')) });
+  return r.ok ? { ok: true, msg: 'Combinado! O desafio segue.' } : r;
 }
 
 // ═══ SEÇÃO: Criança sugere desafio (SQL 0028) ═══
@@ -376,10 +400,29 @@ export async function decidirSemana(_, fd) {
   const hoje = hojeISO();
   const segunda = addDias(hoje, -((new Date(hoje + 'T12:00:00Z').getUTCDay() + 6) % 7));
   const patch = { semana_decidida: segunda, decisao };
-  if (decisao === 'leve') { const l = maisLeve(d); patch.meta = l.meta; patch.estrelas = l.estrelas; }
+  if (decisao === 'leve') { const l = maisLeve(d); patch.meta_normal = d.meta_normal ?? d.meta; patch.estrelas_normal = d.estrelas_normal ?? d.estrelas; patch.meta = l.meta; patch.estrelas = l.estrelas; }
   const { error } = await supabase.from('ra_desafios').update(patch).eq('id', id);
   if (error) return erroDe(error);
   await supabase.rpc('ra_desafios_atualizar'); // a semana atual já passa a contar com a meta nova
   revalidar();
   return { ok: true, msg: decisao === 'leve' ? 'Combinado! A meta ficou mais leve.' : 'Combinado! Segue como está.' };
+}
+
+// ═══ SEÇÃO: Subir de novo ═══
+// @regra 28/11 Thomas: depois de "Pegar mais leve", na semana seguinte o Responsável (ou a própria pessoa) volta à meta normal com 1 toque. Migração 0038.
+export async function subirDeNovo(_, fd) {
+  const supabase = await supabaseServer();
+  const eu = await quemSou(supabase);
+  if (!eu) return { erro: 'Entre de novo para continuar.' };
+  const id = uuid(fd.get('id'));
+  if (!id) return { erro: 'Desafio não encontrado.' };
+  const { data: d } = await supabase.from('ra_desafios').select('*').eq('id', id).eq('ativo', true).maybeSingle();
+  if (!d || d.meta_normal == null) return { erro: 'Esse desafio já está com a meta normal.' };
+  if (!(eu.papel === 'gestor' || (d.membro_id === eu.id && d.criado_por === eu.id))) return { erro: 'Só os responsáveis decidem isso.' };
+  const patch = { meta: d.meta_normal, estrelas: d.estrelas_normal ?? d.estrelas, meta_normal: null, estrelas_normal: null, decisao: null };
+  const { error } = await supabase.from('ra_desafios').update(patch).eq('id', id);
+  if (error) return erroDe(error);
+  await supabase.rpc('ra_desafios_atualizar');
+  revalidar();
+  return { ok: true, msg: 'Meta de volta ao normal. Boa semana!' };
 }
