@@ -74,6 +74,12 @@ export default async function Hoje({ searchParams }) {
   const desAlvo = des ? des.desafios.filter((d) => d.membro_id === alvo.id || !d.membro_id) : [];
   const pfAlvo = perfil(alvo);
   const cofre = des && pfAlvo !== 'j' && (desAlvo.some((d) => d.membro_id) || des.saldo[alvo.id]?.estrelas) ? vitrineDe(alvo, des.premios, des.saldo) : null;
+  // Moedas ganhas hoje (pílula do quadro azul). Sem as colunas do SQL 0039 a consulta falha e a pílula não aparece.
+  let moedasHoje = null;
+  if (des && cofre) {
+    const { data: g, error } = await supabase.from('ra_cofrinho').select('valor').eq('membro_id', alvo.id).eq('moeda', 'estrelas').eq('dia', hoje).gt('valor', 0);
+    if (!error) moedasHoje = (g || []).reduce((t, x) => t + (x.valor || 0), 0);
+  }
   // Lista de desejos: o desejo aprovado que a pessoa está juntando aparece no cartão do desafio.
   const desejoMeta = cofre && !cofre.sugerida && cofre.meta?.membro_id === alvo.id ? cofre.meta : null;
   const desAprovado = des && alvo.id === eu.id ? des.desejos.find((x) => x.membro_id === eu.id && x.desejo === 'aprovado' && Date.now() - new Date(x.respondido_em).getTime() < 2 * 86400e3) : null;
@@ -123,11 +129,21 @@ export default async function Hoje({ searchParams }) {
 
       {/* Tarefas primeiro (U1): o quadro azul vira uma faixa fina. */}
       <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas`}>
-        <div className="faixa-l"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{daSemana.length > 0 && <small>Semana: {semFeitas} de {daSemana.length} tarefas</small>}</div>
+        {/* @decisao 29/11 Thomas: "Semana: 5 de 12 tarefas" parecia 12 semanas; agora diz que são tarefas da semana. */}
+        <div className="faixa-l"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{daSemana.length > 0 && <small>{semFeitas} de {daSemana.length} tarefas da semana</small>}</div>
         <div className="barra"><div style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} /></div>
         {estrelas != null && (
-          <div className="estrelas" aria-label={`${estrelas} de 5 estrelas hoje${porEnquanto ? ', por enquanto' : ''}`}>
-            {[0, 1, 2, 3, 4].map((i) => <svg key={i} width="22" height="22" viewBox="0 0 24 24" className={i < estrelas ? 'on' : ''} aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}
+          <div className="fd-baixo">
+            <div className="estrelas" aria-label={`${estrelas} de 5 estrelas hoje${porEnquanto ? ', por enquanto' : ''}`}>
+              {[0, 1, 2, 3, 4].map((i) => <svg key={i} width="22" height="22" viewBox="0 0 24 24" className={i < estrelas ? 'on' : ''} aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}
+            </div>
+            {/* @decisao 29/11 Thomas aprovou: estrelas = progresso do dia; a pílula de mel = moedas ganhas hoje (destino das moedas que voam). */}
+            {moedasHoje != null && (
+              <span className="fd-moedas" data-moedas-caixa="" aria-label={`${moedasHoje} ${moedasHoje === 1 ? 'moeda ganha' : 'moedas ganhas'} hoje`}>
+                <span className="ic" data-moedas-ic=""><MoedaHex tam={22} /></span>
+                <span aria-hidden="true">+<span data-moedas-alvo="" data-moedas-valor={moedasHoje} data-moedas-novo="1">{moedasHoje}</span></span><small aria-hidden="true">hoje</small>
+              </span>
+            )}
           </div>
         )}
       </div>
