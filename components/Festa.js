@@ -1,9 +1,9 @@
 'use client';
-// @arquivo  Festa.js: comemoração ao concluir tarefa (Plim no adulto, festa na criança).
+// @arquivo  Festa.js: comemoração ao concluir tarefa (Plim no adulto, festa na criança) e ao ganhar moedas, subir de nível ou concluir jornada.
 // @tipo     componente
 // @usa      lib/festa
 // @usado-por app/(app)/layout.js
-// @cuidado  usa lib/festaAnim.js; respeita "reduzir movimento" do aparelho.
+// @cuidado  usa lib/festaAnim.js e lib/moedasAnim.js (carregados só na primeira vez); respeita "reduzir movimento" do aparelho.
 import { useEffect, useRef, useState } from 'react';
 import { sortearMensagem, tocarSom, proximaAnimacao, MENSAGEM_CEDO } from '@/lib/festa';
 import { hojeISO } from '@/lib/util';
@@ -44,8 +44,18 @@ export default function Festa({ crianca, calmo = false, nome }) {
       clearTimeout(tempo.current);
       tempo.current = setTimeout(() => setMsg(null), calmo ? 1800 : 3400);
     };
+    // Moedas, nível e jornada (aprovado pelo Thomas em 29/11): quem credita chama ganharMoedas / subiuNivel /
+    // jornadaConcluida de lib/festa.js; aqui só escolhemos a versão: criança com a Mel, Jeito Calmo ou adolescente/adulto.
+    const perfil = { crianca, calmo };
+    const anim = (tipo) => async (e) => { const B = await import('@/lib/moedasAnim'); const d = e.detail || {};
+      if (tipo === 'moedas') B.moedas(d.n, perfil, d.de); else if (tipo === 'nivel') B.nivel(d, perfil); else B.jornada(d, perfil); };
+    const oMoedas = anim('moedas'), oNivel = anim('nivel'), oJornada = anim('jornada');
     window.addEventListener('ra-festa', ouvir);
-    return () => { window.removeEventListener('ra-festa', ouvir); clearTimeout(tempo.current); };
+    window.addEventListener('ra-moedas', oMoedas); window.addEventListener('ra-nivel', oNivel); window.addEventListener('ra-jornada', oJornada);
+    return () => {
+      window.removeEventListener('ra-festa', ouvir); clearTimeout(tempo.current);
+      window.removeEventListener('ra-moedas', oMoedas); window.removeEventListener('ra-nivel', oNivel); window.removeEventListener('ra-jornada', oJornada);
+    };
   }, [crianca, calmo, nome]);
   return msg && (
     <div className="festa-msg" role="status" key={msg.id} onClick={() => setMsg(null)}>

@@ -27,7 +27,6 @@
   }
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const NS = 'http://www.w3.org/2000/svg';
-  const ESTRELA = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
   const HEXP = (cx, cy, r) => { let d = ''; for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 2; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(2) + ' ' + (cy + Math.sin(a) * r).toFixed(2); } return d + 'Z'; };
   let uid = 0;
 
@@ -75,14 +74,17 @@
     <linearGradient id="${u}mel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd457"/><stop offset="1" stop-color="#e39612"/></linearGradient>
     <linearGradient id="${u}fv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#F5B82E"/><stop offset="1" stop-color="#dc9612"/></linearGradient>
     <linearGradient id="${u}br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
-  // Moeda de estrelinha vista de frente, centrada em (0,0).
-  const moedaFrente = (u, r = 12) => `<g class="moeda-face"><circle r="${r}" cy="${r * 0.17}" fill="#c27a08"/><circle r="${r}" fill="url(#${u}mo)"/><circle r="${r * 0.74}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/><path d="${ESTRELA}" transform="scale(${r / 20}) translate(-12 -12)" fill="#e39612" stroke="#fff3c9" stroke-width="1.6"/></g>`;
-  // Moeda deitada (para a pilha), topo em cy.
-  const fatia = (u, cy, i) => `<g class="fatia" data-i="${i}"><path d="M45 ${cy} v7 a25 7.5 0 0 0 50 0 v-7z" fill="url(#${u}bo)"/>
-    <path d="M45 ${cy + 3.5} a25 7.5 0 0 0 50 0" stroke="#9a5604" stroke-width=".9" fill="none" opacity=".45"/>
-    <ellipse cx="70" cy="${cy}" rx="25" ry="7.5" fill="url(#${u}to)" stroke="#fff3c9" stroke-width=".9"/>
-    <ellipse cx="70" cy="${cy}" rx="18" ry="5.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>
-    <path d="${ESTRELA}" transform="translate(70 ${cy}) scale(.55 .18) translate(-12 -12.2)" fill="#e39612"/></g>`;
+  // Moeda vista de frente, centrada em (0,0). É a moeda única do beelo (hexágono com check, igual a lib/moeda.js).
+  // @decisao 29/11 Thomas: "uma moeda só em todo o beelo" (antes era redonda com estrela).
+  const hexD = (r, dy = 0) => { let d = ''; for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 2; d += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(2) + ' ' + (Math.sin(a) * r + dy).toFixed(2); } return d + 'Z'; };
+  const moedaFrente = (u, r = 12) => `<g class="moeda-face"><path d="${hexD(r, r * 0.17)}" fill="#c27a08" stroke="#c27a08" stroke-width="${(r * 0.12).toFixed(2)}" stroke-linejoin="round"/><path d="${hexD(r)}" fill="url(#${u}mo)" stroke="#e7a81c" stroke-width="${(r * 0.1).toFixed(2)}" stroke-linejoin="round"/><path d="${hexD(r * 0.72)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-linejoin="round"/><path d="M${(-r * 0.34).toFixed(2)} ${(r * 0.02).toFixed(2)} L${(-r * 0.08).toFixed(2)} ${(r * 0.28).toFixed(2)} L${(r * 0.38).toFixed(2)} ${(-r * 0.24).toFixed(2)}" fill="none" stroke="#fff" stroke-width="${(r * 0.17).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  // Moeda deitada (para a pilha), topo em cy: um prisma de hexágono, a mesma moeda vista de lado.
+  const hexDeitado = (cy, rx, ry) => [0, 1, 2, 3, 4, 5].map((k) => `${(70 + Math.cos((Math.PI / 3) * k) * rx).toFixed(2)},${(cy + Math.sin((Math.PI / 3) * k) * ry).toFixed(2)}`).join(' ');
+  const fatia = (u, cy, i) => `<g class="fatia" data-i="${i}"><path d="M95 ${cy} L82.5 ${cy + 6.5} L57.5 ${cy + 6.5} L45 ${cy} v7 L57.5 ${cy + 13.5} L82.5 ${cy + 13.5} L95 ${cy + 7}z" fill="url(#${u}bo)" stroke-linejoin="round"/>
+    <path d="M57.5 ${cy + 6.5} v7 M82.5 ${cy + 6.5} v7" stroke="#9a5604" stroke-width=".9" opacity=".4"/>
+    <polygon points="${hexDeitado(cy, 25, 7.5)}" fill="url(#${u}to)" stroke="#fff3c9" stroke-width=".9" stroke-linejoin="round"/>
+    <polygon points="${hexDeitado(cy, 18, 5.2)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-linejoin="round"/>
+    <path d="M62.5 ${cy} L67.5 ${cy + 2} L77 ${cy - 2}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>`;
 
   function brilhos(cena, x, y, o = {}) {
     if (calmo()) return;
