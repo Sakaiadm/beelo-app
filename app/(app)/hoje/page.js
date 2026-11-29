@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
-// @usa      components/ChegadaLembrete, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar
+// @usa      components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -15,9 +15,11 @@ import LampadaFlutuante from '@/components/LampadaFlutuante';
 import { fatos, candidatosFilho } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, paraComemorar, vitrineDe } from '@/lib/desafiosDados';
 import { perfil } from '@/lib/desafios';
-import { mensagem, Estrela, Hexagono } from '@/components/DesafioCartao';
+import { mensagem, Estrela } from '@/components/DesafioCartao';
 import Comemorar from '@/components/Comemorar';
 import ChegadaLembrete from '@/components/ChegadaLembrete';
+import MoedasGanhas from '@/components/MoedasGanhas';
+import MoedaHex from '@/components/MoedaHex';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,6 +112,9 @@ export default async function Hoje({ searchParams }) {
         </div>
       )}
 
+      {/* Moedas novas desde a última visita: a festa das moedas (só para a própria pessoa). */}
+      {des && alvo.id === eu.id && <MoedasGanhas quem={eu.id} saldo={des.saldo[eu.id]?.estrelas || 0} />}
+
       {lembretesChegada.map((x) => {
         const t = x.o.tarefa.titulo;
         const desc = /^chegar +/i.test(t) ? t.replace(/^chegar +/i, 'chegou ') : `chegou: ${t}`;
@@ -164,9 +169,10 @@ export default async function Hoje({ searchParams }) {
             ))}
             {cofre && (
               <Link prefetch={false} className="lin-des" href={alvo.id === eu.id ? '/desafios/cofrinho' : `/desafios/cofrinho?m=${alvo.id}`}>
-                <span className="des-ic mel"><Hexagono tam={22} /></span>
+                {/* @decisao 29/11: moeda única (a mesma das animações); o número é o destino das moedas que voam. */}
+                <span className="des-ic mel" data-moedas-ic=""><MoedaHex tam={24} /></span>
                 <span className="corpo"><b>{alvo.id === eu.id ? 'Meu cofrinho' : `Cofrinho de ${alvo.nome}`}</b>
-                  <small>{cofre.tem} {cofre.tem === 1 ? 'moeda' : 'moedas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
+                  <small><span data-moedas-alvo="" data-moedas-valor={cofre.tem} data-moedas-novo="1">{cofre.tem}</span> {cofre.tem === 1 ? 'moeda' : 'moedas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
                 <i aria-hidden="true">›</i>
               </Link>
             )}

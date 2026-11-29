@@ -1,6 +1,6 @@
 // @arquivo  page.js: cofrinho de moedas (moeda única) e troca por prêmios.
 // @tipo     tela
-// @usa      components/CofrinhoMel, banco ra_cofrinho, lib/sessao, lib/desafiosDados, components/Icone, lib/desafios, lib/util, components/DesafioCartao, components/Voltar, components/Form, components/TrocarPremio, app/acoes-desafios
+// @usa      components/MoedaHex, components/CofrinhoMel, banco ra_cofrinho, lib/sessao, lib/desafiosDados, components/Icone, lib/desafios, lib/util, components/DesafioCartao, components/Voltar, components/Form, components/TrocarPremio, app/acoes-desafios
 // @usado-por Next.js (rota /desafios/cofrinho)
 import { redirect } from 'next/navigation';
 import { exigirMembro } from '@/lib/sessao';
@@ -9,12 +9,12 @@ import Icone from '@/components/Icone';
 import { perfil, reaisDe, fmtReais } from '@/lib/desafios';
 import { jeitoDe } from '@/lib/jeito';
 import { addDias, dataCurta } from '@/lib/util';
-import { Hexagono } from '@/components/DesafioCartao';
 import Voltar from '@/components/Voltar';
 import DesafiosTopo from '@/components/DesafiosTopo';
 import Form from '@/components/Form';
 import TrocarPremio from '@/components/TrocarPremio';
 import CofrinhoMel from '@/components/CofrinhoMel';
+import MoedaHex from '@/components/MoedaHex';
 import { metaCofrinho } from '@/app/acoes-desafios';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +50,7 @@ export default async function Cofrinho({ searchParams }) {
       <CofrinhoMel tipo={teen ? 'T3' : 'A'} quem={m.id} calmo={jeitoDe(m) === 'calmo'} saldo={v.tem} meta={teen ? v.meta?.custo || 0 : 0}
         unidade="moedas" unidade1="moeda"
         linha={nestaSemana ? `+${nestaSemana} nesta semana` : 'Faça as tarefas para juntar moedas.'}>
-        <Hexagono tam={34} />
+        <MoedaHex tam={34} />
       </CofrinhoMel>
       {/* @regra 28/11 Thomas: só o Responsável vê o valor em reais; a criança nunca vê. */}
       {gestor && <p className="sub" style={{ margin: '-6px 0 12px', fontSize: 'var(--f-apoio)' }}>≈ {fmtReais(reaisDe(v.tem, centavos))} em prêmios</p>}
@@ -62,7 +62,7 @@ export default async function Cofrinho({ searchParams }) {
       {v.meta && (
         <div className="card des-card">
           <small className="peq-cinza" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}>{v.sugerida ? 'Próximo prêmio (sugestão do app)' : v.meta.membro_id ? `${proprio ? 'Estou juntando' : `${m.nome} está juntando`} para (${proprio ? 'meu desejo' : 'desejo'})` : `${proprio ? 'Estou juntando' : `${m.nome} está juntando`} para`}</small>
-          <div className="vit" style={{ paddingBottom: 0 }}><span className="corpo"><b>{v.meta.nome}</b><small><Hexagono tam={14} /> {Math.min(v.tem, v.meta.custo)} de {v.meta.custo}{v.tem < v.meta.custo ? ` · faltam ${v.meta.custo - v.tem}` : ''}</small><div className="barra"><div style={{ width: `${Math.min(100, (v.tem / v.meta.custo) * 100)}%` }} /></div></span></div>
+          <div className="vit" style={{ paddingBottom: 0 }}><span className="corpo"><b>{v.meta.nome}</b><small><MoedaHex tam={14} /> {Math.min(v.tem, v.meta.custo)} de {v.meta.custo}{v.tem < v.meta.custo ? ` · faltam ${v.meta.custo - v.tem}` : ''}</small><div className="barra"><div style={{ width: `${Math.min(100, (v.tem / v.meta.custo) * 100)}%` }} /></div></span></div>
         </div>
       )}
 
@@ -85,7 +85,7 @@ export default async function Cofrinho({ searchParams }) {
         {v.lista.length === 0 && <div className="vazio">Os responsáveis ainda não montaram a vitrine.</div>}
         {v.lista.map((p) => (
           <div className="vit" key={p.id}>
-            <span className="des-ic mel"><Hexagono tam={22} /></span>
+            <span className="des-ic mel"><MoedaHex tam={24} /></span>
             <span className="corpo"><b>{p.nome}</b><small>{p.custo} {p.custo === 1 ? 'moeda' : 'moedas'}{gestor ? ` · ≈ ${fmtReais(p.valor_reais ?? reaisDe(p.custo, 25))}` : ''}{p.membro_id ? (proprio ? ' · meu desejo' : ' · desejo') : ''}{p.regra ? ` · ${p.regra}` : ''}{v.tem < p.custo ? ` · faltam ${p.custo - v.tem}` : ''}</small>
               {v.tem < p.custo && <div className="barra"><div style={{ width: `${(v.tem / p.custo) * 100}%` }} /></div>}</span>
             {v.tem >= p.custo
