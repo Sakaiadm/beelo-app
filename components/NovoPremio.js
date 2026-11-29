@@ -5,10 +5,13 @@
 // @usado-por app/(app)/desafios/premios/page.js
 // @decisao  27/11 Thomas: mesma mecânica de "+ Tarefa": "+ Prêmio" abre a tela com os campos e um botão Sugestões (lâmpada);
 //           tocar numa sugestão só preenche nome e valor, que ainda dá para mudar. A sugestão continua na lista (a Vitrine ganha uma cópia).
+// @decisao  28/11 Thomas: o Responsável digita só o valor aproximado em reais e o app converte em moedas (1 moeda = R$ 0,25 por padrão); dá para ajustar 10%.
+// @cuidado  a criança nunca vê reais; aqui é a tela do Responsável. Só o preço em moedas vale (o valor em reais é guardado para mostrar "≈ R$").
 import { useState } from 'react';
 import Form from './Form';
 import Icone from './Icone';
 import { adicionarPremio } from '@/app/acoes-desafios';
+import { moedasDe, reaisDe } from '@/lib/desafios';
 
 const FAIXA = { ate8: 'até 8 anos', mais8: '9 anos ou mais', todos: 'qualquer idade', teen: 'adolescente' };
 const CATS_CRIANCA = [
@@ -28,17 +31,20 @@ const CATS_TEEN = [
 ];
 
 
-export default function NovoPremio({ itens, un, teen }) {
+export default function NovoPremio({ itens, teen, centavos = 25 }) {
   const [aberto, setAberto] = useState(false);
   const [sug, setSug] = useState(null); // null | 'cats' | nome da categoria
   const [nome, setNome] = useState('');
-  const [custo, setCusto] = useState(teen ? 2 : 30);
+  const [custo, setCusto] = useState(teen ? 320 : 120);
+  const [reais, setReais] = useState(String(reaisDe(teen ? 320 : 120, centavos)));
+  const mudarReais = (v) => { setReais(v); const n = Number(String(v).replace(',', '.')); if (n > 0) setCusto(moedasDe(n, centavos)); };
+  const ajustar = (f) => setCusto((c) => Math.max(1, Math.round(Number(c) * f)));
   const [faixa, setFaixa] = useState(teen ? 'teen' : 'todos');
   const cats = teen ? CATS_TEEN : CATS_CRIANCA;
   const nos = new Set(cats.flatMap(([, ids]) => ids));
   const grupos = [...cats.map(([n, ids]) => [n, itens.filter((p) => ids.includes(p.id))]), ['Outras ideias', itens.filter((p) => !nos.has(p.id))]].filter(([, l]) => l.length);
   const grupo = grupos.find(([n]) => n === sug);
-  const usar = (p) => { setNome(p.nome); setCusto(p.custo); setFaixa(p.faixa); setSug(null); };
+  const usar = (p) => { setNome(p.nome); setCusto(p.custo); setReais(String(reaisDe(p.custo, centavos))); setFaixa(p.faixa); setSug(null); };
   const fechar = () => { setAberto(false); setSug(null); };
   return (
     <>
@@ -55,7 +61,7 @@ export default function NovoPremio({ itens, un, teen }) {
                   ))}
                   {grupo && grupo[1].map((p) => (
                     <button key={p.id} type="button" onClick={() => usar(p)}>
-                      <span>{p.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{p.custo} {un} · {FAIXA[p.faixa]}</small></span><span aria-hidden="true">›</span>
+                      <span>{p.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{p.custo} moedas · {FAIXA[p.faixa]}</small></span><span aria-hidden="true">›</span>
                     </button>
                   ))}
                 </div>
@@ -69,8 +75,17 @@ export default function NovoPremio({ itens, un, teen }) {
                     <button type="button" className="btn peq sugestao-btn" onClick={() => setSug('cats')}><Icone nome="lampada" tam={18} cor="#fff" />Sugestões</button>
                   </div>
                   <input id="np-nome" name="nome" required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} placeholder={teen ? 'Ex.: escolher a pizza da sexta' : 'Ex.: passeio no shopping'} />
-                  <label htmlFor="np-custo">{un[0].toUpperCase() + un.slice(1)}</label>
-                  <input id="np-custo" name="custo" type="number" min="1" max="1000" inputMode="numeric" value={custo} onChange={(e) => setCusto(e.target.value)} />
+                  <label htmlFor="np-reais">Valor aproximado em reais</label>
+                  <input id="np-reais" name="reais" inputMode="decimal" value={reais} onChange={(e) => mudarReais(e.target.value)} placeholder="Ex.: 80" />
+                  <input type="hidden" name="custo" value={custo} />
+                  <div className="card" style={{ textAlign: 'center', marginTop: 12, padding: 14 }}>
+                    <small className="peq-cinza">Preço em moedas para {teen ? 'o adolescente' : 'a criança'}</small>
+                    <div style={{ fontSize: 28, fontWeight: 800, marginTop: 2 }}>{custo} {custo === 1 ? 'moeda' : 'moedas'}</div>
+                    <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 8 }}>
+                      <button type="button" className="btn sec peq" onClick={() => ajustar(0.9)}>− 10%</button>
+                      <button type="button" className="btn sec peq" onClick={() => ajustar(1.1)}>+ 10%</button>
+                    </div>
+                  </div>
                   {teen ? <input type="hidden" name="faixa" value="teen" /> : (
                     <>
                       <label htmlFor="np-faixa">Para</label>

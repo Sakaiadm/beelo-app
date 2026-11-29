@@ -11,9 +11,9 @@ import { maisLeve, termoDia } from '@/lib/desafios';
 export default function DecidirSemana({ d, pf = 'j', quem = '' }) {
   const l = maisLeve(d);
   const T = termoDia(pf);
-  const estrela = d.estrelas > 0 && d.recompensa === 'estrelas';
-  const moeda = d.estrelas > 0 && d.recompensa === 'semanas';
-  const ganho = estrela ? `, vale ${l.estrelas} estrelinhas em vez de ${d.estrelas}` : moeda ? ', o ganho também diminui um pouco' : '';
+  const estrela = d.estrelas > 0 && d.recompensa === 'estrelas'; // ganho em moedas
+  const moeda = false; // @decisao 28/11: moeda única, o ganho é sempre em moedas
+  const ganho = estrela ? `, vale ${l.estrelas} moedas em vez de ${d.estrelas}` : moeda ? ', o ganho também diminui um pouco' : '';
   const botao = (decisao, rotulo, detalhe, sec = true) => (
     <Form acao={decidirSemana}>
       <input type="hidden" name="id" value={d.id} /><input type="hidden" name="decisao" value={decisao} />

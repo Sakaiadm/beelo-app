@@ -1,4 +1,4 @@
-// @arquivo  page.js: cofrinho de estrelinhas ou semanas e troca por prêmios.
+// @arquivo  page.js: cofrinho de moedas (moeda única) e troca por prêmios.
 // @tipo     tela
 // @usa      components/CofrinhoMel, banco ra_cofrinho, lib/sessao, lib/desafiosDados, components/Icone, lib/desafios, lib/util, components/DesafioCartao, components/Voltar, components/Form, components/TrocarPremio, app/acoes-desafios
 // @usado-por Next.js (rota /desafios/cofrinho)
@@ -6,9 +6,10 @@ import { redirect } from 'next/navigation';
 import { exigirMembro } from '@/lib/sessao';
 import { carregarDesafios, desafiosLigados, vitrineDe, desejosVisiveis } from '@/lib/desafiosDados';
 import Icone from '@/components/Icone';
-import { perfil } from '@/lib/desafios';
+import { perfil, reaisDe, fmtReais } from '@/lib/desafios';
+import { jeitoDe } from '@/lib/jeito';
 import { addDias, dataCurta } from '@/lib/util';
-import { Estrela, Hexagono } from '@/components/DesafioCartao';
+import { Hexagono } from '@/components/DesafioCartao';
 import Voltar from '@/components/Voltar';
 import DesafiosTopo from '@/components/DesafiosTopo';
 import Form from '@/components/Form';
@@ -18,16 +19,18 @@ import { metaCofrinho } from '@/app/acoes-desafios';
 
 export const dynamic = 'force-dynamic';
 
-// Cofrinho (criança: estrelinhas) ou semanas conquistadas (adolescente). Pai e Mãe abrem o de cada pessoa (?m=).
+// Cofrinho de moedas (criança e adolescente; moeda única, 28/11). Pai e Mãe abrem o de cada pessoa (?m=).
 export default async function Cofrinho({ searchParams }) {
   const sp = await searchParams;
   const { supabase, eu, membros, gestor, familia } = await exigirMembro();
   if (!desafiosLigados(familia)) redirect('/hoje');
   const m = gestor ? membros.find((x) => x.id === sp?.m && x.ativo) : eu;
   if (!m || perfil(m) === 'j') redirect('/desafios');
-  const dados = await carregarDesafios(supabase, { eu, membros, atualizar: false });
+  const dados = await carregarDesafios(supabase, { eu, membros, atualizar: true });
   const v = vitrineDe(m, dados.premios, dados.saldo);
-  const semanas = v.moeda === 'semanas';
+  const semanas = false; // @decisao 28/11: moeda única (a 'semanas' acabou)
+  const teen = perfil(m) === 'a';
+  const centavos = familia.moeda_centavos || 25;
   const proprio = m.id === eu.id;
   const { data: mov } = await supabase.from('ra_cofrinho').select('*').eq('membro_id', m.id).order('criado_em', { ascending: false }).limit(12);
   const semana = addDias(dados.hoje, -((new Date(dados.hoje + 'T12:00:00Z').getUTCDay() + 6) % 7));
@@ -41,14 +44,16 @@ export default async function Cofrinho({ searchParams }) {
     <main className="estreito">
       {/* @decisao 25/11 Thomas (opção A): para o filho o Cofrinho é uma aba (Desafios | Mural | Cofrinho). Pai/Mãe vendo o cofrinho de alguém voltam com a setinha. */}
       {proprio && !gestor
-        ? <><DesafiosTopo gestor={false} perfil={perfil(m)} ativo={3} /><p className="sub" style={{ margin: '-4px 0 12px' }}>{semanas ? 'Não vencem. Use quando quiser.' : 'Suas estrelinhas ficam guardadas. Não somem.'}</p></>
-        : <Voltar href="/desafios" titulo={titulo} sub={semanas ? 'Não vencem. Use quando quiser.' : 'Suas estrelinhas ficam guardadas. Não somem.'} />}
+        ? <><DesafiosTopo gestor={false} perfil={perfil(m)} ativo={3} /><p className="sub" style={{ margin: '-4px 0 12px' }}>{semanas ? 'Não vencem. Use quando quiser.' : 'Suas moedas ficam guardadas. Não somem.'}</p></>
+        : <Voltar href="/desafios" titulo={titulo} sub={semanas ? 'Não vencem. Use quando quiser.' : 'Suas moedas ficam guardadas. Não somem.'} />}
       {/* @decisao 27/11 Thomas: criança = Mel na pilha; adolescente = Anel da meta. Só o dono vê a animação com a contagem do "saldo visto". */}
-      <CofrinhoMel tipo={semanas ? 'T3' : 'A'} quem={m.id} saldo={v.tem} meta={semanas ? v.meta?.custo || 0 : 0}
-        unidade={semanas ? 'semanas' : 'estrelinhas'} unidade1={semanas ? 'semana' : 'estrelinha'}
-        linha={nestaSemana ? `+${nestaSemana} nesta semana` : 'Cumpra o desafio da semana para juntar mais.'}>
-        {semanas ? <Hexagono tam={34} /> : <Estrela tam={34} />}
+      <CofrinhoMel tipo={teen ? 'T3' : 'A'} quem={m.id} calmo={jeitoDe(m) === 'calmo'} saldo={v.tem} meta={teen ? v.meta?.custo || 0 : 0}
+        unidade="moedas" unidade1="moeda"
+        linha={nestaSemana ? `+${nestaSemana} nesta semana` : 'Faça as tarefas para juntar moedas.'}>
+        <Hexagono tam={34} />
       </CofrinhoMel>
+      {/* @regra 28/11 Thomas: só o Responsável vê o valor em reais; a criança nunca vê. */}
+      {gestor && <p className="sub" style={{ margin: '-6px 0 12px', fontSize: 'var(--f-apoio)' }}>≈ {fmtReais(reaisDe(v.tem, centavos))} em prêmios</p>}
 
       {esperando.length > 0 && (
         <div className="aviso info">Esperando a entrega: {esperando.map((p) => p.nome).join(', ')}.</div>
@@ -57,7 +62,7 @@ export default async function Cofrinho({ searchParams }) {
       {v.meta && (
         <div className="card des-card">
           <small className="peq-cinza" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em' }}>{v.sugerida ? 'Próximo prêmio (sugestão do app)' : v.meta.membro_id ? `${proprio ? 'Estou juntando' : `${m.nome} está juntando`} para (${proprio ? 'meu desejo' : 'desejo'})` : `${proprio ? 'Estou juntando' : `${m.nome} está juntando`} para`}</small>
-          <div className="vit" style={{ paddingBottom: 0 }}><span className="corpo"><b>{v.meta.nome}</b><small>{semanas ? <Hexagono tam={14} /> : <Estrela tam={14} />} {Math.min(v.tem, v.meta.custo)} de {v.meta.custo}{v.tem < v.meta.custo ? ` · faltam ${v.meta.custo - v.tem}` : ''}</small><div className="barra"><div style={{ width: `${Math.min(100, (v.tem / v.meta.custo) * 100)}%` }} /></div></span></div>
+          <div className="vit" style={{ paddingBottom: 0 }}><span className="corpo"><b>{v.meta.nome}</b><small><Hexagono tam={14} /> {Math.min(v.tem, v.meta.custo)} de {v.meta.custo}{v.tem < v.meta.custo ? ` · faltam ${v.meta.custo - v.tem}` : ''}</small><div className="barra"><div style={{ width: `${Math.min(100, (v.tem / v.meta.custo) * 100)}%` }} /></div></span></div>
         </div>
       )}
 
@@ -75,13 +80,13 @@ export default async function Cofrinho({ searchParams }) {
         </div>
       </>}
 
-      <div className="grupo-titulo">{semanas ? 'Combinados para usar as semanas' : 'Prêmios combinados'}</div>
+      <div className="grupo-titulo">Prêmios combinados</div>
       <div className="card" style={{ padding: '12px 18px' }}>
         {v.lista.length === 0 && <div className="vazio">Os responsáveis ainda não montaram a vitrine.</div>}
         {v.lista.map((p) => (
           <div className="vit" key={p.id}>
-            <span className="des-ic mel">{semanas ? <Hexagono tam={22} /> : <Estrela tam={22} />}</span>
-            <span className="corpo"><b>{p.nome}</b><small>{p.custo} {semanas ? (p.custo === 1 ? 'semana' : 'semanas') : 'estrelinhas'}{p.membro_id ? (proprio ? ' · meu desejo' : ' · desejo') : ''}{p.regra ? ` · ${p.regra}` : ''}{v.tem < p.custo ? ` · faltam ${p.custo - v.tem}` : ''}</small>
+            <span className="des-ic mel"><Hexagono tam={22} /></span>
+            <span className="corpo"><b>{p.nome}</b><small>{p.custo} {p.custo === 1 ? 'moeda' : 'moedas'}{gestor ? ` · ≈ ${fmtReais(p.valor_reais ?? reaisDe(p.custo, 25))}` : ''}{p.membro_id ? (proprio ? ' · meu desejo' : ' · desejo') : ''}{p.regra ? ` · ${p.regra}` : ''}{v.tem < p.custo ? ` · faltam ${p.custo - v.tem}` : ''}</small>
               {v.tem < p.custo && <div className="barra"><div style={{ width: `${(v.tem / p.custo) * 100}%` }} /></div>}</span>
             {v.tem >= p.custo
               ? <TrocarPremio premio={p} membro={proprio ? null : m.id} tem={v.tem} moeda={v.moeda} maior={maior(p)} />

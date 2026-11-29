@@ -32,7 +32,7 @@ export default async function Desejos() {
       <div className="card" style={{ padding: '14px 18px' }}>
         <div className="des-top">
           <span className="des-ic mel"><Icone nome="presente" tam={22} /></span>
-          <span><b>Seus sonhos podem virar realidade</b><small>Mostre o que você quer ganhar. Combine quanto vale e, quando você juntar {v.moeda === 'semanas' ? 'as semanas' : 'as estrelinhas'}, troque por ele.</small></span>
+          <span><b>Seus sonhos podem virar realidade</b><small>Mostre o que você quer ganhar. Combine quanto vale e, quando você juntar as moedas, troque por ele.</small></span>
         </div>
       </div>
       <div className="grupo-titulo">Meus desejos</div>

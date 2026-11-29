@@ -32,6 +32,13 @@ Padrões do arquivo: `rpc(nome, args)` (chama, traduz erro, revalida); `uuid()`,
 ## Os arquivos de `lib/`
 Cada um tem cabeçalho `@arquivo` explicando o que faz e quem usa. Por tipo: **regra** (papeis, util, dados, desafios, jeito, relatorio, sugestoes…), **aviso** (despachante, convite, aquecer), **offline** (fila), **infra** (supabase/client, supabase/server).
 
+## Moedas (28/11, SQL 0039)
+- **Moeda única** em todo o beelo (criança, adolescente e adulto). Na conta continua `moeda = 'estrelas'`; `'semanas'` acabou. Textos sempre "moedas".
+- **Valor:** 1 moeda = R$ 0,25 por padrão. Só o Responsável vê reais (cofrinho e Vitrine, "≈ R$"); a criança nunca vê. O Responsável pode trocar para R$ 0,50 ou R$ 1,00 (Vitrine › Ajustar, `MoedaValor`), e isso **só vale para prêmios novos** (o prêmio guarda o preço em moedas e, se veio de um valor em reais, `valor_reais`).
+- **Ganhos** (`ra_moedas_atualizar`, roda ao abrir as telas de desafios, idempotente, últimos 3 dias): tarefa feita 1 (2 no horário), dia bom +10 (80% das tarefas), dia completo +20, sequência de 3 dias bons +5 e de 7 +20; desafio cumprido na semana +50 (`GANHO_SEMANA`). Meta: cerca de 800 por mês. Constantes e conversões em `lib/desafios.js` (`MOEDA_CENTAVOS`, `reaisDe`, `moedasDe`).
+- **Renovação automática** (`ra_desafios_auto_renovar`): 1 dia depois do fim do ciclo sem resposta, o desafio renova sozinho 1 vez e avisa os Responsáveis (faixa `RenovouSozinho`: Manter ou Trocar). Na 2ª vez sem resposta pausa (`pausado_auto`) e avisa de novo; Renovar/Retomar zera a conta.
+- **Mural:** "Coleção de selos" (um por desafio cumprido, ×N). Vibração leve ao chegar moedas, quieta no Jeito Calmo e em "reduzir movimento".
+
 ## Desafios: ciclos e limite (26/11, SQL 0031)
 @decisao 26/11 Thomas (opção 1). Regras:
 - **Ciclo de 4 semanas** por padrão (2 ou 8 também valem, escolhidos ao Renovar). A semana ainda recomeça toda segunda; o que acaba é o desafio.

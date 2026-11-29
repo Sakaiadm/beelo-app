@@ -50,7 +50,7 @@ export default function PremioLinha({ premio, un, teen, sub }) {
             <input type="hidden" name="id" value={premio.id} />
             <div className="dupla">
               <div><label htmlFor={`en-${premio.id}`} style={{ marginTop: 0 }}>Nome</label><input id={`en-${premio.id}`} name="nome" maxLength={80} defaultValue={premio.nome} /></div>
-              <div><label htmlFor={`ec-${premio.id}`} style={{ marginTop: 0 }}>{un[0].toUpperCase() + un.slice(1)}</label><input id={`ec-${premio.id}`} name="custo" type="number" min="1" max="1000" inputMode="numeric" defaultValue={premio.custo} /></div>
+              <div><label htmlFor={`ec-${premio.id}`} style={{ marginTop: 0 }}>Moedas</label><input id={`ec-${premio.id}`} name="custo" type="number" min="1" max="100000" inputMode="numeric" defaultValue={premio.custo} /></div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               <button className="btn peq">Salvar</button>

@@ -6,10 +6,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { exigirGestor } from '@/lib/sessao';
 import { desafiosLigados } from '@/lib/desafiosDados';
-import { PREMIOS } from '@/lib/desafios';
+import { PREMIOS, reaisDe, fmtReais } from '@/lib/desafios';
 import DesafiosTopo from '@/components/DesafiosTopo';
 import PremioLinha from '@/components/PremioLinha';
 import NovoPremio from '@/components/NovoPremio';
+import MoedaValor from '@/components/MoedaValor';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,25 +29,27 @@ export default async function Premios({ searchParams }) {
   const nomeDe = Object.fromEntries((membros || []).map((m) => [m.id, m.nome]));
   // As sugestões nunca saem da lista: ao acrescentar, a Vitrine ganha uma cópia (que pode ter nome e valor diferentes).
   const banco = PREMIOS.filter((p) => naAba(p.faixa));
-  const un = aba === 'teen' ? 'semanas' : 'estrelinhas';
+  const centavos = familia.moeda_centavos || 25; // @decisao 28/11: 1 moeda = R$ 0,25 (ajustável, só para prêmios novos)
+  const un = 'moedas';
   return (
     <main className="estreito">
       {/* @decisao 25/11 Thomas (opção A): Vitrine é uma aba da tela Desafios. */}
       <DesafiosTopo gestor ativo={2} />
       <div className="vit-cabeca">
         <p className="sub">Combine com cada um o que vale a pena juntar.</p>
-        <NovoPremio itens={banco.map((p) => ({ id: p.id, nome: p.nome, custo: p.custo, faixa: p.faixa }))} un={un} teen={aba === 'teen'} />
+        <NovoPremio itens={banco.map((p) => ({ id: p.id, nome: p.nome, custo: p.custo, faixa: p.faixa }))} teen={aba === 'teen'} centavos={centavos} />
       </div>
       <div className="seg">
         <Link prefetch={false} href="/desafios/premios" className={aba === 'crianca' ? 'on' : ''}>Criança</Link>
         <Link prefetch={false} href="/desafios/premios?a=teen" className={aba === 'teen' ? 'on' : ''}>Adolescente</Link>
       </div>
+      <MoedaValor centavos={centavos} />
       <div className="grupo-titulo">Na vitrine</div>
       <div className="card" style={{ padding: '4px 18px' }}>
         {meus.length === 0 && <div className="vazio">Nenhum prêmio ainda. Toque em + Prêmio para acrescentar.</div>}
         {meus.map((p) => (
           <PremioLinha key={p.id} premio={{ id: p.id, nome: p.nome, custo: p.custo, ativo: p.ativo }} un={un} teen={aba === 'teen'}
-            sub={`${p.custo} ${un} · ${p.membro_id ? `desejo de ${nomeDe[p.membro_id] || 'alguém'}` : FAIXA[p.faixa]}`} />
+            sub={`${p.custo} moedas · ≈ ${fmtReais(p.valor_reais ?? reaisDe(p.custo, 25))} · ${p.membro_id ? `desejo de ${nomeDe[p.membro_id] || 'alguém'}` : FAIXA[p.faixa]}`} />
         ))}
       </div>
 

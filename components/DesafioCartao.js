@@ -45,7 +45,7 @@ export function mensagem(d, p, pf = 'j') {
   if (!p) return 'Começa a contar hoje.';
   const det = p.detalhe || {};
   if (p.status === 'cumprido') {
-    const premio = d.recompensa === 'estrelas' ? ` +${d.estrelas} estrelinhas no cofrinho.` : d.recompensa === 'semanas' ? ' Mais uma semana conquistada.' : d.premio ? ` Prêmio: ${d.premio}.` : '';
+    const premio = d.recompensa === 'estrelas' ? ` +${d.estrelas} moedas no cofrinho.` : d.premio ? ` Prêmio: ${d.premio}.` : '';
     return `Desafio cumprido!${premio}`;
   }
   if (usaDiaBom(d)) {

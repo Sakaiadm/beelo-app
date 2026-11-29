@@ -38,6 +38,15 @@ export default async function Mural({ searchParams }) {
     ...(peds || []).map((p) => ({ tipo: 'p', quando: p.entregue_em, membro: p.membro_id, t: p.nome, sub: 'prêmio entregue' })),
   ].filter((x) => (sel ? x.membro === sel.id : gestor || x.membro === eu.id)).sort((a, b) => String(b.quando).localeCompare(String(a.quando))).slice(0, 60);
   const nome = Object.fromEntries(membros.map((m) => [m.id, m]));
+  // @decisao 28/11 Thomas: coleção de selos no Mural: um selo por desafio já cumprido (com ×N quando se repete). Parado, sem animação (combina com o Jeito Calmo).
+  const colecao = [];
+  const vistos = {};
+  (pers || []).filter((p) => tit[p.desafio_id] && (sel ? p.membro_id === sel.id : gestor || p.membro_id === eu.id)).forEach((p) => {
+    const k = `${p.membro_id || ''}|${tit[p.desafio_id].titulo}`;
+    if (vistos[k]) { vistos[k].n += 1; return; }
+    vistos[k] = { t: tit[p.desafio_id].titulo, icone: tit[p.desafio_id].icone, membro: p.membro_id, n: 1 };
+    colecao.push(vistos[k]);
+  });
 
   return (
     <main className="estreito">
@@ -60,6 +69,19 @@ export default async function Mural({ searchParams }) {
           </div>
         );
       })}
+      {colecao.length > 0 && (
+        <>
+          <div className="grupo-titulo">Coleção de selos</div>
+          <div className="card" style={{ padding: '12px 14px', marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {colecao.map((x) => (
+              <div key={`${x.membro}|${x.t}`} style={{ width: 84, textAlign: 'center' }} title={`${x.t}${x.membro ? ` · ${nome[x.membro]?.nome}` : ''}`}>
+                <span style={{ position: 'relative', display: 'inline-flex' }}><Hexagono tam={46} />{x.n > 1 && <span className="tg cz" style={{ position: 'absolute', right: -10, bottom: -4, fontSize: 11, padding: '0 6px' }}>×{x.n}</span>}</span>
+                <small style={{ fontSize: 'var(--f-etq)', lineHeight: 1.2, marginTop: 4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{x.t}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <div className="card" style={{ padding: '12px 18px' }}>
         {itens.length === 0 && <div className="vazio">As conquistas aparecem aqui quando um desafio for cumprido.</div>}
         {itens.map((x, i) => (

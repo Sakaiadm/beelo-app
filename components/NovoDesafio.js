@@ -81,7 +81,7 @@ export default function NovoDesafio({ pessoas, inicial, euId = null, sugestoes, 
               </select>
             </>}
             <p className="sub" style={{ fontSize: 'var(--f-apoio)', marginTop: 10 }}>
-              {familia ? `Cumpriu a meta: ${premio} para todos.` : sel.map((p) => p.perfil === 'c' ? `${p.nome}: +10 estrelinhas no cofrinho.` : p.perfil === 'a' ? `${p.nome}: vale uma semana conquistada.` : `${p.nome}: acompanha o percentual.`).join(' ')}
+              {familia ? `Cumpriu a meta: ${premio} para todos.` : sel.map((p) => p.perfil === 'c' || p.perfil === 'a' ? `${p.nome}: +50 moedas no cofrinho por semana cumprida.` : `${p.nome}: acompanha o percentual.`).join(' ')}
             </p>
             {tarefaTxt && <p className="sub" style={{ fontSize: 'var(--f-apoio)', marginTop: 6 }}>{tarefaTxt}</p>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>

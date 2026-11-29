@@ -12,18 +12,18 @@ import { opcoesPreco, desejoGrande, AGORA_NAO } from '@/lib/desafios';
 // Um desejo esperando os pais: nome e preço já vêm preenchidos (os pais podem ajustar) e um toque aprova.
 // "Agora não" abre três mensagens carinhosas prontas.
 export default function DesejoAprovar({ desejo, nome, sugerido, tem, porSemana, foto, avatar }) {
-  const semanas = desejo.moeda === 'semanas';
+  const semanas = false; // @decisao 28/11: moeda única
   const [custo, setCusto] = useState(sugerido);
   const [agoraNao, setAgoraNao] = useState(false);
   const [msg, setMsg] = useState(AGORA_NAO[0]);
-  const un = semanas ? (custo === 1 ? 'semana' : 'semanas') : 'estrelinhas';
-  const grande = desejoGrande(custo, desejo.moeda);
+  const un = custo === 1 ? 'moeda' : 'moedas';
+  const grande = desejoGrande(custo);
   const falta = Math.max(custo - tem, 0);
   const sem = porSemana > 0 ? Math.ceil(falta / porSemana) : null;
   const conta = semanas
     ? `Cada semana com o desafio cumprido vale 1. ${nome} já tem ${tem}.`
-    : falta === 0 ? `${nome} já tem estrelinhas para trocar.`
-      : sem ? `Com o desafio da semana, ${nome} junta ${custo} em cerca de ${sem} ${sem === 1 ? 'semana' : 'semanas'}.` : `${nome} junta +10 a cada desafio cumprido.`;
+    : falta === 0 ? `${nome} já tem moedas para trocar.`
+      : sem ? `Com o desafio da semana, ${nome} junta ${custo} em cerca de ${sem} ${sem === 1 ? 'semana' : 'semanas'}.` : `${nome} junta moedas todo dia, e +50 a cada desafio cumprido.`;
   return (
     <div>
       <div className="des-top">
@@ -37,7 +37,7 @@ export default function DesejoAprovar({ desejo, nome, sugerido, tem, porSemana, 
         <input type="hidden" name="custo" value={custo} />
         <label htmlFor={`dn-${desejo.id}`}>Nome do prêmio <span style={{ fontWeight: 500 }}>(pode ajustar)</span></label>
         <input id={`dn-${desejo.id}`} name="nome" maxLength={80} defaultValue={desejo.sugerido || desejo.nome} />
-        <label>Vale quant{semanas ? 'as semanas' : 'as estrelinhas'}? <span style={{ fontWeight: 500 }}>(o app sugeriu {sugerido})</span></label>
+        <label>Vale quantas moedas? <span style={{ fontWeight: 500 }}>(o app sugeriu {sugerido})</span></label>
         <div className="chips">
           {opcoesPreco(sugerido, desejo.moeda).map((v) => <button type="button" key={v} className={custo === v ? 'on' : ''} aria-pressed={custo === v} onClick={() => setCusto(v)}>{v}</button>)}
         </div>

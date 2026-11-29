@@ -17,7 +17,7 @@ const carregar = () => (carga ||= new Promise((ok, erro) => {
 }));
 
 // tipo: 'A' (criança) | 'T3' (adolescente e adulto). meta: custo do desejo (0 = sem meta).
-export default function CofrinhoMel({ tipo, quem, saldo, meta = 0, unidade = '', unidade1 = '', linha, children }) {
+export default function CofrinhoMel({ tipo, quem, calmo = false, saldo, meta = 0, unidade = '', unidade1 = '', linha, children }) {
   const arte = useRef(null), num = useRef(null);
   useEffect(() => {
     let cena = null, vivo = true;
@@ -27,6 +27,8 @@ export default function CofrinhoMel({ tipo, quem, saldo, meta = 0, unidade = '',
     carregar().then(() => {
       if (!vivo || !arte.current || !window.CofrinhoMel) return;
       const g = saldo - antes;
+      // @decisao 28/11 Thomas: vibração leve quando chegam moedas (uma só, mesmo com vários ganhos juntos). Fica quieta no Jeito Calmo e em "reduzir movimento".
+      try { if (g > 0 && !calmo && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(30); } catch { /* sem vibração: tudo bem */ }
       cena = window.CofrinhoMel.montar(arte.current, tipo, { numero: num.current, saldo, antes, unidade: g > 0 ? (g === 1 ? unidade1 : unidade) : '', meta: meta || undefined, tamanho: 120 });
       try { localStorage.setItem(chave, String(saldo)); } catch { /* ok */ }
     }).catch(() => { if (num.current) num.current.textContent = saldo; });

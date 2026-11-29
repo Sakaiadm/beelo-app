@@ -19,6 +19,7 @@ import DesejoAprovar from '@/components/DesejoAprovar';
 import { DesafioCartao, Estrela, Hexagono } from '@/components/DesafioCartao';
 import DecidirSemana from '@/components/DecidirSemana';
 import SubirDeNovo from '@/components/SubirDeNovo';
+import RenovouSozinho from '@/components/RenovouSozinho';
 import Avatar from '@/components/Avatar';
 import Icone from '@/components/Icone';
 import Form from '@/components/Form';
@@ -46,11 +47,10 @@ async function sugestoesAbertas(supabase) {
   return error ? [] : data || [];
 }
 
-// Estrelinhas (criança) ou semanas conquistadas (adolescente) de uma pessoa.
+// Moedas (criança e adolescente) de uma pessoa. @decisao 28/11 Thomas: moeda única.
 function Saldo({ m, saldo }) {
   const pf = perfil(m);
-  if (pf === 'c') return <span className="medalha" style={{ paddingLeft: 7 }}><Estrela tam={14} />{saldo?.estrelas || 0}</span>;
-  if (pf === 'a') return <span className="medalha" style={{ paddingLeft: 5 }}><Hexagono tam={16} />{saldo?.semanas || 0} {saldo?.semanas === 1 ? 'semana' : 'semanas'}</span>;
+  if (pf === 'c' || pf === 'a') return <span className="medalha" style={{ paddingLeft: 5 }}><Hexagono tam={16} />{saldo?.estrelas || 0} {saldo?.estrelas === 1 ? 'moeda' : 'moedas'}</span>;
   return null;
 }
 
@@ -105,6 +105,7 @@ export default async function Desafios({ searchParams }) {
     <DesafioCartao key={d.id} d={d} p={d.atual}>
       {gestor && precisaDecidir(d) && <DecidirSemana d={d} pf="j" />}
       {gestor && podeSubir(d, hoje) && <SubirDeNovo d={d} pf="j" />}
+      {gestor && d.renovou_auto === 1 && !d.descansando_em && <RenovouSozinho d={d} />}
       {d.premio && <p className="sub" style={{ fontSize: 'var(--f-apoio)', margin: '8px 0 0' }}>Prêmio da família: <b>{d.premio}</b></p>}
       {contrib.length > 0 && ['pct', 'pct_cada'].includes(d.tipo) && (
         <div className="barras-h contrib" style={{ marginTop: 14, fontSize: 'var(--f-apoio)' }}>
@@ -171,7 +172,7 @@ export default async function Desafios({ searchParams }) {
               const nDes = desafios.filter((d) => d.membro_id === m.id && d.recompensa === 'estrelas').length;
               return (
                 <div key={x.id} style={{ borderTop: i ? '1px solid var(--borda)' : 0, paddingTop: i ? 14 : 0, marginTop: i ? 14 : 0 }}>
-                  <DesejoAprovar desejo={x} nome={m.nome} tem={saldo[m.id]?.[x.moeda] || 0} porSemana={x.moeda === 'semanas' ? 1 : nDes * 10}
+                  <DesejoAprovar desejo={x} nome={m.nome} tem={saldo[m.id]?.estrelas || 0} porSemana={200 + nDes * 50}
                     sugerido={precoSugerido(x.sugerido || x.nome, x.moeda, premios.filter((p) => !p.membro_id))} foto={x.foto ? fotos[x.foto] : null}
                     avatar={<Avatar nome={m.nome} cor={m.cor} url={urls[m.avatar]} avatar={m.avatar} tam={42} />} />
                 </div>
@@ -189,7 +190,7 @@ export default async function Desafios({ searchParams }) {
                 <div key={pe.id} style={{ borderTop: i ? '1px solid var(--borda)' : 0, paddingTop: i ? 12 : 0, marginTop: i ? 12 : 0 }}>
                   <div className="des-top">
                     {m ? <Avatar nome={m.nome} cor={m.cor} url={urls[m.avatar]} avatar={m.avatar} tam={42} /> : <span className="des-ic mel"><Icone nome="familia" tam={22} /></span>}
-                    <span><b>{m ? (pe.custo ? `${m.nome} trocou ${pe.custo} ${pe.moeda === 'semanas' ? (pe.custo === 1 ? 'semana' : 'semanas') : 'estrelinhas'}` : `${m.nome} cumpriu o desafio`) : 'A família cumpriu o desafio'}</b><small>{pe.nome}</small></span>
+                    <span><b>{m ? (pe.custo ? `${m.nome} trocou ${pe.custo} ${pe.custo === 1 ? 'moeda' : 'moedas'}` : `${m.nome} cumpriu o desafio`) : 'A família cumpriu o desafio'}</b><small>{pe.nome}</small></span>
                   </div>
                   <div className="frase"><Icone nome="fala" tam={18} /><span>Ideia para comemorar: {ideiaComemorar(pe.id).toLowerCase()}.</span></div>
                   <Form acao={entregarPremio}><input type="hidden" name="id" value={pe.id} /><input type="hidden" name="entregue" value="1" /><button className="btn bloco" style={{ marginTop: 12, minHeight: 46 }}>Marcar como entregue</button></Form>
@@ -220,6 +221,7 @@ export default async function Desafios({ searchParams }) {
                 <DesafioCartao key={d.id} d={d} p={d.atual} pf={m.perfil}>
                   {precisaDecidir(d) && <DecidirSemana d={d} pf={m.perfil} quem={m.id === eu.id ? '' : m.nome} />}
                   {podeSubir(d, hoje) && <SubirDeNovo d={d} pf={m.perfil} />}
+                  {d.renovou_auto === 1 && !d.descansando_em && <RenovouSozinho d={d} quem={m.id === eu.id ? '' : m.nome} />}
                   {d.descansando_em ? <FimCicloAcoes d={d} c={cicloDe(d, hoje)} /> : <>
                   <div className="des-acoes">
                     {d.prox && <Form acao={subirMeta}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="meta" value={d.prox} /><button className="btn peq">Subir a meta para {textoMeta(d, d.prox)}</button></Form>}

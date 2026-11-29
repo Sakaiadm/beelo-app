@@ -29,7 +29,7 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
           <div className="balao" role="dialog" aria-modal="true" aria-labelledby="desejo-tit">
             <div className="balao-ic" style={{ background: 'var(--mel-fundo)', color: 'var(--mel)' }}><Icone nome="presente" tam={26} /></div>
             <h2 id="desejo-tit">Novo desejo</h2>
-            <p>Seus responsáveis veem e combinam com você quantas {moeda === 'semanas' ? 'semanas' : 'estrelinhas'} ele vale.</p>
+            <p>Seus responsáveis veem e combinam com você quantas moedas ele vale.</p>
             <Form acao={sugerirDesejo} aoEnviado={() => setTimeout(fechar, 1400)}>
               <div className="rot-sug">
                 <label htmlFor="desejo-nome" style={{ marginTop: 0 }}>O que você quer?</label>
