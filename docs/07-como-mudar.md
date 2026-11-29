@@ -14,6 +14,8 @@ Mudou algo visível? Combine com o Thomas (prévia primeiro). Mantenha layout, c
 | Mudar **quem pode o quê** | `lib/papeis.js` (`acesso()`, chaves) **e** a função `ra_pode` no banco (migração nova) | os dois precisam concordar |
 | Criar um **aviso novo** (sino e celular) | gatilho/função no banco que chama `ra_notificar` (migração nova); texto vem do banco | o despachante envia sozinho; veja `docs/05-avisos-offline.md` |
 | Adicionar um **desafio** ou **prêmio** ao catálogo | `lib/desafios.js` (`DESAFIOS`, `PREMIOS`) | ids novos, nunca renomeie um existente (ficam gravados no banco) |
+| Mostrar a festa de **moedas, nível ou jornada** | chame `ganharMoedas(n)`, `subiuNivel({ nivel, total, jornada, premio, proximo })` ou `jornadaConcluida({ jornada, total, premio })` de `lib/festa.js` (as animações estão em `lib/moedasAnim.js`) | chame só depois de gravar no banco; marque o saldo da tela com `data-moedas-alvo` (e `data-moedas-valor`) e a moedinha ao lado com `data-moedas-ic`, para as moedas voarem até ele; ganhos juntos viram uma festa só |
+| Desenhar a **moeda** ou o **favo de nível** numa tela | `components/MoedaHex.js` (`<MoedaHex tam={24} />`, `<FavoNivel n={1} feito />`) | é a moeda única do beelo; não desenhe outra |
 | Adicionar uma **sugestão de tarefa** | `lib/sugestoes.js` | |
 | Adicionar uma **dica** ou **ideia** | `lib/ideias.js` (ideias), `lib/dicas.js` (regras das dicas) | respeite o ritmo de `lib/dicasMotor.js` |
 | Mudar **termos e privacidade** | `components/Legal.js`, `app/termos`, `app/privacidade`, `lib/contato.js` (`VERSAO_TERMOS`) | subir a versão faz todos aceitarem de novo; texto jurídico precisa de advogado |
