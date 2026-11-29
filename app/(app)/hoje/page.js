@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
-// @usa      components/ChegadaLembrete, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar
+// @usa      components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -15,9 +15,11 @@ import LampadaFlutuante from '@/components/LampadaFlutuante';
 import { fatos, candidatosFilho } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, paraComemorar, vitrineDe } from '@/lib/desafiosDados';
 import { perfil } from '@/lib/desafios';
-import { mensagem, Estrela, Hexagono } from '@/components/DesafioCartao';
+import { mensagem, Estrela } from '@/components/DesafioCartao';
 import Comemorar from '@/components/Comemorar';
 import ChegadaLembrete from '@/components/ChegadaLembrete';
+import MoedasGanhas from '@/components/MoedasGanhas';
+import MoedaHex from '@/components/MoedaHex';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,6 +74,12 @@ export default async function Hoje({ searchParams }) {
   const desAlvo = des ? des.desafios.filter((d) => d.membro_id === alvo.id || !d.membro_id) : [];
   const pfAlvo = perfil(alvo);
   const cofre = des && pfAlvo !== 'j' && (desAlvo.some((d) => d.membro_id) || des.saldo[alvo.id]?.estrelas) ? vitrineDe(alvo, des.premios, des.saldo) : null;
+  // Moedas ganhas hoje (pílula do quadro azul). Sem as colunas do SQL 0039 a consulta falha e a pílula não aparece.
+  let moedasHoje = null;
+  if (des && cofre) {
+    const { data: g, error } = await supabase.from('ra_cofrinho').select('valor').eq('membro_id', alvo.id).eq('moeda', 'estrelas').eq('dia', hoje).gt('valor', 0);
+    if (!error) moedasHoje = (g || []).reduce((t, x) => t + (x.valor || 0), 0);
+  }
   // Lista de desejos: o desejo aprovado que a pessoa está juntando aparece no cartão do desafio.
   const desejoMeta = cofre && !cofre.sugerida && cofre.meta?.membro_id === alvo.id ? cofre.meta : null;
   const desAprovado = des && alvo.id === eu.id ? des.desejos.find((x) => x.membro_id === eu.id && x.desejo === 'aprovado' && Date.now() - new Date(x.respondido_em).getTime() < 2 * 86400e3) : null;
@@ -110,6 +118,9 @@ export default async function Hoje({ searchParams }) {
         </div>
       )}
 
+      {/* Moedas novas desde a última visita: a festa das moedas (só para a própria pessoa). */}
+      {des && alvo.id === eu.id && <MoedasGanhas quem={eu.id} saldo={des.saldo[eu.id]?.estrelas || 0} />}
+
       {lembretesChegada.map((x) => {
         const t = x.o.tarefa.titulo;
         const desc = /^chegar +/i.test(t) ? t.replace(/^chegar +/i, 'chegou ') : `chegou: ${t}`;
@@ -118,11 +129,21 @@ export default async function Hoje({ searchParams }) {
 
       {/* Tarefas primeiro (U1): o quadro azul vira uma faixa fina. */}
       <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas`}>
-        <div className="faixa-l"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{daSemana.length > 0 && <small>Semana: {semFeitas} de {daSemana.length} tarefas</small>}</div>
+        {/* @decisao 29/11 Thomas: "Semana: 5 de 12 tarefas" parecia 12 semanas; agora diz que são tarefas da semana. */}
+        <div className="faixa-l"><b>{feitas} de {total} feitas{porEnquanto ? ' por enquanto' : ''}</b>{daSemana.length > 0 && <small>{semFeitas} de {daSemana.length} tarefas da semana</small>}</div>
         <div className="barra"><div style={{ width: `${total ? (feitas / total) * 100 : 0}%` }} /></div>
         {estrelas != null && (
-          <div className="estrelas" aria-label={`${estrelas} de 5 estrelas hoje${porEnquanto ? ', por enquanto' : ''}`}>
-            {[0, 1, 2, 3, 4].map((i) => <svg key={i} width="22" height="22" viewBox="0 0 24 24" className={i < estrelas ? 'on' : ''} aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}
+          <div className="fd-baixo">
+            <div className="estrelas" aria-label={`${estrelas} de 5 estrelas hoje${porEnquanto ? ', por enquanto' : ''}`}>
+              {[0, 1, 2, 3, 4].map((i) => <svg key={i} width="22" height="22" viewBox="0 0 24 24" className={i < estrelas ? 'on' : ''} aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>)}
+            </div>
+            {/* @decisao 29/11 Thomas aprovou: estrelas = progresso do dia; a pílula de mel = moedas ganhas hoje (destino das moedas que voam). */}
+            {moedasHoje != null && (
+              <span className="fd-moedas" data-moedas-caixa="" aria-label={`${moedasHoje} ${moedasHoje === 1 ? 'moeda ganha' : 'moedas ganhas'} hoje`}>
+                <span className="ic" data-moedas-ic=""><MoedaHex tam={22} /></span>
+                <span aria-hidden="true">+<span data-moedas-alvo="" data-moedas-valor={moedasHoje} data-moedas-novo="1">{moedasHoje}</span></span><small aria-hidden="true">hoje</small>
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -164,9 +185,10 @@ export default async function Hoje({ searchParams }) {
             ))}
             {cofre && (
               <Link prefetch={false} className="lin-des" href={alvo.id === eu.id ? '/desafios/cofrinho' : `/desafios/cofrinho?m=${alvo.id}`}>
-                <span className="des-ic mel"><Hexagono tam={22} /></span>
+                {/* @decisao 29/11: moeda única (a mesma das animações); o número é o destino das moedas que voam. */}
+                <span className="des-ic mel" data-moedas-ic=""><MoedaHex tam={24} /></span>
                 <span className="corpo"><b>{alvo.id === eu.id ? 'Meu cofrinho' : `Cofrinho de ${alvo.nome}`}</b>
-                  <small>{cofre.tem} {cofre.tem === 1 ? 'moeda' : 'moedas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
+                  <small><span data-moedas-alvo="" data-moedas-valor={cofre.tem} data-moedas-novo="1">{cofre.tem}</span> {cofre.tem === 1 ? 'moeda' : 'moedas'}{cofre.meta ? ` · ${cofre.meta.nome}: ${Math.min(cofre.tem, cofre.meta.custo)} de ${cofre.meta.custo}` : ''}</small></span>
                 <i aria-hidden="true">›</i>
               </Link>
             )}

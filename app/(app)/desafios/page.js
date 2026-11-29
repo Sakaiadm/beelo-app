@@ -1,10 +1,11 @@
 // @arquivo   desafios/page.js: tela Desafios (opção A, 25/11): Pai/Mãe veem abas Desafios | Mural | Vitrine; os outros veem "Desafios" com abas (e o troféu no menu de baixo, 28/11).
 // @tipo      tela
-// @usa       lib/desafiosDados.js, lib/desafios.js, lib/sugestoesDesafio.js, components/DesafiosTopo, DesafiosVazio, SugerirDesafio, app/acoes-desafios.js; tabelas ra_desafio*, ra_premios, ra_cofrinho*
+// @usa       components/MoedaHex, lib/desafiosDados.js, lib/desafios.js, lib/sugestoesDesafio.js, components/DesafiosTopo, DesafiosVazio, SugerirDesafio, app/acoes-desafios.js; tabelas ra_desafio*, ra_premios, ra_cofrinho*
 // @usado-por menu de baixo (Desafios), cartões do Hoje e do Painel
 // @cuidado   Abas e "Ajustes" só no ramo do gestor (Ajustes fica discreto no pé). Sem setinha de voltar para Pai/Mãe; o filho mantém a setinha.
 //            Desligado: gestor vê o cartão "Ligar os desafios"; os outros vão para /hoje. Sugestão da criança: tabela ra_desafio_sugestoes (SQL 0028).
 
+import MoedaHex from '@/components/MoedaHex';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { exigirMembro } from '@/lib/sessao';
@@ -16,7 +17,7 @@ import { perfil, ideiaComemorar, textoMeta, MAX_POR_PESSOA, precoSugerido, desaf
 import { sugestoesDesafio } from '@/lib/sugestoesDesafio';
 import { linksAssinados } from '@/lib/links';
 import DesejoAprovar from '@/components/DesejoAprovar';
-import { DesafioCartao, Estrela, Hexagono } from '@/components/DesafioCartao';
+import { DesafioCartao, Estrela } from '@/components/DesafioCartao';
 import DecidirSemana from '@/components/DecidirSemana';
 import SubirDeNovo from '@/components/SubirDeNovo';
 import RenovouSozinho from '@/components/RenovouSozinho';
@@ -50,7 +51,7 @@ async function sugestoesAbertas(supabase) {
 // Moedas (criança e adolescente) de uma pessoa. @decisao 28/11 Thomas: moeda única.
 function Saldo({ m, saldo }) {
   const pf = perfil(m);
-  if (pf === 'c' || pf === 'a') return <span className="medalha" style={{ paddingLeft: 5 }}><Hexagono tam={16} />{saldo?.estrelas || 0} {saldo?.estrelas === 1 ? 'moeda' : 'moedas'}</span>;
+  if (pf === 'c' || pf === 'a') return <span className="medalha" style={{ paddingLeft: 5 }}><MoedaHex tam={16} />{saldo?.estrelas || 0} {saldo?.estrelas === 1 ? 'moeda' : 'moedas'}</span>;
   return null;
 }
 
