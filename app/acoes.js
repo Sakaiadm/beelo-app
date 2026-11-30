@@ -319,7 +319,7 @@ export async function ligarTela(fd) {
 
 // Tarefa "Lançar tempo de tela": existe enquanto o tempo de tela da pessoa está ligado.
 // Os dias seguem o previsto (lança no dia seguinte a cada dia com previsto, SQL 0016); o horário e
-// "Lançar de … até …" ficam no "Lançar tempo previsto" da aba Tela; "Pode adiar" na engrenagem. Desligando, para de ser gerada e o histórico fica.
+// "Lançar de" e "Até" ficam no "Lançar tempo previsto" da aba Tela; "Pode adiar" na engrenagem. Desligando, para de ser gerada e o histórico fica.
 async function sincronizarTarefaTela(supabase, eu, membroId, ligado) {
   const { data: atual, error: e1 } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
   if (e1) return traduzirErro(e1).erro;
@@ -611,7 +611,7 @@ async function trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inici
   }
 }
 
-// Soma 1 hora a 'HH:MM' (fim padrão do "Lançar de … até …"); passando de 23:59 fica 23:59.
+// Soma 1 hora a 'HH:MM' (fim padrão do "Lançar de" e "Até"); passando de 23:59 fica 23:59.
 const maisUmaHoraHHMM = (h) => { const [a, b] = h.split(':').map(Number); const t = Math.min(a * 60 + b + 60, 1439); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
 // Horário da tarefa "Lançar tempo de tela" (hora_inicio = "Lançar de"; hora_fim = "Até"; os dois obrigatórios, Thomas 30/11).
@@ -687,7 +687,7 @@ export async function salvarTelaReal(_, fd) {
   if (formato === 'aparelho') m.min_total = (m.min_celular || 0) + (m.min_computador || 0);
   const d = data(fd.get('data')); if (!d) return { erro: 'Data inválida' };
   const membro = eu.papel === 'gestor' ? uuid(fd.get('membro')) : eu.id;
-  // @regra 30/11 Thomas (só Acompanhado): 1) só lança de hora_inicio em diante ("Lançar de … até …"; depois de hora_fim
+  // @regra 30/11 Thomas (só Acompanhado): 1) só lança de hora_inicio em diante ("Lançar de" e "Até"; depois de hora_fim
   // o lançamento vale, mas fica como atrasado pela hora_fim da tarefa); 2) print/foto feito até 1 hora antes. Tom positivo, sem culpa.
   // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude. Sem SQL.
   if (ehAcompanhado(eu)) {
