@@ -55,6 +55,8 @@ export async function ligarDesafios(_, fd) {
     }
   }
   revalidar();
+  // @regra 30/11: a chave em Cadastros (volta=config) fica na mesma tela e mostra a mensagem; a dos Ajustes continua indo para /desafios.
+  if (fd.get('volta') === 'config') return { ok: true, msg: ligar ? 'Desafios, Mural e Vitrine ligados.' : 'Desafios, Mural e Vitrine desligados. Nada foi apagado.' };
   if (!ligar) redirect('/desafios');
   return { ok: true, msg: 'Desafios ligados.' };
 }

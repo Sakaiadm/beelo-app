@@ -1,11 +1,12 @@
 // @arquivo  page.js: menu de Cadastros: pessoas, categorias, famílias e grupos.
 // @tipo     tela
-// @usa      app/(app)/config/contas, banco ra_categorias, rpc ra_admin_familias, lib/sessao, components/Icone
+// @usa      app/(app)/config/contas, banco ra_categorias, rpc ra_admin_familias, lib/sessao, components/Icone, components/GuiaChave, components/DesafiosChave
 // @usado-por Next.js (rota /config)
 import Link from 'next/link';
 import { exigirGestor } from '@/lib/sessao';
 import Icone from '@/components/Icone';
 import GuiaChave from '@/components/GuiaChave';
+import DesafiosChave from '@/components/DesafiosChave';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,8 @@ export default async function Config({ searchParams }) {
       {superAdmin && <Item href="/config/relatos" icone="fala" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}
       {superAdmin && <Item href="/config/contas" icone="pessoa" titulo="Contas para alternar (teste)" sub="Troque de usuário com 2 toques · só você vê" />}
       {superAdmin && <GuiaChave familiaId={familia.id} ligado={familia.guia_mel === true} />}
+      {/* @decisao 30/11 Thomas: chave dos Desafios à mão (antes só nos Ajustes dos desafios). */}
+      {superAdmin && <DesafiosChave ligado={familia.desafios_beta === true} />}
     </main>
   );
 }

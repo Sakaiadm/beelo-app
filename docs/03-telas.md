@@ -17,7 +17,7 @@ Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e come�
 | `/config/familias/[id]` | `app/(app)/config/familias/[id]/page.js` | editar um grupo/família: nome, avatar, cor, responsável, apagar. | ra_admin_cores, ra_admin_familias, ra_admin_membros, ra_guia_mel_estado |
 | `/config/familias/nova` | `app/(app)/config/familias/nova/page.js` | criar um novo grupo/família. | — |
 | `/config/familias` | `app/(app)/config/familias/page.js` | lista dos grupos da família, com cor; para super admin, a administração de todos. | ra_admin_cores, ra_admin_familias |
-| `/config` | `app/(app)/config/page.js` | menu de Cadastros: pessoas, categorias, famílias e grupos. | ra_categorias, ra_admin_familias |
+| `/config` | `app/(app)/config/page.js` | menu de Cadastros: pessoas, categorias, famílias e grupos. Só o administrador geral vê as chaves "Guia da Mel" e "Desafios, Mural e Vitrine (beta)" (esta é a mesma `desafios_beta` do "Desligar os desafios" dos Ajustes; desligada, somem as telas de Desafios, o item do menu, as moedas, a barra de energia, o cofrinho, os desejos e os avisos; nada é apagado). | ra_categorias, ra_admin_familias |
 | `/config/pessoas/[id]` | `app/(app)/config/pessoas/[id]/page.js` | editar uma pessoa: papel, parentesco, permissões, avisos, convite, tempo de tela. | — |
 | `/config/pessoas/nova` | `app/(app)/config/pessoas/nova/page.js` | cadastrar uma pessoa nova na família (com convite por e-mail). | — |
 | `/config/pessoas` | `app/(app)/config/pessoas/page.js` | lista das pessoas da família, com status do convite. | — |
