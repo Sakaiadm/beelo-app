@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Icone from './Icone';
 import Termo from './Termo';
 import CarimboDia from './CarimboDia';
+import BarraEnergia from './BarraEnergia';
 import { textoMeta, cicloDe, balanco, usaDiaBom, termoDia } from '@/lib/desafios';
 import { hojeISO } from '@/lib/util';
 
@@ -72,7 +73,7 @@ export function rotuloPeriodo(d) {
 }
 
 // Cartão do desafio (Hoje, Painel e Desafios).
-export function DesafioCartao({ d, p, nome, href, pf = 'j', children }) {
+export function DesafioCartao({ d, p, nome, href, pf = 'j', energia = false, animar = true, children }) {
   const icone = d.icone || 'hoje';
   const familia = !d.membro_id;
   const barra = ['pct', 'pct_cada'].includes(d.tipo) || d.periodo === 'mes' || ['variedade', 'proprias', 'melhor'].includes(d.tipo);
@@ -94,7 +95,7 @@ export function DesafioCartao({ d, p, nome, href, pf = 'j', children }) {
       {ciclo?.terminou ? (
         <div className="des-msg des-fim"><b>Ciclo completo! {balanco(d, ciclo)}.</b> {ciclo.feitas > 0 ? 'Que tal continuar?' : 'Sem pressa: recomeçar com calma ou trocar por outro desafio?'}</div>
       ) : usaDiaBom(d) ? (
-        <DiaBom d={d} p={p} pf={pf} />
+        <DiaBom d={d} p={p} pf={pf} energia={energia} animar={animar} />
       ) : barra ? (
         <>
           <div className="des-num"><strong>{['pct', 'pct_cada'].includes(d.tipo) ? `${p?.progresso ?? 0}%` : `${p?.progresso ?? 0} de ${p?.meta ?? d.meta}`}</strong><span>{['pct', 'pct_cada'].includes(d.tipo) ? `meta ${p?.meta ?? d.meta}%` : d.periodo === 'mes' ? 'neste mês' : 'nesta semana'}</span></div>
@@ -117,7 +118,7 @@ export function DesafioCartao({ d, p, nome, href, pf = 'j', children }) {
 
 // Corpo do cartão para desafios de "dia bom" (migração 0037): bolinhas, "N dias bons" e a explicação ao toque.
 // @decisao 28/11 Thomas: hoje fica em andamento; o resultado do dia sai amanhã (carimbo). Meta impossível: faixa de 1 linha.
-function DiaBom({ d, p, pf }) {
+function DiaBom({ d, p, pf, energia, animar }) {
   const T = termoDia(pf);
   const det = p?.detalhe || {};
   const hoje = hojeISO();
@@ -125,13 +126,17 @@ function DiaBom({ d, p, pf }) {
   const impossivel = !!det.impossivel && p?.status !== 'cumprido';
   const falta = Math.max((p?.meta ?? d.meta) - (p?.progresso ?? 0), 0);
   const pct = d.dia_bom_pct;
+  const comBarra = !!dHoje && dHoje.n > 0 && p?.status !== 'cumprido';
   return (
     <>
       <CarimboDia desafio={d.id} dias={det.dias || []} hoje={hoje} crianca={pf === 'c'} />
       <DiasSemana dias={det.dias} desafio={d.id} />
       <div className="des-num" style={{ marginTop: 4 }}><strong>{p?.progresso ?? 0} {(p?.progresso ?? 0) === 1 ? T.um : T.varios}</strong><span>meta {p?.meta ?? d.meta}</span></div>
+      {/* @decisao 29/11 Thomas: barra de energia só na tela Desafios (energia=true); Hoje e Painel ficam como estavam. */}
+      {energia && comBarra && <BarraEnergia desafio={d.id} hoje={hoje} f={dHoje.f} n={dHoje.n} pct={pct} pf={pf} animar={animar} />}
       <div className="des-msg">
         {p?.status === 'cumprido' ? mensagem(d, p, pf)
+          : comBarra && energia ? ''
           : dHoje && dHoje.n > 0 ? `Hoje: ${dHoje.f} de ${dHoje.n} tarefas. O resultado do dia sai amanhã.`
           : 'O resultado de hoje sai amanhã.'}
         {p?.status !== 'cumprido' && falta > 0 && !impossivel ? ` Faltam ${falta}.` : ''}
