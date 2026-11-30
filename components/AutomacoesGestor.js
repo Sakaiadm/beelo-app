@@ -1,12 +1,11 @@
 'use client';
 // @arquivo  AutomacoesGestor.js: resumo do dia por aviso e conferir sozinho depois de 2 dias (Pai e Mãe, em Meu perfil).
 // @tipo     componente
-// @usa      app/acoes
+// @usa      app/acoes, ./HorarioCampo
 // @usado-por app/(app)/perfil/page.js
 import { useState } from 'react';
 import { salvarResumo, salvarConferirAuto } from '@/app/acoes';
-
-const HORAS = ['18:00', '19:00', '20:00', '21:00', '22:00'];
+import HorarioCampo from './HorarioCampo';
 
 // Em Meu perfil (Pai e Mãe): resumo do dia por aviso (U52) e conferir sozinho depois de 2 dias (U53). Cada um vale ao tocar.
 export default function AutomacoesGestor({ resumo, conferirAuto }) {
@@ -20,10 +19,8 @@ export default function AutomacoesGestor({ resumo, conferirAuto }) {
     <div className="av-auto">
       <div className="lin-chave">
         <span><b>Resumo do dia</b><small>Um aviso com o andamento de cada pessoa e os pedidos esperando</small></span>
-        <select aria-label="Hora do resumo do dia" value={hora} onChange={(e) => mudarHora(e.target.value)} style={{ width: 'auto' }}>
-          <option value="">Desativado</option>
-          {HORAS.map((h) => <option key={h} value={h}>{h.slice(0, 2)}h</option>)}
-        </select>
+        {/* @decisao 30/11 Thomas: todo horário do app usa o seletor padrão (HoraSeletor); o resumo salva ao tocar em Pronto. "Desativado" = sem horário. */}
+        <div style={{ width: 150, flex: 'none' }}><HorarioCampo id="resumo-hora" inicio={hora} nomes={{ inicio: 'resumo_hora' }} textoVazio="Desativado" rotulo="Hora do resumo do dia" aoConcluir={(i) => mudarHora(i)} /></div>
       </div>
       <div className="lin-chave">
         <span><b>Conferir sozinho depois de 2 dias</b><small>Só tarefas sem foto. As com foto continuam esperando você.</small></span>

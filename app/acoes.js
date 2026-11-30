@@ -319,7 +319,7 @@ export async function ligarTela(fd) {
 
 // Tarefa "Lançar tempo de tela": existe enquanto o tempo de tela da pessoa está ligado.
 // Os dias seguem o previsto (lança no dia seguinte a cada dia com previsto, SQL 0016); o horário e
-// "Pode lançar até" ficam no "Lançar tempo previsto" da aba Tela; "Pode adiar" na engrenagem. Desligando, para de ser gerada e o histórico fica.
+// "Lançar de … até …" ficam no "Lançar tempo previsto" da aba Tela; "Pode adiar" na engrenagem. Desligando, para de ser gerada e o histórico fica.
 async function sincronizarTarefaTela(supabase, eu, membroId, ligado) {
   const { data: atual, error: e1 } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
   if (e1) return traduzirErro(e1).erro;
@@ -332,12 +332,13 @@ async function sincronizarTarefaTela(supabase, eu, membroId, ligado) {
     return '';
   }
   if (!atual) {
-    const { data: velha } = await supabase.from('ra_tarefas').select('hora_inicio').eq('responsavel_id', membroId).eq('especial', 'tela').order('criado_em', { ascending: false }).limit(1).maybeSingle();
+    const { data: velha } = await supabase.from('ra_tarefas').select('hora_inicio, hora_fim').eq('responsavel_id', membroId).eq('especial', 'tela').order('criado_em', { ascending: false }).limit(1).maybeSingle();
+    const ini0 = velha?.hora_inicio?.slice(0, 5) || '08:00';
     const { error } = await supabase.from('ra_tarefas').insert({
       familia_id: eu.familia_id, criada_por: eu.id, titulo: 'Lançar tempo de tela', categoria_id: null, responsavel_id: membroId, especial: 'tela',
       tipo: 'recorrente', recorrencia: 'diaria', dias_semana: [],
       // Ligando agora: o primeiro lançamento é amanhã (hoje ainda não há "tempo de ontem" combinado para lançar).
-      data_inicio: addDias(hoje, 1), data_fim: null, hora_inicio: velha?.hora_inicio?.slice(0, 5) || '08:00', hora_fim: null,
+      data_inicio: addDias(hoje, 1), data_fim: null, hora_inicio: ini0, hora_fim: velha?.hora_fim?.slice(0, 5) > ini0 ? velha.hora_fim.slice(0, 5) : maisUmaHoraHHMM(ini0),
       exige_foto: false, permite_adiar: false, exige_justificativa: false,
     });
     if (error) return traduzirErro(error).erro;
@@ -610,8 +611,11 @@ async function trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inici
   }
 }
 
-// Horário da tarefa "Lançar tempo de tela" (hora_inicio = "Lançar sempre às"; hora_fim = "Pode lançar até", vazio = sem limite).
-// Vem dentro do "Lançar tempo previsto" (Thomas 27/11, sem SQL: ra_tarefas já tem hora_inicio e hora_fim).
+// Soma 1 hora a 'HH:MM' (fim padrão do "Lançar de … até …"); passando de 23:59 fica 23:59.
+const maisUmaHoraHHMM = (h) => { const [a, b] = h.split(':').map(Number); const t = Math.min(a * 60 + b + 60, 1439); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+
+// Horário da tarefa "Lançar tempo de tela" (hora_inicio = "Lançar de"; hora_fim = "Até"; os dois obrigatórios, Thomas 30/11).
+// Vem dentro do "Lançar tempo previsto" (sem SQL: ra_tarefas já tem hora_inicio e hora_fim).
 // Vale também para as próximas pendentes. Devolve { erro } ou null.
 async function gravarHorariosTela(supabase, eu, membroId, fd) {
   if (!fd.has('tela_hora') && !fd.has('tela_ate')) return null;
@@ -629,10 +633,10 @@ async function gravarHorariosTela(supabase, eu, membroId, fd) {
     if (!t) return { erro: 'Não consegui criar a tarefa de lançar o tempo de tela.' };
   }
   const patch = {};
-  if (fd.has('tela_hora')) { const h = hora(fd.get('tela_hora')); if (!h) return { erro: 'Escolha o horário de lançar o tempo de tela' }; patch.hora_inicio = h; }
-  if (fd.has('tela_ate')) patch.hora_fim = hora(fd.get('tela_ate'));
+  if (fd.has('tela_hora')) { const h = hora(fd.get('tela_hora')); if (!h) return { erro: 'Escolha de que horas pode lançar o tempo de tela' }; patch.hora_inicio = h; }
+  if (fd.has('tela_ate')) { const f = hora(fd.get('tela_ate')); if (!f) return { erro: 'Escolha até que horas pode lançar o tempo de tela' }; patch.hora_fim = f; }
   const ini = (patch.hora_inicio ?? t.hora_inicio)?.slice(0, 5), fim = ('hora_fim' in patch ? patch.hora_fim : t.hora_fim)?.slice(0, 5);
-  if (ini && fim && fim <= ini) return { erro: 'O limite para lançar deve ser depois do horário de lançar' };
+  if (ini && fim && fim <= ini) return { erro: 'O horário final deve ser depois do inicial' };
   const { error: e2 } = await supabase.from('ra_tarefas').update(patch).eq('id', t.id);
   if (e2) return traduzirErro(e2);
   await supabase.from('ra_ocorrencias').update(patch).eq('tarefa_id', t.id).eq('status', 'pendente').gte('data', hojeISO());
@@ -683,14 +687,14 @@ export async function salvarTelaReal(_, fd) {
   if (formato === 'aparelho') m.min_total = (m.min_celular || 0) + (m.min_computador || 0);
   const d = data(fd.get('data')); if (!d) return { erro: 'Data inválida' };
   const membro = eu.papel === 'gestor' ? uuid(fd.get('membro')) : eu.id;
-  // @regra 30/11 Thomas (só Acompanhado): 1) só lança dentro da janela do horário combinado (30 min antes em diante; depois da janela
+  // @regra 30/11 Thomas (só Acompanhado): 1) só lança de hora_inicio em diante ("Lançar de … até …"; depois de hora_fim
   // o lançamento vale, mas fica como atrasado pela hora_fim da tarefa); 2) print/foto feito até 1 hora antes. Tom positivo, sem culpa.
   // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude. Sem SQL.
   if (ehAcompanhado(eu)) {
     const { data: t } = await supabase.from('ra_tarefas').select('hora_inicio').eq('responsavel_id', eu.id).eq('especial', 'tela').eq('ativa', true).maybeSingle();
     const h = t?.hora_inicio?.slice(0, 5);
     if (h) {
-      const [a, b] = h.split(':').map(Number), abre = Math.max(0, a * 60 + b - 30);
+      const [a, b] = h.split(':').map(Number), abre = a * 60 + b;
       const [na, nb] = agoraHHMM().split(':').map(Number), hoje = hojeISO(), diaLanc = addDias(d, 1);
       if (diaLanc > hoje || (diaLanc === hoje && na * 60 + nb < abre)) {
         const f = `${String(Math.floor(abre / 60)).padStart(2, '0')}h${String(abre % 60).padStart(2, '0')}`;
