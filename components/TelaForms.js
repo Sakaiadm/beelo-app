@@ -1,14 +1,15 @@
 'use client';
 // @arquivo  TelaForms.js: formulários do tempo de tela: previsto (com horários), regras de lançamento, lançar o real e propor mudança.
 // @tipo     componente
-// @usa      ./Form, ./Foto, ./TempoCampo, ./RelogioHora, ./RepetirCampo, app/acoes, lib/util, lib/aparelhos, lib/festa
+// @usa      ./Form, ./Foto, ./TempoCampo, ./HoraIntervalo, ./InfoI, ./RepetirCampo, app/acoes, lib/util, lib/aparelhos, lib/festa
 // @usado-por app/(app)/tela/page.js, components/Tarefa.js
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Form from './Form';
 import Foto from './Foto';
 import TempoCampo from './TempoCampo';
-import RelogioHora from './RelogioHora';
+import HoraIntervalo from './HoraIntervalo';
+import InfoI from './InfoI';
 import RepetirCampo from './RepetirCampo';
 import { salvarPrevisto, salvarTelaReal, proporTela, salvarLancamentoTela } from '@/app/acoes';
 import { fmtMin, parseMin } from '@/lib/util';
@@ -20,9 +21,6 @@ const SEG_SEX = [1, 2, 3, 4, 5];
 const igual = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const minOuZero = (t) => { const m = parseMin(t); return Number.isNaN(m) ? NaN : m || 0; };
 
-// @regra 30/11 Thomas: o horário de lançar vale numa janela de 30 min para cada lado (o "Pode lançar até" agora é sempre horário + 30 min).
-const janela = (h) => { const [a, b] = String(h || '08:00').split(':').map(Number); const t = a * 60 + b; const f = (m) => { const x = Math.max(0, Math.min(1439, m)); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; }; return [f(t - 30), f(t + 30)]; };
-
 // Opção do campo Repetir (mesmo padrão das tarefas) a partir dos dias do previsto.
 const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'diaria' : igual(dias, SEG_SEX) ? 'semana' : 'pers');
 
@@ -30,11 +28,10 @@ const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'dia
 // Diariamente, Seg. a Sex., Personalizar), tempos prontos e "Mais opções" para começo e fim. Salvar um novo para os mesmos dias troca o antigo.
 // - inicial: { cel, pc, dias, inicio, fim, umDia }  - substitui: id do previsto que está sendo editado
 // - outros: [{ nome, cel, pc, dias }] para "Usar o mesmo de…" (Raio-X S31)
-// - horarios: { hora, ate } da tarefa "Lançar tempo de tela" (só para os responsáveis): "Lançar sempre às" e "Pode lançar até" (Thomas 27/11)
+// - horarios: { hora, ate } da tarefa "Lançar tempo de tela" (só para os responsáveis): início e fim do lançamento ("Lançar de … até …", obrigatórios, Thomas 30/11)
 export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], cancelarHref, horarios }) {
   const ini = inicial || { cel: 180, pc: null, dias: TODOS };
   const [versao, setVersao] = useState(0);
-  const [horaLanc, setHoraLanc] = useState(horarios?.hora || '08:00');
   const [listaCopiar, setListaCopiar] = useState(false); // com 2 ou mais pessoas, o botão abre uma lista curta
   const [cel, setCel] = useState(ini.cel || 0);
   const [pc, setPc] = useState(ini.pc || 0);
@@ -65,14 +62,11 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
         <TempoCampo key={`p${versao}`} id={`pp-${membro}`} name="computador" etiqueta="Computador" valor={base.pc} aoMudar={setPc} /></div>
       <p className="total-dia">Total do dia: <b>{fmtMin(total)}</b></p>
       <RepetirCampo nome={`rep-${membro}`} hoje={hoje} opcao={opcao} dias={opcao === 'pers' ? dias : SEG_SEX} aoMudar={mudarRepetir} semCampos />
-      {horarios && (<>
-        <div className="duas-campos">
-          <div><label htmlFor={`hl-${membro}`}>Lançar sempre às</label>
-            <RelogioHora id={`hl-${membro}`} name="tela_hora" rotulo="Lançar sempre às" defaultValue={horarios.hora || '08:00'} aoMudar={setHoraLanc} /></div>
-        </div>
-        <p className="total-dia" style={{ color: 'var(--erro)', fontWeight: 600 }}>Janela para lançar: das <b>{janela(horaLanc)[0]}</b> às <b>{janela(horaLanc)[1]}</b> (30 min antes e 30 min depois).</p>
-        <input type="hidden" name="tela_ate" value={janela(horaLanc)[1]} />
-      </>)}
+      {horarios && (
+        // @regra 30/11 Thomas: o lançamento vale de um horário até outro (os dois obrigatórios). Sem janela de 30 min.
+        <HoraIntervalo idDe={`hl-${membro}`} idAte={`ha-${membro}`} inicio={horarios.hora} fim={horarios.ate}
+          rotuloDe={<>Lançar de<InfoI nome="Lançar o tempo de tela" texto="Lance dentro do horário. Vale foto tirada com até 1 hora de antecedência." /></>} />
+      )}
       {umDia && <><label htmlFor={`pi-${membro}`}>Dia</label><input id={`pi-${membro}`} type="date" name="inicio" min={hoje} value={inicio} onChange={(e) => setInicio(e.target.value)} required /></>}
       {/* @decisao 30/11 Thomas: sem "Mais opções" (Começa em / Termina em): começa hoje e não termina; para parar, use Excluir. */}
       {!umDia && <><input type="hidden" name="inicio" value={inicio} /></>}
@@ -84,7 +78,7 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
 }
 
 // Regras de lançamento de outra pessoa: "Pode adiar" e "Exige justificativa". Salvam sozinhas ao mudar (Raio-X S9).
-// O horário ("Lançar sempre às" e "Pode lançar até") agora fica dentro do "Lançar tempo previsto" (PrevistoForm).
+// O horário ("Lançar de … até …") fica dentro do "Lançar tempo previsto" (PrevistoForm).
 export function LancamentoForm({ membro, adiar: adiar0, justificativa: just0 }) {
   const ref = useRef(null);
   const [adiar, setAdiar] = useState(!!adiar0);
@@ -110,7 +104,7 @@ export function LancamentoForm({ membro, adiar: adiar0, justificativa: just0 }) 
 // crianca: "Quanto tempo você usou ontem?" com botões grandes (S25). aoConcluir: para a tarefa de Hoje (S19).
 // @decisao Thomas 27/11: em TODO lançamento (tela, atividade do dia, visão do acompanhado) há dois ícones redondos azuis,
 // câmera e galeria, ao lado dos tempos prontos; vale também para a criança. "Como achar?" virou "Como encontrar?".
-// restrito: regra do Acompanhado (30/11): print feito até 1 hora antes (Foto idadeMax) e janela de lançamento (checada no servidor).
+// restrito: regra do Acompanhado (30/11): print feito até 1 hora antes (Foto idadeMax) e lançamento só a partir do horário de início (checado no servidor).
 export function RealForm({ eu, data, previsto, atual, membroId, familia, crianca, restrito, aoConcluir }) {
   const formato = previsto?.formato === 'total' ? 'total' : 'aparelho';
   const { cel, pc } = aparelhosDo(previsto);

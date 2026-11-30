@@ -555,22 +555,24 @@ main.ideias { max-width: 600px; }
 .campo-fixo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 14px; background: var(--fundo); color: var(--texto); font-size: var(--f-texto); }
 .campo-fixo svg { color: var(--cinza); flex: none; }
 
-/* Relógio de 24 horas (escolher horário sem AM/PM) */
+/* Seletor de horário (padrão F, Thomas 30/11): componente HoraSeletor. Atalhos em 2 colunas crescentes, linha de cima para digitar. */
 .relogio-ic { color: var(--azul); display: inline-flex; }
-.relogio-fundo { position: fixed; inset: 0; z-index: 70; background: rgba(19,32,58,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.relogio { background: var(--cartao); border-radius: 18px; padding: 20px 18px; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(19,32,58,.25); }
-.relogio h2 { margin: 0; align-self: flex-start; font-size: var(--f-tela); }
-.relogio-vis { display: flex; align-items: center; gap: 6px; font-size: 44px; font-weight: 800; }
-.relogio-vis button { font: inherit; font-variant-numeric: tabular-nums; border: 0; cursor: pointer; padding: 2px 12px; border-radius: 14px; background: var(--trilho); color: var(--texto); }
-.relogio-vis button.on { background: color-mix(in srgb, var(--azul) 16%, transparent); color: var(--azul); }
-.relogio-face { position: relative; max-width: 100%; }
-.relogio-disco { fill: var(--trilho); }
-.relogio-n { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border: 0; border-radius: 50%; background: transparent; color: var(--texto); font: inherit; font-size: var(--f-texto); font-weight: 600; cursor: pointer; padding: 0; }
-.relogio-n.dentro { font-size: var(--f-apoio); color: var(--cinza); width: 34px; height: 34px; margin: -17px 0 0 -17px; }
-.relogio-n.on { color: #fff; font-weight: 800; }
-.relogio-n:focus-visible { outline: 3px solid var(--azul); }
-.relogio-acoes { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.relogio-acoes .btn { min-height: 50px; border-radius: 14px; }
+.hs { display: flex; flex-direction: column; gap: 8px; }
+.hs .seg { margin: 0; background: transparent; border: 0; padding: 0; gap: 8px; }
+.hs .seg button { min-height: 44px; border: 2px solid var(--azul); background: var(--azul-claro); color: var(--azul); font-weight: 700; border-radius: 12px; flex-direction: column; gap: 0; }
+.hs .seg button.on { background: var(--azul); color: #fff; box-shadow: 0 2px 6px rgba(26, 111, 224, .35); }
+.hs-abas button b { display: block; font-size: var(--f-cartao); font-variant-numeric: tabular-nums; }
+.hs-topo { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px; border-radius: 16px; border: 2px solid transparent; transition: background .2s, border-color .2s; }
+.hs-topo.editavel { border-color: var(--azul); background: var(--azul-claro); }
+.hs-num { width: 84px; height: 60px; padding: 0; border-radius: 14px; border: 1.5px solid var(--campo); background: var(--cartao); color: var(--texto); font: inherit; font-size: 34px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.hs-num:focus { outline: 3px solid var(--azul); border-color: var(--azul); }
+.hs-dp { font-size: 34px; font-weight: 800; }
+.hs-dica { margin: 0; text-align: center; font-size: var(--f-apoio); color: var(--cinza); }
+.hs-dica.on { color: var(--azul); font-weight: 700; }
+.hs-lista { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.hs-lista button { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--campo); background: var(--cartao); color: var(--texto); font: inherit; font-size: var(--f-apoio); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.hs-lista button.on { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 800; }
+.hs-outro { min-height: 48px; border-width: 2px; background: var(--azul-claro); }
 
 /* Tempo de tela: total do dia e gráfico dos últimos 7 dias (previsto x realizado) */
 .total-dia { margin: 10px 2px 0; font-size: var(--f-apoio); color: var(--cinza); }
