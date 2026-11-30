@@ -14,7 +14,7 @@ Padrões do arquivo: `rpc(nome, args)` (chama, traduz erro, revalida); `uuid()`,
 
 | Regra | Arquivo |
 |---|---|
-| Quem pode o quê: Pai e Mãe têm tudo; os demais por **chaves** (criar tarefa para si, conferir, ver relatórios). O painel da família é só do Responsável (SQL 0035). O mesmo está no banco (`ra_pode`): mudou aqui, mude lá. O Responsável também tem a chave "Cria tarefa para si" (ligada de início; desligada, ele não aparece como "Eu mesmo" em Nova tarefa). O tempo de tela liga e desliga no cadastro da pessoa (e na aba Tela). Quem cria tarefa para si exclui e edita a própria tarefa pelas funções `ra_excluir_tarefa` e `ra_ajustar_ocorrencias_tarefa` (SQL 0040). | `lib/papeis.js` → `acesso()` |
+| Quem pode o quê: Pai e Mãe têm tudo; os demais por **chaves** (criar tarefa para si, conferir, ver relatórios). O painel da família é só do Responsável (SQL 0035). O mesmo está no banco (`ra_pode`): mudou aqui, mude lá. O Responsável também tem a chave "Cria tarefa para si" (ligada de início; desligada, ele não aparece como "Eu mesmo" em Nova tarefa). O tempo de tela liga e desliga no cadastro da pessoa (e na aba Tela); a chave "Lança o tempo combinado" (adulto ligada, adolescente desligada, criança nunca) decide quem tem a tela Tela (SQL 0042). Quem cria tarefa para si exclui e edita a própria tarefa pelas funções `ra_excluir_tarefa` e `ra_ajustar_ocorrencias_tarefa` (SQL 0040). | `lib/papeis.js` → `acesso()` |
 | Quem está logado e de qual família; cache de 30 s por login | `lib/sessao.js` → `sessao()`, `exigirMembro()`, `exigirGestor()` |
 | Status exibido de uma tarefa: pendente, cumprida, cumprida com atraso, adiada, atrasada, justificada, não cumprida (depois de 1 dia sem justificativa) | `lib/util.js` → `statusExibido()` |
 | Datas sempre no fuso de São Paulo (`hojeISO()`, `addDias()`); nunca `new Date()` puro para "hoje" | `lib/util.js` |
@@ -55,15 +55,18 @@ Cada um tem cabeçalho `@arquivo` explicando o que faz e quem usa. Por tipo: **r
 - Os desafios (`lib/desafios.js`) usam o nome "Esporte e lazer"; o nome tem de bater com a categoria da família.
 - Tarefa tipo **Chegada**: botão "Sugestões" abre `CHEGADAS` (`lib/sugestoes.js`), na ordem escolhida pelo Thomas: escola, casa, curso, treino, casa do amigo, casa da mãe, casa do pai, igreja, shopping, trabalho, faculdade. Um toque preenche o título; dá para digitar outro destino.
 
-## Tempo de tela: horários e quem lança (27/11, sem SQL novo)
+## Tempo de tela: Combinado, Realizado e quem lança (30/11, SQL 0042)
 
-- **"Lançar sempre às" e "Pode lançar até"** são `hora_inicio` e `hora_fim` da tarefa "Lançar tempo de tela" (`ra_tarefas`). Quem grava é `gravarHorariosTela` em `app/acoes.js`, chamada por `salvarPrevisto`; ela também ajusta as ocorrências ainda pendentes. Vazio em "Pode lançar até" = sem limite.
-- **Engrenagem**: só liga/desliga pessoas e as regras "Pode adiar" e "Exige justificativa" (`salvarLancamentoTela`, só para outras pessoas).
-- **Responsáveis e adultos** lançam o previsto; **criança e adolescente** só lançam o dia de ontem, com o previsto fixo definido pelos responsáveis (lido por `ra_tela_previsto_dia`).
-- **Criança** vê estrelas (`components/TelaEstrelas.js`); os demais veem o gráfico de sempre (`TelaGrafico`).
-- Foto/galeria: `components/Foto.js` com `redondo`, igual na tela e no cartão da tarefa em Hoje.
-- **Lançar ontem** aceita só celular, só computador ou os dois; se os dois ficarem vazios, `salvarTelaReal` devolve "Preencha o tempo do celular ou do computador. Pelo menos um deles." (sem o balão do navegador).
-- **"Usar o mesmo de"** (previsto): uma linha, à direita, botão azul pequeno (`.hoje-peq`) com o nome; com 2 ou mais pessoas vira "Copiar de…" e abre a lista.
+- **A tela `/tela` é só do COMBINADO** (antes "previsto"; o nome "Combinado" vale em todo o app). **O realizado de todos** (Responsável, adulto, adolescente e criança) é lançado pela tarefa "Lançar tempo de tela" em **Hoje** e na **Agenda** (o formulário abre ali mesmo). O gráfico dos 7 dias e o dia a dia ficam em **Relatórios › Tempo de tela**.
+- **Quem tem o ícone/tela Tela** (`telaVisivel` em `lib/papeis.js`): Responsável sempre; os demais só com "Tempo de tela" ligado **e** "Lança o tempo combinado" ligado (`lancaCombinado`). Adulto ("Outro"): os dois ligados de início. Adolescente: só "Tempo de tela" ligado de início. Criança (modo criança): nunca tem a tela; a chave nem aparece. Pessoa nova já vem com "Tempo de tela" ligado.
+- **Responsável em outra pessoa** vê só o Combinado dela. **Em si mesmo** vê só o Combinado também (o realizado é pela tarefa).
+- **Horário de lançar** = `hora_inicio` da tarefa; vale uma janela de 30 min antes e 30 min depois (o "Pode lançar até" some e `hora_fim` = horário + 30 min, gravado por `gravarHorariosTela`). **Só Acompanhado** (`salvarTelaReal`): antes da janela o app responde "Ainda não é a hora de lançar. Volte a partir das HHhMM, combinado?"; depois da janela ainda lança, mas a tarefa fica **atrasada** (Justificar, Pode adiar). Sem SQL.
+- **Foto/print só vale se foi feito até 1 hora antes** (só Acompanhado): `components/Foto.js` (`idadeMax`) lê a hora do EXIF ou a data do arquivo e `salvarTelaReal` confere de novo ("Essa foto foi feita às 10h31. Faça uma nova agora, é rapidinho!", em vermelho). A câmera ao vivo sempre passa. @cuidado a hora vem do aparelho: desencoraja, não é à prova de fraude.
+- **Engrenagem**: só liga/desliga pessoas e as regras "Pode adiar" e "Exige justificativa" (`salvarLancamentoTela`). Pedidos de adiar/justificar/liberar tela saem da tela e viram notificação (outra thread).
+- "Mais opções" (Começa em / Termina em) e "Usar o mesmo de…" saíram do formulário do combinado: começa hoje e não termina; para parar, Excluir.
+- **Cadastro**: cada interruptor tem a bolinha ⓘ (azul com contorno azul, `components/InfoI.js`) que abre o balão padrão com a explicação.
+- Foto/galeria: `components/Foto.js` com `redondo`; no lançamento da criança, 3h 4h 5h e os dois ícones ficam na mesma linha.
+- **Lançar ontem** aceita só celular, só computador ou os dois (`salvarTelaReal`).
 
 ## Tudo feito antes das 19h (28/11)
 Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz "X de X feitas por enquanto" (vale para todos os perfis; o dia ainda pode ganhar tarefas). O resumo da semana diz "Semana: 4 de 6 tarefas".

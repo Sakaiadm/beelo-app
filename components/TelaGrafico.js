@@ -31,9 +31,9 @@ export default function TelaGrafico({ dias }) {
           {Object.keys(CHAVE).map((q) => <button key={q} type="button" role="radio" aria-checked={qual === q} className={qual === q ? 'on' : ''} onClick={() => setQual(q)}>{q}</button>)}
         </div>
       )}
-      <div className="g7" role="img" aria-label="Previsto e realizado dos últimos 7 dias">
+      <div className="g7" role="img" aria-label="Combinado e realizado dos últimos 7 dias">
         {linhas.map((d) => (
-          <div className="col" key={d.data} title={`Previsto ${fmtMin(d.p)} · Realizado ${fmtMin(d.r)}`}>
+          <div className="col" key={d.data} title={`Combinado ${fmtMin(d.p)} · Realizado ${fmtMin(d.r)}`}>
             {d.p != null ? <div className="b p" style={{ height: `${(d.p / max) * 100}%` }} /> : <div className="sem">—</div>}
             {d.r != null ? <div className={`b ${d.p != null && d.r > d.p ? 'passou' : 'ok'}`} style={{ height: `${(d.r / max) * 100}%` }} /> : <div className="sem">—</div>}
           </div>
@@ -43,8 +43,8 @@ export default function TelaGrafico({ dias }) {
       <div className="g7v">{linhas.map((d) => (
         <div key={d.data} className={d.dif > 0 ? 'mais' : d.dif < 0 ? 'menos' : ''}>{d.dif == null ? '—' : d.dif === 0 ? 'igual' : (d.dif > 0 ? '+' : '') + fmtMin(d.dif)}</div>
       ))}</div>
-      <div className="legenda"><span><i className="lg-prev" />Previsto</span><span><i className="lg-ok" />Dentro</span><span><i className="lg-passou" />Passou</span></div>
-      {lancados > 0 && <p style={{ margin: '12px 0 0', fontSize: 'var(--f-apoio)' }}>Dentro do previsto em <b>{dentro} de {lancados}</b> {lancados === 1 ? 'dia lançado' : 'dias lançados'}.</p>}
+      <div className="legenda"><span><i className="lg-prev" />Combinado</span><span><i className="lg-ok" />Dentro</span><span><i className="lg-passou" />Passou</span></div>
+      {lancados > 0 && <p style={{ margin: '12px 0 0', fontSize: 'var(--f-apoio)' }}>Dentro do combinado em <b>{dentro} de {lancados}</b> {lancados === 1 ? 'dia lançado' : 'dias lançados'}.</p>}
     </div>
   );
 }

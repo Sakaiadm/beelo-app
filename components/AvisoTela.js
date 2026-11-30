@@ -17,7 +17,7 @@ export default function AvisoTela() {
   return (
     <div className="aviso info dica" role="status">
       <span className="dica-ic"><Icone nome="ideia" tam={20} /></span>
-      <span className="dica-tx">O tempo de tela lançado vira uma <b>tarefa na rotina</b>, e o que passar do previsto aparece nos relatórios.</span>
+      <span className="dica-tx">O tempo de tela lançado vira uma <b>tarefa na rotina</b>, e o que passar do combinado aparece nos relatórios.</span>
       <button type="button" className="dica-x" aria-label="Dispensar o aviso" onClick={fechar}><Icone nome="x" tam={18} /></button>
     </div>
   );

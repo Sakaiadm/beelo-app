@@ -5,7 +5,7 @@
 import ChaveLinha from '@/components/ChaveLinha';
 import { visaoCrianca, jeitoDe } from '@/lib/jeito';
 import { exigirMembro } from '@/lib/sessao';
-import { acesso, nomeFuncao } from '@/lib/papeis';
+import { acesso, nomeFuncao, telaVisivel } from '@/lib/papeis';
 import Link from 'next/link';
 import Icone from '@/components/Icone';
 import MenuUsuario from '@/components/MenuUsuario';
@@ -31,8 +31,8 @@ export default async function AppLayout({ children }) {
   const { supabase, eu, naoLidas, gestor, superAdmin, familia, membros } = await exigirMembro();
   // Termos e Privacidade ainda não aceitos nesta versão (ou criança do grupo sem autorização do responsável).
   if (pendencias(eu, membros, gestor).algum) redirect('/aceite');
-  // Pai e Mãe: sempre (é lá que ligam para cada pessoa). Os outros: só com o tempo de tela ligado.
-  const telaLigada = gestor || !!eu.tela_ativo;
+  // Pai e Mãe: sempre (é lá que ligam para cada pessoa). Outro/supervisor: só com o tempo de tela ligado. Acompanhado: nunca (lança pela tarefa em Hoje, 30/11).
+  const telaLigada = telaVisivel(eu);
   const urls = await urlsAvatares(supabase, [eu.avatar]);
   const a = acesso(eu);
   // Responsáveis: Painel, Agenda, Desafios, Tela, Relatórios (penúltimo) e Cadastros (sempre o último, à direita).

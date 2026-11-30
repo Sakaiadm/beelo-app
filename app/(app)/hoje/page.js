@@ -6,7 +6,7 @@ import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
 import Link from 'next/link';
 import { exigirMembro } from '@/lib/sessao';
-import { acesso } from '@/lib/papeis';
+import { acesso, ehAcompanhado } from '@/lib/papeis';
 import { ocorrencias, urlsFotos } from '@/lib/dados';
 import { hojeISO, addDias, dataTitulo, statusExibido, diaSemana, agoraHHMM, hhmm } from '@/lib/util';
 import Tarefa from '@/components/Tarefa';
@@ -69,7 +69,7 @@ export default async function Hoje({ searchParams }) {
       supabase.rpc('ra_tela_previsto_dia', { p_membro: eu.id, p_data: d }),
       supabase.from('ra_tela_real').select('*').eq('membro_id', eu.id).eq('data', d).maybeSingle(),
     ]);
-    return [x.o.id, { data: d, previsto: p?.[0] || null, atual: atual || null, crianca: !gestor && visaoCrianca(eu) }];
+    return [x.o.id, { data: d, previsto: p?.[0] || null, atual: atual || null, crianca: !gestor && visaoCrianca(eu), restrito: !gestor && ehAcompanhado(eu) }];
   })));
   // Desafios (beta): o desafio da pessoa e o cofrinho logo abaixo do quadro azul, só no dia de hoje.
   const des = desafiosLigados(fam) && dia === hoje ? await carregarDesafios(supabase, { eu, membros }) : null;

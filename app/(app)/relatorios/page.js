@@ -6,7 +6,8 @@ import { exigirMembro } from '@/lib/sessao';
 import { visaoCrianca } from '@/lib/jeito';
 import { acesso } from '@/lib/papeis';
 import { lerFiltros, dadosRelatorio } from '@/lib/relatorio';
-import { telaResumo, totalReal } from '@/lib/tela';
+import { telaResumo, totalReal, telaSemana } from '@/lib/tela';
+import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
 import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, DIAS, hhmm, addDias } from '@/lib/util';
 import Imprimir from '@/components/Imprimir';
@@ -72,7 +73,8 @@ export default async function Relatorios({ searchParams }) {
       const daSem = rs.filter((r) => inicioSemana(r.data) === w), pv = daSem.filter((r) => r.previsto?.min_total != null);
       return { w, real: media(daSem), prev: pv.length ? Math.round(pv.reduce((a, r) => a + r.previsto.min_total, 0) / pv.length) : null };
     });
-    return { id, n: rs.length, comPrev: comPrev.length, dentro, m, prevMedio: comPrev.length ? Math.round(comPrev.reduce((a, r) => a + r.previsto.min_total, 0) / comPrev.length) : null,
+    const sem7 = await telaSemana(supabase, id, addDias(hojeISO(), -1), addDias);
+    return { id, sem7, n: rs.length, comPrev: comPrev.length, dentro, m, prevMedio: comPrev.length ? Math.round(comPrev.reduce((a, r) => a + r.previsto.min_total, 0) / comPrev.length) : null,
       tend, noHorario: tarefasTela.filter((x) => x.st === 'cumprida').length, totTarefas: tarefasTela.length, semanas };
   }));
   const maxSem = Math.max(1, ...evolucao.flatMap((e) => e.semanas.flatMap((x) => [x.real || 0, x.prev || 0])));
@@ -183,9 +185,9 @@ export default async function Relatorios({ searchParams }) {
       {evolucao.length > 0 && (
         <details className="card rel-sec">
           <summary><h2>Tempo de tela</h2></summary>
-          {evolucao.map((e) => <TelaEvolucao key={e.id} e={e} maxSem={maxSem} titulo={evolucao.length > 1 ? nome[e.id] : null} />)}
-          <div className="grupo-titulo">Dia a dia: previsto x realizado</div>
-          <div className="rolavel"><table><thead><tr><th>Dia</th><th>Pessoa</th><th className="num">Previsto</th><th className="num">Realizado</th><th className="num">Celular</th><th className="num">Computador</th><th className="num">Diferença</th></tr></thead>
+          {evolucao.map((e) => (<div key={e.id}><TelaEvolucao e={e} maxSem={maxSem} titulo={evolucao.length > 1 ? nome[e.id] : null} /><TelaGrafico dias={e.sem7} /></div>))}
+          <div className="grupo-titulo">Dia a dia: combinado x realizado</div>
+          <div className="rolavel"><table><thead><tr><th>Dia</th><th>Pessoa</th><th className="num">Combinado</th><th className="num">Realizado</th><th className="num">Celular</th><th className="num">Computador</th><th className="num">Diferença</th></tr></thead>
             <tbody>{Object.entries(telas).flatMap(([id, rs]) => rs.map((r) => {
               const real = totalReal(r), prev = r.previsto?.min_total, dif = prev != null ? real - prev : null;
               return (<tr key={r.id}><td>{dataCurta(r.data)}</td><td>{nome[id]}</td><td className="num">{prev != null ? fmtMin(prev) : '—'}</td><td className="num">{fmtMin(real)}</td>
@@ -217,8 +219,8 @@ function TelaEvolucao({ e, maxSem, titulo, crianca }) {
     <div className="tela-ev">
       {titulo && <h3>{titulo}</h3>}
       <div className="kpis k4">
-        <div className="kpi"><small>Dentro do previsto</small><strong>{e.dentro} de {e.comPrev}</strong><em>dias com previsto</em></div>
-        <div className="kpi"><small>Média por dia</small><strong>{fmtMin(e.m)}</strong><em>{e.prevMedio != null ? `previsto ${fmtMin(e.prevMedio)}` : 'sem previsto'}</em></div>
+        <div className="kpi"><small>Dentro do combinado</small><strong>{e.dentro} de {e.comPrev}</strong><em>dias com combinado</em></div>
+        <div className="kpi"><small>Média por dia</small><strong>{fmtMin(e.m)}</strong><em>{e.prevMedio != null ? `combinado ${fmtMin(e.prevMedio)}` : 'sem combinado'}</em></div>
         {e.tend != null && !crianca && <div className="kpi"><small>Tendência</small><strong style={{ color: e.tend <= 0 ? 'var(--ok)' : 'var(--erro)' }}>{e.tend <= 0 ? '↓' : '↑'} {Math.abs(e.tend)}%</strong><em>{e.tend < 0 ? 'está diminuindo' : e.tend > 0 ? 'aumentou' : 'igual'} em relação ao período anterior</em></div>}
         {e.totTarefas > 0 && <div className="kpi"><small>Lançou no horário</small><strong>{e.noHorario} de {e.totTarefas}</strong><em>{e.totTarefas - e.noHorario > 0 ? `${e.totTarefas - e.noHorario} com atraso ou sem lançar` : 'todos no horário'}</em></div>}
       </div>

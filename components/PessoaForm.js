@@ -10,6 +10,7 @@ import AvatarUpload from './AvatarUpload';
 import Avatar from './Avatar';
 import { salvarPessoa, excluirPessoa } from '@/app/acoes';
 import { validarEmail } from '@/lib/email';
+import InfoI from './InfoI';
 import { FUNCOES, PARENTESCOS, parentescoDe, nomeListaParentesco, funcaoDe, chavesIniciais, rotuloFuncao, nomeFuncao, temModoCrianca } from '@/lib/papeis';
 import CorFolha, { CorBotao } from './CorFolha';
 import { statusConvite } from '@/lib/statusConvite';
@@ -17,6 +18,16 @@ import ReenviarConvite from './ReenviarConvite';
 import ConfirmarBotao from './ConfirmarBotao';
 import { jeitoDe } from '@/lib/jeito';
 import PreviaCrianca from './PreviaCrianca';
+
+// Explicações do ⓘ de cada interruptor do cadastro (Thomas 30/11).
+const INFO_CHAVE = {
+  criar_tarefa_si: 'A pessoa pode criar tarefas só para ela mesma. Desligado, só você cria as tarefas dela.',
+  lancar_previsto: 'A pessoa define o próprio tempo combinado de tela e ganha o ícone Tela no menu. Desligado, ela só lança o que usou, pela tarefa "Lançar tempo de tela" em Hoje. Precisa do Tempo de tela ligado.',
+  conferir: 'A pessoa passa a conferir as tarefas feitas pelos outros, como um responsável.',
+  ver_relatorios: 'A pessoa pode ver os relatórios da família.',
+  tela_ativo: 'Liga o tempo de tela da pessoa: aparece todo dia a tarefa "Lançar tempo de tela" e você define o tempo combinado. Desligado, some tudo isso (o que já foi lançado continua nos relatórios).',
+  acesso: 'Desligado, a pessoa não consegue entrar no app, mas nada é apagado. Ligue de novo quando quiser.',
+};
 
 export default function PessoaForm({ m, familia, url, corInicial, usadas = [], euId, existentes = [], guia = false }) {
   const [nome, setNome] = useState(m?.nome || '');
@@ -27,7 +38,8 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
   const [ativo, setAtivo] = useState(m ? m.ativo : true);
   const [crianca, setCrianca] = useState(!!m?.modo_crianca);
   // @banco ra_membros.tela_ativo: liga o tempo de tela da pessoa (cria/encerra a tarefa "Lançar tempo de tela" ao salvar).
-  const [tela, setTela] = useState(m ? !!m.tela_ativo : false);
+  // @decisao 30/11 Thomas: pessoa nova já vem com Tempo de tela ligado (e, para adulto, também "Lança o tempo combinado").
+  const [tela, setTela] = useState(m ? !!m.tela_ativo : true);
   // Jeito de ver o beelo (SQL 0022). Só é gravado quando Pai ou Mãe mexem na lista; assim, quem ainda
   // não tem jeito escolhido começa pelo da idade, quando ela for informada no Painel.
   const comJeito = !m || m.jeito_livre !== undefined;
@@ -126,8 +138,8 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
             {f.chaves.length > 0 && (
               <>
                 <p className="peq-cinza" style={{ margin: '12px 0 2px' }}>O que {nome.trim().split(' ')[0] || 'a pessoa'} pode fazer</p>
-                {f.chaves.map(([k, t]) => (
-                  <div className="lin-chave" key={k}><span>{t}</span>
+                {f.chaves.filter(([k]) => !(k === 'lancar_previsto' && crianca2)).map(([k, t]) => (
+                  <div className="lin-chave" key={k}><span>{t}<InfoI nome={t} texto={INFO_CHAVE[k] || t} /></span>
                     <button type="button" role="switch" aria-checked={!!chaves[k]} aria-label={t} className={`chave ${chaves[k] ? 'on' : ''}`} onClick={() => setChaves((x) => ({ ...x, [k]: !x[k] }))} />
                   </div>
                 ))}
@@ -136,7 +148,7 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
           </>
         )}
         {f && (
-          <div className="lin-chave" style={{ marginTop: 6 }}><span>Tempo de tela</span>
+          <div className="lin-chave" style={{ marginTop: 6 }}><span>Tempo de tela<InfoI nome="Tempo de tela" texto={INFO_CHAVE.tela_ativo} /></span>
             <button type="button" role="switch" aria-checked={tela} aria-label="Tempo de tela" className={`chave ${tela ? 'on' : ''}`} onClick={() => setTela(!tela)} /></div>
         )}
         {pedeAutorizacao && (
@@ -145,7 +157,7 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
             <span>Sou pai, mãe ou responsável legal de {nome.trim().split(' ')[0] || 'esta pessoa'} (ou tenho a autorização de quem é) e autorizo o uso dos dados no beelo, como explica o <a href="/consentimento" target="_blank" rel="noopener">Termo de consentimento</a>.</span>
           </label>
         )}
-        {m && <div className="lin-chave" style={{ marginTop: 14 }}><span>Acesso ativo{eu && <small>Você não pode desativar a si mesmo</small>}</span><button type="button" role="switch" aria-checked={ativo} aria-label="Acesso ativo" disabled={eu} className={`chave ${ativo ? 'on' : ''}`} onClick={() => setAtivo(!ativo)} /></div>}
+        {m && <div className="lin-chave" style={{ marginTop: 14 }}><span>Acesso ativo<InfoI nome="Acesso ativo" texto={INFO_CHAVE.acesso} />{eu && <small>Você não pode desativar a si mesmo</small>}</span><button type="button" role="switch" aria-checked={ativo} aria-label="Acesso ativo" disabled={eu} className={`chave ${ativo ? 'on' : ''}`} onClick={() => setAtivo(!ativo)} /></div>}
         {m && <p className="peq-cinza">{m.user_id ? 'Já entrou no app' : m.email ? 'Convite pendente' : 'Sem e-mail: não consegue entrar'}</p>}
         {convidar && <input type="hidden" name="enviar" value="1" />}
         {ja && <input type="hidden" name="existente" value={ja.id} />}
