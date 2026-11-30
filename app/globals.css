@@ -1350,3 +1350,23 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .faixa-dia .estrelas.uma { flex-wrap: wrap; }
 .faixa-dia .estrelas.muitas { align-items: center; gap: 8px; }
 .faixa-dia .estrelas.muitas b { font-size: 18px; }
+
+/* ═══ SEÇÃO: Barra de energia do dia (desafio de dia bom, só na tela Desafios) ═══
+   @decisao 29/11 Thomas aprovou a prévia "Barra e texto B". Componente: components/BarraEnergia.js */
+.en-bloco { margin-top: 12px; }
+.en-regra { margin: 0 0 10px; background: var(--mel-fundo); color: #5b3d00; border-radius: 12px; padding: 8px 12px; font-size: var(--f-apoio); font-weight: 700; line-height: 1.35; }
+.en-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--f-apoio); }
+.en-t b { font-weight: 800; }
+.en-t span { color: var(--cinza); font-weight: 700; }
+.en-l { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.en-pedacos { flex: 1; display: flex; gap: 3px; height: 12px; padding: 2px; border-radius: 999px; background: var(--trilho); }
+.en-pedacos i { flex: 1; border-radius: 999px; background: transparent; }
+.en-pedacos.cheia { box-shadow: 0 0 0 3px rgba(31,168,85,.22); }
+.en-ponta { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 2.4px solid #F5B82E; background: #fff4d6; display: grid; place-items: center; box-sizing: border-box; transition: filter .4s, opacity .4s; }
+.en-ponta.apagada { filter: grayscale(1); opacity: .35; }
+.en-bonus { display: inline-flex; align-items: center; margin-top: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--mel-fundo); border: 1px solid #f6dfa3; font-size: 14px; font-weight: 800; color: #7a5400; line-height: 1; }
+.en-bonus .ic { display: grid; margin-right: 4px; }
+.en-msg { margin-top: 8px; border-radius: 12px; padding: 9px 12px; font-size: var(--f-apoio); font-weight: 700; line-height: 1.35; }
+.en-msg.anda { background: var(--azul-claro); color: #12408a; }
+.en-msg.ok { background: #e3f4ea; color: #1f6b3d; }
+.en-msg.bonus { background: var(--mel-fundo); color: #5b3d00; }

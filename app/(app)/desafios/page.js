@@ -219,7 +219,7 @@ export default async function Desafios({ searchParams }) {
                 {m.perfil !== 'j' && <Link prefetch={false} href={`/desafios/cofrinho?m=${m.id}`} style={{ textDecoration: 'none' }}><Saldo m={m} saldo={saldo[m.id]} /></Link>}
               </div>
               {ds.map((d) => (
-                <DesafioCartao key={d.id} d={d} p={d.atual} pf={m.perfil}>
+                <DesafioCartao key={d.id} d={d} p={d.atual} pf={m.perfil} energia animar={m.id === eu.id}>
                   {precisaDecidir(d) && <DecidirSemana d={d} pf={m.perfil} quem={m.id === eu.id ? '' : m.nome} />}
                   {podeSubir(d, hoje) && <SubirDeNovo d={d} pf={m.perfil} />}
                   {d.renovou_auto === 1 && !d.descansando_em && <RenovouSozinho d={d} quem={m.id === eu.id ? '' : m.nome} />}
@@ -279,7 +279,7 @@ export default async function Desafios({ searchParams }) {
       {aviso}
       <ComoFunciona perfil={pf} membro={eu.id} semLinha />
       {meus.map((d) => (
-        <DesafioCartao key={d.id} d={d} p={d.atual} pf={pf}>
+        <DesafioCartao key={d.id} d={d} p={d.atual} pf={pf} energia>
           {pf !== 'c' && d.criado_por === eu.id && precisaDecidir(d) && <DecidirSemana d={d} pf={pf} />}
           {pf !== 'c' && d.criado_por === eu.id && podeSubir(d, hoje) && <SubirDeNovo d={d} pf={pf} />}
           {pf === 'c' && precisaDecidir(d) && <p className="sub" style={{ fontSize: 'var(--f-apoio)', margin: '8px 0 0' }}>Seus responsáveis vão ver e combinar com você.</p>}
