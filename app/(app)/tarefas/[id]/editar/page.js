@@ -9,6 +9,7 @@ import TarefaForm from '@/components/TarefaForm';
 import ExcluirTarefa from '@/components/ExcluirTarefa';
 import Voltar from '@/components/Voltar';
 import { lerVolta, hrefVolta } from '@/lib/volta';
+import { podeCriarParaSi } from '@/lib/papeis';
 
 export default async function Editar({ params, searchParams }) {
   const { id } = await params;
@@ -21,7 +22,9 @@ export default async function Editar({ params, searchParams }) {
   if (!podeEditar) notFound();
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
-  const pessoas = gestor ? [eu, ...filhos] : filhos;
+  // Tarefa que já é do próprio Responsável continua podendo ser editada, mesmo com a chave desligada.
+  const euMembro = membros.find((m) => m.id === eu.id) || eu;
+  const pessoas = gestor ? (podeCriarParaSi(euMembro) || t.responsavel_id === eu.id ? [eu, ...filhos] : filhos) : filhos;
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Editar tarefa" />

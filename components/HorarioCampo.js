@@ -16,6 +16,9 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
   const [fim, setFim] = useState(fim0 || '');
   const [aberto, setAberto] = useState(false);
   const [n, setN] = useState(0); // recria os relógios ao abrir
+  // @cuidado tocar no campo vazio já põe 08:00 para o relógio abrir; se a pessoa sai pela setinha (sem tocar em Pronto),
+  //          volta a "Sem horário" se nada foi mexido. Sem isso, "Sem horário" virava 08:00 gravado sem ninguém escolher.
+  const [antes, setAntes] = useState({ i: '', f: '' });
   const mudar = (i, f) => { setInicio(i); setFim(f); aoMudar?.(i, f); };
   const txt = inicio ? `${inicio}${fim ? '–' + fim : ''}` : 'Sem horário';
   return (
@@ -23,13 +26,13 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
       {nomes.com && <input type="hidden" name={nomes.com} value={inicio ? '1' : '0'} />}
       <input type="hidden" name={nomes.inicio} value={inicio} />
       {nomes.fim && <input type="hidden" name={nomes.fim} value={inicio ? fim : ''} />}
-      <button type="button" id={id} className="campo-botao" onClick={() => { if (!inicio) mudar('08:00', ''); setN((x) => x + 1); setAberto(true); }} aria-label={`Horário: ${txt}`}>
+      <button type="button" id={id} className="campo-botao" onClick={() => { setAntes({ i: inicio, f: fim }); if (!inicio) mudar('08:00', ''); setN((x) => x + 1); setAberto(true); }} aria-label={`Horário: ${txt}`}>
         <span style={{ fontWeight: inicio ? 700 : 400 }}>{txt}</span><span className="relogio-ic" aria-hidden="true"><Icone nome="relogio" tam={20} /></span>
       </button>
       {aberto && (
         <div className="folha" role="dialog" aria-modal="true" aria-label="Horário">
           <div className="folha-in">
-            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(false)}><Icone nome="esq" tam={26} /></button><h2>Horário</h2></div>
+            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => { if (!antes.i && inicio === '08:00' && !fim) mudar('', ''); setAberto(false); }}><Icone nome="esq" tam={26} /></button><h2>Horário</h2></div>
             <div className="card" style={{ margin: 0 }}>
               <label style={{ marginTop: 0 }}>Começa às</label>
               <RelogioHora key={`i${n}`} rotulo="Começa às" defaultValue={inicio || '08:00'} aoMudar={(v) => mudar(v, fim && fim <= v ? '' : fim)} />
