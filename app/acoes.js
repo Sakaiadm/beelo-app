@@ -570,7 +570,7 @@ export async function salvarPrevisto(_, fd) {
   await trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inicio, substitui: uuid(fd.get('substitui')) });
   if (!umDia) await ajustarDiasTela(supabase, membro);
   // Os horários vão junto no "Lançar tempo previsto" e só valem para os responsáveis.
-  if (eu.papel === 'gestor') { const falha = await gravarHorariosTela(supabase, membro, fd); if (falha) return falha; }
+  if (eu.papel === 'gestor') { const falha = await gravarHorariosTela(supabase, eu, membro, fd); if (falha) return falha; }
   revalidar();
   return { ok: true };
 }
@@ -613,11 +613,21 @@ async function trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inici
 // Horário da tarefa "Lançar tempo de tela" (hora_inicio = "Lançar sempre às"; hora_fim = "Pode lançar até", vazio = sem limite).
 // Vem dentro do "Lançar tempo previsto" (Thomas 27/11, sem SQL: ra_tarefas já tem hora_inicio e hora_fim).
 // Vale também para as próximas pendentes. Devolve { erro } ou null.
-async function gravarHorariosTela(supabase, membroId, fd) {
+async function gravarHorariosTela(supabase, eu, membroId, fd) {
   if (!fd.has('tela_hora') && !fd.has('tela_ate')) return null;
-  const { data: t, error } = await supabase.from('ra_tarefas').select('id, hora_inicio, hora_fim').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+  const buscar = () => supabase.from('ra_tarefas').select('id, hora_inicio, hora_fim').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+  let { data: t, error } = await buscar();
   if (error) return traduzirErro(error);
-  if (!t) return { erro: 'Ligue o tempo de tela desta pessoa primeiro.' };
+  // @cuidado 30/11: a tarefa pode não existir (ex.: limpeza de tarefas). Se o tempo de tela da pessoa está ligado, recria na hora.
+  if (!t) {
+    const { data: m } = await supabase.from('ra_membros').select('tela_ativo').eq('id', membroId).maybeSingle();
+    if (!m?.tela_ativo) return { erro: 'Ligue o tempo de tela desta pessoa primeiro.' };
+    const falha = await sincronizarTarefaTela(supabase, eu, membroId, true);
+    if (falha) return { erro: falha };
+    ({ data: t, error } = await buscar());
+    if (error) return traduzirErro(error);
+    if (!t) return { erro: 'Não consegui criar a tarefa de lançar o tempo de tela.' };
+  }
   const patch = {};
   if (fd.has('tela_hora')) { const h = hora(fd.get('tela_hora')); if (!h) return { erro: 'Escolha o horário de lançar o tempo de tela' }; patch.hora_inicio = h; }
   if (fd.has('tela_ate')) patch.hora_fim = hora(fd.get('tela_ate'));
@@ -636,7 +646,7 @@ export async function salvarLancamentoTela(_, fd) {
   const { data: eu } = await supabase.rpc('ra_eu');
   if (eu?.papel !== 'gestor') return { erro: 'Só os responsáveis podem fazer isso' };
   const membroId = uuid(fd.get('membro'));
-  const falha = await gravarHorariosTela(supabase, membroId, fd);
+  const falha = await gravarHorariosTela(supabase, eu, membroId, fd);
   if (falha) return falha;
   if (fd.get('tela_regras') === '1') {
     const { data: t, error } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
