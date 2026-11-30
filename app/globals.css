@@ -1370,3 +1370,12 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .en-msg.anda { background: var(--azul-claro); color: #12408a; }
 .en-msg.ok { background: #e3f4ea; color: #1f6b3d; }
 .en-msg.bonus { background: var(--mel-fundo); color: #5b3d00; }
+
+/* Tempo de tela da criança: 3h 4h 5h e os dois ícones de foto na MESMA linha (Thomas 30/11, para achatar a tela). */
+.tempo-real .tempo-campo.grande .tempo-acoes { gap: 6px; }
+.tempo-real .tempo-campo.grande .chips { gap: 6px; }
+.tempo-real .tempo-campo.grande .chips button { padding: 0 12px; min-height: 48px; font-size: 20px; }
+.tempo-real .tempo-campo.grande .foto-redonda { flex: none; min-width: 0; margin-left: 0; flex-wrap: nowrap; }
+.foto-raiz { display: contents; }
+.foto-raiz .foto-msg { order: 3; flex-basis: 100%; text-align: left; }
+.foto-raiz .foto-msg { padding-right: 64px; font-weight: 600; color: var(--erro); }

@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { parseMin, hojeISO, addDias, agoraHHMM, CORES_CAT } from '@/lib/util';
 import { validarEmail } from '@/lib/email';
-import { funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
+import { ehAcompanhado, lancaCombinado, funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
 import { emailConfigurado, enviarEmailConvite } from '@/lib/convite';
 import { esquecerSessoes } from '@/lib/sessao';
 import { traduzirErro } from '@/lib/rede';
@@ -542,7 +542,7 @@ export async function salvarPrevisto(_, fd) {
   const { data: eu } = await supabase.rpc('ra_eu');
   const membro = uuid(fd.get('membro'));
   // Pai e Mãe definem para todos; o adulto acompanhado ("Outro usuário") define o próprio (Raio-X S27).
-  if (eu?.papel !== 'gestor' && !(eu?.funcao === 'outro' && membro === eu?.id)) return { erro: 'Só os responsáveis podem fazer isso' };
+  if (eu?.papel !== 'gestor' && !(lancaCombinado(eu) && membro === eu?.id)) return { erro: 'Só os responsáveis podem fazer isso' };
   // Celular e Computador: o total é a soma; o aparelho em 0h00 não conta (fica vazio no previsto).
   const formato = 'aparelho';
   const m = lerMinutos(fd, formato); if (m.erro) return m;
@@ -673,6 +673,29 @@ export async function salvarTelaReal(_, fd) {
   if (formato === 'aparelho') m.min_total = (m.min_celular || 0) + (m.min_computador || 0);
   const d = data(fd.get('data')); if (!d) return { erro: 'Data inválida' };
   const membro = eu.papel === 'gestor' ? uuid(fd.get('membro')) : eu.id;
+  // @regra 30/11 Thomas (só Acompanhado): 1) só lança dentro da janela do horário combinado (30 min antes em diante; depois da janela
+  // o lançamento vale, mas fica como atrasado pela hora_fim da tarefa); 2) print/foto feito até 1 hora antes. Tom positivo, sem culpa.
+  // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude. Sem SQL.
+  if (ehAcompanhado(eu)) {
+    const { data: t } = await supabase.from('ra_tarefas').select('hora_inicio').eq('responsavel_id', eu.id).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+    const h = t?.hora_inicio?.slice(0, 5);
+    if (h) {
+      const [a, b] = h.split(':').map(Number), abre = Math.max(0, a * 60 + b - 30);
+      const [na, nb] = agoraHHMM().split(':').map(Number), hoje = hojeISO(), diaLanc = addDias(d, 1);
+      if (diaLanc > hoje || (diaLanc === hoje && na * 60 + nb < abre)) {
+        const f = `${String(Math.floor(abre / 60)).padStart(2, '0')}h${String(abre % 60).padStart(2, '0')}`;
+        return { erro: `Ainda não é a hora de lançar. Volte a partir das ${f}, combinado?` };
+      }
+    }
+    for (const campo of ['foto_celular', 'foto_computador']) {
+      if (!caminhoFoto(fd.get(campo))) continue;
+      const em = new Date(String(fd.get(`${campo}_em`) || ''));
+      if (Number.isNaN(em.getTime()) || Date.now() - em.getTime() > 60 * 60e3 || em.getTime() > Date.now() + 15 * 60e3) {
+        const hh = Number.isNaN(em.getTime()) ? '' : ` às ${em.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}`;
+        return { erro: `Essa foto foi feita${hh || ' há mais de uma hora'}. Faça uma nova agora, é rapidinho!` };
+      }
+    }
+  }
   const { error } = await supabase.from('ra_tela_real').upsert({
     familia_id: eu.familia_id, membro_id: membro, data: d, ...m,
     foto_celular: caminhoFoto(fd.get('foto_celular')), foto_computador: caminhoFoto(fd.get('foto_computador')), obs: txt(fd, 'obs', 300),

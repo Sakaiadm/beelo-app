@@ -98,6 +98,7 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | 0039 | Moeda única do beelo: converte estrelinhas (x10) e semanas (x50) para a conta `estrelas` (agora "moedas"), cria `ra_marcas` (conversão roda uma vez), `moeda_centavos` em ra_familias (25, 50 ou 100), `valor_reais` em ra_premios, colunas `dia`/`tipo` em ra_cofrinho (ganhos do dia), `renovou_auto`/`pausado_auto` em ra_desafios; funções `ra_moedas_atualizar` (tarefa 1 ou 2 no horário, dia bom +10, dia completo +20, sequência +5 e +20), `ra_desafios_auto_renovar`, `ra_desafio_confirmar_auto`, `ra_moeda_valor`. Seguro rodar de novo. |
 | 0040 | Quem cria tarefa para si pode excluir e editar o horário da própria tarefa (`ra_excluir_tarefa`, `ra_ajustar_ocorrencias_tarefa`) |
 | 0041 | O lembrete "fulano está esperando o prêmio" (`ra_gerar_lembretes`) só sai com a chave dos desafios (`desafios_beta`) ligada. Edita a função por troca de texto. Seguro rodar de novo. |
+| 0042 | Quem tem a chave "Lança o tempo combinado" (`ra_membros.permissoes->>'lancar_previsto'`; adulto "Outro" vale ligada se não houver chave) pode gravar o PRÓPRIO combinado em `ra_tela_previsto` (policy `ra_tp_adulto`). Seguro rodar de novo. |
 
 ⚠️ Ordem importa: algumas migrações dizem no cabeçalho "rode ANTES do app novo" (0021 A, 0022) ou "SÓ DEPOIS" (0020). Leia a primeira linha de cada arquivo antes de rodar.
 

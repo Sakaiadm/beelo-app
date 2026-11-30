@@ -1,9 +1,10 @@
 // @arquivo  page.js: Agenda em três formatos (Dia, Semana, Mês), com abas por pessoa e lápis para editar.
 // @tipo     tela
-// @usa      lib/sessao, lib/papeis, lib/dados, lib/util, components/Icone, components/Calendario, components/Tarefa, components/RolagemSemana
+// @usa      lib/sessao, lib/papeis, lib/jeito, lib/dados, lib/util, components/Icone, components/Calendario, components/Tarefa, components/RolagemSemana
 // @usado-por Next.js (rota /agenda)
 import { exigirMembro } from '@/lib/sessao';
-import { acesso } from '@/lib/papeis';
+import { acesso, ehAcompanhado } from '@/lib/papeis';
+import { visaoCrianca } from '@/lib/jeito';
 import { ocorrencias, urlsFotos } from '@/lib/dados';
 import Link from 'next/link';
 import { hojeISO, addDias, inicioMes, fimMes, dataLonga, periodoSemana, diaSemana, statusExibido, hhmm, DIAS } from '@/lib/util';
@@ -39,6 +40,16 @@ export default async function Agenda({ searchParams }) {
   const lista = (await ocorrencias(supabase, { de, ate, membros: alvo })).map((o) => ({ o, st: statusExibido(o, hoje) }));
   const qs = (o) => { const p = new URLSearchParams({ v, d, ...(filtroM && veTodos ? { m: filtroM } : {}), ...o }); return `/agenda?${p}`; };
 
+  // Tarefa "Lançar tempo de tela" da própria pessoa: o lançamento abre ali mesmo, como em Hoje (30/11: o realizado de todos é lançado pela tarefa).
+  const telaOcs = lista.filter((x) => x.o.membro_id === eu.id && x.o.tarefa?.especial === 'tela' && !x.st.startsWith('cumprida') && x.o.data <= hoje);
+  const telaDados = Object.fromEntries(await Promise.all(telaOcs.map(async (x) => {
+    const dd = addDias(x.o.data, -1);
+    const [{ data: p }, { data: atual }] = await Promise.all([
+      supabase.rpc('ra_tela_previsto_dia', { p_membro: eu.id, p_data: dd }),
+      supabase.from('ra_tela_real').select('*').eq('membro_id', eu.id).eq('data', dd).maybeSingle(),
+    ]);
+    return [x.o.id, { data: dd, previsto: p?.[0] || null, atual: atual || null, crianca: !gestor && visaoCrianca(eu), restrito: !gestor && ehAcompanhado(eu) }];
+  })));
   const porDia = {};
   lista.forEach(({ o, st }) => {
     if (st === 'adiada') return;
@@ -53,7 +64,7 @@ export default async function Agenda({ searchParams }) {
 
   const cartao = (x) => (
     <Tarefa key={x.o.id} oc={x.o} st={x.st} dono={x.o.membro_id === eu.id} quemMarca={nome[x.o.membro_id]} gestor={gestor} confere={a.conferir} familia={eu.familia_id}
-              editarHref={x.o.tarefa?.especial === 'tela' ? (gestor ? `/tela?m=${x.o.membro_id}` : null) : gestor || (x.o.tarefa?.criada_por === eu.id && x.o.membro_id === eu.id) ? `/tarefas/${x.o.tarefa_id}/editar?${new URLSearchParams({ d, volta: qs({}) })}` : null} fotoUrl={fotos[x.o.foto_path]} hoje={hoje} />
+              editarHref={x.o.tarefa?.especial === 'tela' ? (gestor ? `/tela?m=${x.o.membro_id}` : null) : gestor || (x.o.tarefa?.criada_por === eu.id && x.o.membro_id === eu.id) ? `/tarefas/${x.o.tarefa_id}/editar?${new URLSearchParams({ d, volta: qs({}) })}` : null} fotoUrl={fotos[x.o.foto_path]} hoje={hoje} tela={telaDados[x.o.id]} crianca={!gestor && visaoCrianca(eu)} />
   );
 
   return (

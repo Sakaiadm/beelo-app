@@ -28,7 +28,8 @@ function fotoDeHoje(d) {
 }
 // redondo: só dois ícones redondos azuis (câmera e galeria) para o tempo de tela, em todo lugar onde se lança (Thomas 27/11).
 // semCamera: só o botão da galeria (relato de problema, Thomas 27/11). grande: prévia grande com "Tirar outra" / "Da galeria" (seção 42). aoMudar(caminho): avisa quando a foto fica pronta ou é refeita.
-export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHoje, grande, redondo, semCamera, rotuloGaleria, aoMudar }) {
+// idadeMax (minutos): só vale foto/print feito até esse tempo antes de agora (tempo de tela do Acompanhado: 60, Thomas 30/11). A hora vem do EXIF ou da data do arquivo.
+export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHoje, grande, redondo, semCamera, rotuloGaleria, idadeMax, aoMudar }) {
   const cam = useRef(null), gal = useRef(null);
   const [estado, setEstado] = useState({ caminho: '', previa: '', msg: '', em: '' });
 
@@ -45,6 +46,11 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
     if (soHoje && !fotoDeHoje(data)) {
       const quando = data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       setEstado({ caminho: '', previa: '', em: '', msg: `Essa foto é de ${quando}. Use uma foto de hoje.` });
+      return;
+    }
+    if (idadeMax && (Date.now() - data.getTime() > idadeMax * 60e3 || data.getTime() > Date.now() + 15 * 60e3)) {
+      const h = data.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
+      setEstado({ caminho: '', previa: '', em: '', msg: `Essa foto foi feita às ${h}. Faça uma nova agora, é rapidinho!` });
       return;
     }
     if (semRede()) { avisarFalhaDeRede(); setEstado({ caminho: '', previa: '', em: '', msg: MSG.semInternetFoto }); return; }
@@ -64,17 +70,17 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
   }
 
   return (
-    <div>
+    <div className={redondo ? 'foto-raiz' : undefined}>
       <input type="hidden" name={nome} value={estado.caminho} />
       <input type="hidden" name={`${nome}_em`} value={estado.em} />
       <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={escolher} />
       <input ref={gal} type="file" accept="image/*" hidden onChange={escolher} />
+      {redondo && estado.msg && <span className="foto-msg" style={{ color: estado.msg.startsWith('Essa foto') ? 'var(--erro)' : 'var(--cinza)' }}>{estado.msg}</span>}
       {redondo ? (
         <div className="foto-redonda">
           <button type="button" className="btn icone redondo" aria-label="Tirar foto" title="Tirar foto" onClick={() => cam.current.click()}><Icone nome="camera" tam={22} cor="#fff" /></button>
           <button type="button" className="btn icone redondo" aria-label="Escolher da galeria" title="Escolher da galeria" onClick={() => gal.current.click()}><Icone nome="galeria" tam={22} cor="#fff" /></button>
           {estado.previa && <img src={estado.previa} alt="Prévia da foto" className="foto-mini pq" />}
-          {estado.msg && <span className="foto-msg" style={{ color: estado.msg.startsWith('Essa foto') ? 'var(--erro)' : 'var(--cinza)' }}>{estado.msg}</span>}
         </div>
       ) : grande ? (
         <div>

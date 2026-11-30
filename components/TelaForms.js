@@ -20,6 +20,9 @@ const SEG_SEX = [1, 2, 3, 4, 5];
 const igual = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 const minOuZero = (t) => { const m = parseMin(t); return Number.isNaN(m) ? NaN : m || 0; };
 
+// @regra 30/11 Thomas: o horário de lançar vale numa janela de 30 min para cada lado (o "Pode lançar até" agora é sempre horário + 30 min).
+const janela = (h) => { const [a, b] = String(h || '08:00').split(':').map(Number); const t = a * 60 + b; const f = (m) => { const x = Math.max(0, Math.min(1439, m)); return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; }; return [f(t - 30), f(t + 30)]; };
+
 // Opção do campo Repetir (mesmo padrão das tarefas) a partir dos dias do previsto.
 const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'diaria' : igual(dias, SEG_SEX) ? 'semana' : 'pers');
 
@@ -31,6 +34,7 @@ const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'dia
 export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], cancelarHref, horarios }) {
   const ini = inicial || { cel: 180, pc: null, dias: TODOS };
   const [versao, setVersao] = useState(0);
+  const [horaLanc, setHoraLanc] = useState(horarios?.hora || '08:00');
   const [listaCopiar, setListaCopiar] = useState(false); // com 2 ou mais pessoas, o botão abre uma lista curta
   const [cel, setCel] = useState(ini.cel || 0);
   const [pc, setPc] = useState(ini.pc || 0);
@@ -49,57 +53,31 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
   const copiar = (o) => { setBase({ cel: o.cel, pc: o.pc }); setCel(o.cel || 0); setPc(o.pc || 0); if (o.dias?.length) { setDias(o.dias); setUmDia(false); setOpcao(opcaoDosDias(false, o.dias)); } setVersao((v) => v + 1); };
   const modo = umDia ? 'dia' : 'dias';
   return (
-    <Form acao={salvarPrevisto} okTxt="Previsto salvo.">
+    <Form acao={salvarPrevisto} okTxt="Combinado salvo.">
       <input type="hidden" name="membro" value={membro} />
       <input type="hidden" name="modo" value={modo} />
       <input type="hidden" name="fim" value={umDia ? '' : fim} />
       {substitui && <input type="hidden" name="substitui" value={substitui} />}
       {!umDia && dias.map((d) => <input key={d} type="hidden" name="dias" value={d} />)}
-      {!substitui && outros.length > 0 && (
-        <div className="usar-mesmo">
-          <span>Usar o mesmo de</span>
-          {outros.length === 1
-            ? <button type="button" className="hoje-peq" onClick={() => copiar(outros[0])}>{outros[0].nome}</button>
-            : <>
-                <button type="button" className="hoje-peq" aria-expanded={listaCopiar} onClick={() => setListaCopiar((v) => !v)}>Copiar de…</button>
-                {listaCopiar && <div className="usar-lista">{outros.map((o) => <button key={o.nome} type="button" onClick={() => { copiar(o); setListaCopiar(false); }}>{o.nome}</button>)}</div>}
-              </>}
-        </div>
-      )}
       <div className="tempo-real"><div className="tempo-nome"><b>Celular</b></div>
         <TempoCampo key={`c${versao}`} id={`pc-${membro}`} name="celular" etiqueta="Celular" valor={base.cel} aoMudar={setCel} /></div>
       <div className="tempo-real"><div className="tempo-nome"><b>Computador</b></div>
         <TempoCampo key={`p${versao}`} id={`pp-${membro}`} name="computador" etiqueta="Computador" valor={base.pc} aoMudar={setPc} /></div>
       <p className="total-dia">Total do dia: <b>{fmtMin(total)}</b></p>
       <RepetirCampo nome={`rep-${membro}`} hoje={hoje} opcao={opcao} dias={opcao === 'pers' ? dias : SEG_SEX} aoMudar={mudarRepetir} semCampos />
-      {horarios && (
+      {horarios && (<>
         <div className="duas-campos">
           <div><label htmlFor={`hl-${membro}`}>Lançar sempre às</label>
-            <RelogioHora id={`hl-${membro}`} name="tela_hora" rotulo="Lançar sempre às" defaultValue={horarios.hora || '08:00'} /></div>
-          <div><label htmlFor={`ha-${membro}`}>Pode lançar até</label>
-            <RelogioHora id={`ha-${membro}`} name="tela_ate" rotulo="Pode lançar até" defaultValue={horarios.ate || ''} vazio="Sem limite" /></div>
+            <RelogioHora id={`hl-${membro}`} name="tela_hora" rotulo="Lançar sempre às" defaultValue={horarios.hora || '08:00'} aoMudar={setHoraLanc} /></div>
         </div>
-      )}
+        <p className="total-dia" style={{ color: 'var(--erro)', fontWeight: 600 }}>Janela para lançar: das <b>{janela(horaLanc)[0]}</b> às <b>{janela(horaLanc)[1]}</b> (30 min antes e 30 min depois).</p>
+        <input type="hidden" name="tela_ate" value={janela(horaLanc)[1]} />
+      </>)}
       {umDia && <><label htmlFor={`pi-${membro}`}>Dia</label><input id={`pi-${membro}`} type="date" name="inicio" min={hoje} value={inicio} onChange={(e) => setInicio(e.target.value)} required /></>}
-      {!umDia && <details className="mais-op" open={!!fim || inicio !== hoje || undefined}>
-        <summary>Mais opções</summary>
-        <div className="linha">
-          <div><label htmlFor={`pi-${membro}`}>Começa em</label><input id={`pi-${membro}`} type="date" name="inicio" min={hoje} value={inicio} onChange={(e) => setInicio(e.target.value)} required /></div>
-          {(
-            <div><label htmlFor={`pf-${membro}`}>Termina em</label>
-              {fim ? (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input id={`pf-${membro}`} type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} />
-                  <button type="button" className="btn sec peq" onClick={() => setFim('')} aria-label="Nunca termina">Nunca</button>
-                </div>
-              ) : (
-                <button id={`pf-${membro}`} type="button" className="campo-botao" onClick={() => setFim(inicio)}><span>Nunca</span><span aria-hidden="true">›</span></button>
-              )}</div>
-          )}
-        </div>
-      </details>}
+      {/* @decisao 30/11 Thomas: sem "Mais opções" (Começa em / Termina em): começa hoje e não termina; para parar, use Excluir. */}
+      {!umDia && <><input type="hidden" name="inicio" value={inicio} /></>}
       {zerado && <p className="total-dia">Coloque o tempo do celular ou do computador.</p>}
-      <button className="btn bloco" style={{ marginTop: zerado ? 10 : 14 }} disabled={zerado}>{substitui ? 'Salvar alteração' : 'Salvar previsto'}</button>
+      <button className="btn bloco" style={{ marginTop: zerado ? 10 : 14 }} disabled={zerado}>{substitui ? 'Salvar alteração' : 'Salvar combinado'}</button>
       {substitui && cancelarHref && <Link prefetch={false} className="btn sec bloco" style={{ marginTop: 8 }} href={cancelarHref}>Cancelar</Link>}
     </Form>
   );
@@ -132,7 +110,8 @@ export function LancamentoForm({ membro, adiar: adiar0, justificativa: just0 }) 
 // crianca: "Quanto tempo você usou ontem?" com botões grandes (S25). aoConcluir: para a tarefa de Hoje (S19).
 // @decisao Thomas 27/11: em TODO lançamento (tela, atividade do dia, visão do acompanhado) há dois ícones redondos azuis,
 // câmera e galeria, ao lado dos tempos prontos; vale também para a criança. "Como achar?" virou "Como encontrar?".
-export function RealForm({ eu, data, previsto, atual, membroId, familia, crianca, aoConcluir }) {
+// restrito: regra do Acompanhado (30/11): print feito até 1 hora antes (Foto idadeMax) e janela de lançamento (checada no servidor).
+export function RealForm({ eu, data, previsto, atual, membroId, familia, crianca, restrito, aoConcluir }) {
   const formato = previsto?.formato === 'total' ? 'total' : 'aparelho';
   const { cel, pc } = aparelhosDo(previsto);
   const [obs, setObs] = useState(!!atual?.obs);
@@ -142,7 +121,7 @@ export function RealForm({ eu, data, previsto, atual, membroId, familia, crianca
     <div className="tempo-real">
       <div className="tempo-nome"><b>{nome}</b>{de(prev)}</div>
       <TempoCampo id={id} name={name} etiqueta={nome} valor={valor} grande={crianca}
-        extra={<Foto nome={fotoNome} familia={familia} membro={eu} redondo />} />
+        extra={<Foto nome={fotoNome} familia={familia} membro={eu} redondo idadeMax={restrito ? 60 : undefined} />} />
     </div>
   );
   return (

@@ -79,7 +79,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
         ) : podeConcluir && oc.tarefa?.especial === 'tela' && tela ? (
           <button type="button" className={`circulo${crianca ? ' grande' : ''}`} onClick={() => alternar('tela')} aria-expanded={aba === 'tela'} aria-label="Lançar tempo de tela" title="Lançar tempo de tela"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></button>
         ) : podeConcluir && oc.tarefa?.especial === 'tela' ? (
-          <Link prefetch={false} className={`circulo${crianca ? ' grande' : ''}`} href="/tela" aria-label="Lançar tempo de tela" title="Lançar tempo de tela"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></Link>
+          <Link prefetch={false} className={`circulo${crianca ? ' grande' : ''}`} href="/hoje" aria-label="Lançar tempo de tela" title="Lançar tempo de tela"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></Link>
         ) : podeConcluir && !oc.tarefa?.exige_foto ? (
           <Form acao={concluir} fila="concluir" rotulo={`Concluir “${t}”`} discreto aoConcluir={festejar}><input type="hidden" name="oc" value={oc.id} />
             <button className={`circulo${crianca ? ' grande' : ''}`} onPointerDown={prepararSom} onKeyDown={prepararSom} aria-label={`Concluir ${oc.tarefa?.titulo}`} title="Marcar como feita"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></button>
@@ -162,7 +162,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
 
       {aba === 'tela' && tela && (
         <div className="painel-acao">
-          <RealForm eu={oc.membro_id} membroId={oc.membro_id} familia={familia} data={tela.data} previsto={tela.previsto} atual={tela.atual} crianca={tela.crianca} aoConcluir={festejar} />
+          <RealForm eu={oc.membro_id} membroId={oc.membro_id} familia={familia} data={tela.data} previsto={tela.previsto} atual={tela.atual} crianca={tela.crianca} restrito={tela.restrito} aoConcluir={festejar} />
         </div>
       )}
       {aba === 'concluir' && (
