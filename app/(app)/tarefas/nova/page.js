@@ -7,13 +7,16 @@ import { hojeISO } from '@/lib/util';
 import TarefaForm from '@/components/TarefaForm';
 import Voltar from '@/components/Voltar';
 import { lerVolta, hrefVolta } from '@/lib/volta';
+import { podeCriarParaSi } from '@/lib/papeis';
 
 export default async function Nova({ searchParams }) {
   const sp = await searchParams;
   const { supabase, membros, gestor, eu } = await exigirMembro();
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
-  const pessoas = gestor ? [eu, ...filhos] : filhos;
+  // @regra Responsável com a chave "Cria tarefa para si" desligada não aparece como "Eu mesmo".
+  const euMembro = membros.find((m) => m.id === eu.id) || eu;
+  const pessoas = gestor ? (podeCriarParaSi(euMembro) ? [eu, ...filhos] : filhos) : filhos;
   const voltar = lerVolta(sp);
   return (
     <main className="estreito">

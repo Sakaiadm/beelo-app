@@ -26,6 +26,8 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
   const [cor, setCor] = useState(m?.cor || corInicial || '#1a6fe0');
   const [ativo, setAtivo] = useState(m ? m.ativo : true);
   const [crianca, setCrianca] = useState(!!m?.modo_crianca);
+  // @banco ra_membros.tela_ativo: liga o tempo de tela da pessoa (cria/encerra a tarefa "Lançar tempo de tela" ao salvar).
+  const [tela, setTela] = useState(m ? !!m.tela_ativo : false);
   // Jeito de ver o beelo (SQL 0022). Só é gravado quando Pai ou Mãe mexem na lista; assim, quem ainda
   // não tem jeito escolhido começa pelo da idade, quando ela for informada no Painel.
   const comJeito = !m || m.jeito_livre !== undefined;
@@ -85,6 +87,7 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
         {crianca2 && comJeito && livre && <input type="hidden" name="jeito_livre" value="1" />}
         {crianca2 && comJeito && jeitoMexido && <input type="hidden" name="jeito" value={jeito} />}
         {Object.entries(chaves).map(([k, on]) => on && <input key={k} type="hidden" name={`perm_${k}`} value="1" />)}
+        <input type="hidden" name="tela_ativo" value={tela ? '1' : '0'} />
         {m ? (
           <AvatarUpload familia={familia} pasta={m.id} atualUrl={url} atualAvatar={m.avatar} rotulo={nome || m.nome} cor={cor} crianca={crianca2} lado={campoNome} />
         ) : (
@@ -131,6 +134,10 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
               </>
             )}
           </>
+        )}
+        {f && (
+          <div className="lin-chave" style={{ marginTop: 6 }}><span>Tempo de tela</span>
+            <button type="button" role="switch" aria-checked={tela} aria-label="Tempo de tela" className={`chave ${tela ? 'on' : ''}`} onClick={() => setTela(!tela)} /></div>
         )}
         {pedeAutorizacao && (
           <label className="aceite" style={{ marginTop: 14 }}>

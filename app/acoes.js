@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { parseMin, hojeISO, addDias, agoraHHMM, CORES_CAT } from '@/lib/util';
 import { validarEmail } from '@/lib/email';
-import { funcaoDe, nomeFuncao, temModoCrianca, parentescoValido } from '@/lib/papeis';
+import { funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
 import { emailConfigurado, enviarEmailConvite } from '@/lib/convite';
 import { esquecerSessoes } from '@/lib/sessao';
 import { traduzirErro } from '@/lib/rede';
@@ -153,6 +153,11 @@ export async function salvarTarefa(_, fd) {
   reg.adiar_livre = eu.papel === 'gestor' && reg.permite_adiar && fd.get('adiar_livre') === '1';
   reg.lembrete_min = reg.prioritaria && reg.hora_inicio && [15, 30, 60].includes(Number(fd.get('lembrete_min'))) ? Number(fd.get('lembrete_min')) : null;
   if (fd.get('id') && eu.papel === 'gestor' && reg.responsavel_id === eu.id) { reg.permite_adiar = false; reg.adiar_livre = false; reg.exige_justificativa = false; }
+  // @regra Responsável com "Cria tarefa para si" desligada não cria tarefa nova para si mesmo.
+  if (eu.papel === 'gestor' && !fd.get('id') && fd.getAll('responsavel').includes(eu.id)) {
+    const { data: meu } = await supabase.from('ra_membros').select('papel, permissoes').eq('id', eu.id).maybeSingle();
+    if (!podeCriarParaSi(meu)) return { erro: 'A chave "Cria tarefa para si" está desligada no seu cadastro.' };
+  }
   if (!reg.titulo) return { erro: 'Dê um nome para a tarefa' };
   if (!reg.responsavel_id) return { erro: 'Escolha para quem é a tarefa' };
   if (recorrencia === 'dias_semana' && dias.length === 0) return { erro: 'Escolha pelo menos um dia da semana' };
@@ -169,8 +174,12 @@ export async function salvarTarefa(_, fd) {
     if (semColuna(error)) ({ error } = await supabase.from('ra_tarefas').update(semNovas(reg)).eq('id', id));
     if (!error) {
       // Atualiza ocorrências futuras ainda pendentes com o novo horário.
-      await supabase.from('ra_ocorrencias').update({ hora_inicio: reg.hora_inicio, hora_fim: reg.hora_fim, membro_id: reg.responsavel_id })
-        .eq('tarefa_id', id).eq('status', 'pendente').gte('data', hojeISO());
+      // @cuidado Acompanhado não tem permissão direta em ra_ocorrencias: usa a função do SQL 0040 (antes o horário novo não chegava nas ocorrências).
+      const { error: eOc } = await supabase.rpc('ra_ajustar_ocorrencias_tarefa', { p_id: id, p_inicio: reg.hora_inicio, p_fim: reg.hora_fim, p_membro: reg.responsavel_id });
+      if (eOc) {
+        await supabase.from('ra_ocorrencias').update({ hora_inicio: reg.hora_inicio, hora_fim: reg.hora_fim, membro_id: reg.responsavel_id })
+          .eq('tarefa_id', id).eq('status', 'pendente').gte('data', hojeISO());
+      }
     }
   } else {
     // "Para quem" com várias pessoas (U21): uma tarefa igual para cada pessoa marcada.
@@ -191,8 +200,16 @@ export async function excluirTarefa(_, fd) {
   const supabase = await supabaseServer();
   const id = uuid(fd.get('id'));
   // Mantém histórico: desativa a tarefa e cancela ocorrências futuras pendentes.
-  await supabase.from('ra_tarefas').update({ ativa: false }).eq('id', id);
-  await supabase.from('ra_ocorrencias').update({ status: 'cancelada' }).eq('tarefa_id', id).eq('status', 'pendente').gte('data', hojeISO());
+  // @cuidado quem cria tarefa para si NÃO pode mexer em ra_ocorrencias (política ra_oc_upd é só do Responsável):
+  //          antes a tarefa era desativada mas as ocorrências ficavam, e ela "não saía". A função do SQL 0040 faz tudo com a checagem de dono.
+  const { error: eRpc } = await supabase.rpc('ra_excluir_tarefa', { p_id: id });
+  if (eRpc && /ra_excluir_tarefa|schema cache|does not exist/i.test(eRpc.message || '')) {
+    // SQL 0040 ainda não rodou: caminho antigo (só funciona para Responsável).
+    await supabase.from('ra_tarefas').update({ ativa: false }).eq('id', id);
+    await supabase.from('ra_ocorrencias').update({ status: 'cancelada' }).eq('tarefa_id', id).eq('status', 'pendente').gte('data', hojeISO());
+  } else if (eRpc) {
+    return traduzirErro(eRpc);
+  }
   revalidar();
   redirect(voltarAgenda(fd));
 }
@@ -223,6 +240,9 @@ export async function salvarPessoa(_, fd) {
     modo_crianca: temModoCrianca(f.id) && fd.get('modo_crianca') === '1',
     cor: /^#[0-9a-f]{6}$/i.test(fd.get('cor') || '') ? fd.get('cor') : '#1a6fe0',
   };
+  // Tempo de tela no cadastro (30/11): só muda quando o formulário mandou o campo.
+  const telaPedida = fd.has('tela_ativo') ? fd.get('tela_ativo') === '1' : null;
+  if (telaPedida !== null) reg.tela_ativo = telaPedida;
   // Jeito de ver o beelo (SQL 0022): só no modo criança. O jeito vai só quando Pai ou Mãe mexeram na lista.
   if (reg.modo_crianca) {
     reg.jeito_livre = fd.get('jeito_livre') === '1';
@@ -244,7 +264,7 @@ export async function salvarPessoa(_, fd) {
   if (id === eu.id && (!reg.ativo || reg.papel !== 'gestor')) return { erro: 'Você não pode tirar o seu próprio acesso de pai/mãe' };
   // Criança ou adolescente: o responsável precisa autorizar o uso dos dados (LGPD art. 14, §1º).
   const menor = temModoCrianca(f.id);
-  const { data: atualAut } = id ? await supabase.from('ra_membros').select('autorizado_em').eq('id', id).maybeSingle() : { data: null };
+  const { data: atualAut } = id ? await supabase.from('ra_membros').select('autorizado_em, tela_ativo').eq('id', id).maybeSingle() : { data: null };
   const autorizar = menor && fd.get('autorizo') === '1';
   if (menor && !atualAut?.autorizado_em && !autorizar) return { erro: 'Marque a autorização do responsável para continuar.' };
   const gravar = (r) => (id
@@ -263,6 +283,11 @@ export async function salvarPessoa(_, fd) {
     const ja = !id && reg.email ? await pessoaDoGrupo(supabase, eu.familia_id, reg.email) : null;
     if (ja) return convidarExistente(supabase, eu, ja);
     return { erro: 'Este e-mail já está cadastrado em outro grupo' };
+  }
+  // Ligou ou desligou o tempo de tela neste cadastro: cria ou encerra a tarefa "Lançar tempo de tela".
+  if (salvo && telaPedida !== null && telaPedida !== (id ? !!atualAut?.tela_ativo : false)) {
+    const erroTela = await sincronizarTarefaTela(supabase, eu, salvo.id, telaPedida);
+    if (erroTela) { revalidar(); return { erro: 'Pessoa salva, mas ' + erroTela.replace(/^./, (c) => c.toLowerCase()) }; }
   }
   revalidar();
   let aviso = '';

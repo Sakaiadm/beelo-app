@@ -4,6 +4,7 @@
 // @usa      ./Icone, ./HorarioCampo, ./Form, app/acoes, lib/util, lib/sugestoes
 // @usado-por app/(app)/tarefas/[id]/editar/page.js, app/(app)/tarefas/nova/page.js
 // @decisao  "O que é": Tarefa ou Chegada (um toque de aviso aos pais, migração 0027). Só aparece para Pai e Mãe.
+// @decisao  30/11: sem "Mais opções"; todos os campos ficam à mostra, com rolagem da tela.
 import Icone from './Icone';
 import HorarioCampo from './HorarioCampo';
 import { useState } from 'react';
@@ -195,8 +196,8 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
           </div>
         </div>
       )}
-      <details className="mais-op form-mais" open={!!t?.id && !!(t.descricao || t.exige_foto || t.prioritaria || t.data_fim)}>
-        <summary>Mais opções</summary>
+      {/* @decisao 30/11 Thomas: sem "Mais opções". Tudo fica à mostra e a pessoa rola a tela (vale para Tarefa e Chegada). */}
+      <div>
         <label>Categoria</label>
         {categorias.length <= 5 ? (
           <div className="seg" role="radiogroup" aria-label="Categoria">
@@ -239,7 +240,7 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
         </div>}
         <label htmlFor="descricao">Detalhes (opcional)</label>
         <textarea id="descricao" name="descricao" maxLength={1000} defaultValue={t?.descricao || ''} />
-      </details>
+      </div>
       <button className="btn bloco" style={{ marginTop: 16 }}>Salvar tarefa</button>
     </Form>
   );
