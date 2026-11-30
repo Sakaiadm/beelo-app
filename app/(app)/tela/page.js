@@ -134,7 +134,7 @@ export default async function Tela({ searchParams }) {
   // @decisao 30/11 Thomas: em outra pessoa o Responsável só lança o PREVISTO; em si mesmo tem duas telas: Previsto e Realizado (uso de verdade).
   const form = (
     <PrevistoForm key={`${alvo.id}-${editar?.id || 'novo'}`} membro={alvo.id} hoje={hoje} inicial={inicial} substitui={editar?.id} outros={outros} cancelarHref={base}
-      horarios={tarefaTela ? { hora: tarefaTela.hora_inicio?.slice(0, 5), ate: tarefaTela.hora_fim?.slice(0, 5) } : undefined} />
+      horarios={{ hora: tarefaTela?.hora_inicio?.slice(0, 5), ate: tarefaTela?.hora_fim?.slice(0, 5) }} />
   );
   const pedidos = (propostas || []).length > 0 && (
     <div className="card"><h2>Pedidos para responder</h2>

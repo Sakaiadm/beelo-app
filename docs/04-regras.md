@@ -70,3 +70,5 @@ Cada um tem cabeçalho `@arquivo` explicando o que faz e quem usa. Por tipo: **r
 
 ## Tudo feito antes das 19h (28/11)
 Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz "X de X feitas por enquanto" (vale para todos os perfis; o dia ainda pode ganhar tarefas). O resumo da semana diz "Semana: 4 de 6 tarefas".
+
+- @regra 30/11: o campo "Lançar sempre às" do Combinado aparece sempre para o Responsável (padrão 08:00). Se a tarefa "Lançar tempo de tela" não existir (ex.: tarefas limpas) e o tempo de tela da pessoa estiver ligado, ela é recriada ao salvar o Combinado.
