@@ -1,5 +1,5 @@
 'use client';
-// @arquivo  HoraIntervalo.js: "Lançar de … até …" do tempo de tela (início e fim OBRIGATÓRIOS), com o seletor do app.
+// @arquivo  HoraIntervalo.js: "Lançar de" e "Até" do tempo de tela (início e fim OBRIGATÓRIOS), com o seletor do app.
 // @tipo     componente
 // @usa      ./Icone, ./HoraSeletor
 // @usado-por components/TelaForms.js
@@ -7,7 +7,7 @@ import { useState } from 'react';
 import Icone from './Icone';
 import HoraSeletor, { maisUmaHora } from './HoraSeletor';
 
-// @decisao 30/11 Thomas: no Tempo de tela o horário de lançar é um intervalo (de … até …), sempre os dois; sem "Só horário" e sem janela de 30 min.
+// @decisao 30/11 Thomas: no Tempo de tela o horário de lançar é um intervalo (de e até), sempre os dois; sem "Só horário" e sem janela de 30 min.
 // Dois campos lado a lado; tocar em qualquer um abre a folha do seletor já no horário tocado.
 // - rotuloDe: o que vai no rótulo do primeiro campo (texto + ⓘ).  Envia tela_hora (início) e tela_ate (fim).
 export default function HoraIntervalo({ idDe, idAte, inicio: ini0, fim: fim0, rotuloDe }) {
@@ -30,9 +30,9 @@ export default function HoraIntervalo({ idDe, idAte, inicio: ini0, fim: fim0, ro
         <div><label htmlFor={idAte}>Até</label>{campo(idAte, fim, 'f')}</div>
       </div>
       {aberto && (
-        <div className="folha" role="dialog" aria-modal="true" aria-label="Lançar o tempo de tela">
+        <div className="folha" role="dialog" aria-modal="true" aria-label="Horário de lançamento">
           <div className="folha-in">
-            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(null)}><Icone nome="esq" tam={26} /></button><h2>Lançar de … até …</h2></div>
+            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(null)}><Icone nome="esq" tam={26} /></button><h2>Horário de lançamento</h2></div>
             <div className="card" style={{ margin: 0 }}>
               <HoraSeletor inicio={inicio} fim={fim} alterna={false} abaInicial={aberto} rotuloInicio="Lançar de" rotuloFim="Até" aoMudar={(i, f) => { setInicio(i); setFim(f); }} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}

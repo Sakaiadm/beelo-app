@@ -123,7 +123,7 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
       <label htmlFor="repetir">Repetir</label>
       <button id="repetir" type="button" className="campo-botao" onClick={() => setFolha('repetir')}><span>{resumo}</span><span aria-hidden="true">›</span></button>
       <label htmlFor="horario">{chegada ? 'Horário esperado (opcional)' : 'Horário'}</label>
-      <HorarioCampo key={hora.n} inicio={hora.i} fim={hora.f} aoMudar={(i, f) => setHora((h) => ({ ...h, i, f }))} />
+      <HorarioCampo key={hora.n} rotulo={chegada ? 'Horário esperado' : 'Horário'} inicio={hora.i} fim={hora.f} aoMudar={(i, f) => setHora((h) => ({ ...h, i, f }))} />
       {chegada && (
         <div className="chaves-form" style={{ marginTop: 14 }}>
           <label className="check"><input type="checkbox" name="chegada_lembrar" value="1" checked={lembrarPessoa} onChange={(e) => setLembrarPessoa(e.target.checked)} /><span>Lembrar a pessoa se não tocar<small style={{ display: 'block', color: 'var(--cinza)', fontWeight: 400 }}>15 minutos depois do horário. Só ela recebe.</small></span></label>

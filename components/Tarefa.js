@@ -206,7 +206,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
             {quando === 'outro' && (
               <div className="linha">
                 <div><label htmlFor={`d-${oc.id}`}>Nova data</label><input id={`d-${oc.id}`} type="date" name="data" min={hoje} required /></div>
-                <div><label htmlFor={`h-${oc.id}`}>Novo horário (opcional)</label><HorarioCampo id={`h-${oc.id}`} nomes={{ inicio: 'hora' }} /></div>
+                <div><label htmlFor={`h-${oc.id}`}>Novo horário (opcional)</label><HorarioCampo id={`h-${oc.id}`} nomes={{ inicio: 'hora' }} rotulo="Novo horário" /></div>
               </div>
             )}
             {quando && <Motivos id={`m-${oc.id}`} name="motivo" rotulo="Motivo" botao="Pedir para adiar" />}

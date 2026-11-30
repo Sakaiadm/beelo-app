@@ -28,7 +28,7 @@ const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'dia
 // Diariamente, Seg. a Sex., Personalizar), tempos prontos e "Mais opções" para começo e fim. Salvar um novo para os mesmos dias troca o antigo.
 // - inicial: { cel, pc, dias, inicio, fim, umDia }  - substitui: id do previsto que está sendo editado
 // - outros: [{ nome, cel, pc, dias }] para "Usar o mesmo de…" (Raio-X S31)
-// - horarios: { hora, ate } da tarefa "Lançar tempo de tela" (só para os responsáveis): início e fim do lançamento ("Lançar de … até …", obrigatórios, Thomas 30/11)
+// - horarios: { hora, ate } da tarefa "Lançar tempo de tela" (só para os responsáveis): início e fim do lançamento ("Lançar de" e "Até", obrigatórios, Thomas 30/11)
 export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], cancelarHref, horarios }) {
   const ini = inicial || { cel: 180, pc: null, dias: TODOS };
   const [versao, setVersao] = useState(0);
@@ -78,7 +78,7 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
 }
 
 // Regras de lançamento de outra pessoa: "Pode adiar" e "Exige justificativa". Salvam sozinhas ao mudar (Raio-X S9).
-// O horário ("Lançar de … até …") fica dentro do "Lançar tempo previsto" (PrevistoForm).
+// O horário ("Lançar de" e "Até") fica dentro do "Lançar tempo previsto" (PrevistoForm).
 export function LancamentoForm({ membro, adiar: adiar0, justificativa: just0 }) {
   const ref = useRef(null);
   const [adiar, setAdiar] = useState(!!adiar0);

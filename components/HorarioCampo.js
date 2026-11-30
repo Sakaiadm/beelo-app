@@ -21,6 +21,7 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
   const mudar = (i, f) => { setInicio(i); setFim(f); aoMudar?.(i, f); };
   const txt = inicio ? `${inicio}${fim ? '–' + fim : ''}` : textoVazio;
   const invalido = !!fim && fim <= inicio;
+  const titulo = fim ? 'Início e término' : rotulo; // com intervalo o título muda (Thomas 30/11)
   return (
     <>
       {nomes.com && <input type="hidden" name={nomes.com} value={inicio ? '1' : '0'} />}
@@ -30,9 +31,9 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
         <span style={{ fontWeight: inicio ? 700 : 400 }}>{txt}</span><span className="relogio-ic" aria-hidden="true"><Icone nome="relogio" tam={20} /></span>
       </button>
       {aberto && (
-        <div className="folha" role="dialog" aria-modal="true" aria-label={rotulo}>
+        <div className="folha" role="dialog" aria-modal="true" aria-label={titulo}>
           <div className="folha-in">
-            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => { if (!antes.i && inicio === '08:00' && !fim) mudar('', ''); setAberto(false); }}><Icone nome="esq" tam={26} /></button><h2>{rotulo}</h2></div>
+            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => { if (!antes.i && inicio === '08:00' && !fim) mudar('', ''); setAberto(false); }}><Icone nome="esq" tam={26} /></button><h2>{titulo}</h2></div>
             <div className="card" style={{ margin: 0 }}>
               <HoraSeletor inicio={inicio || '08:00'} fim={fim} comFim={!!nomes.fim} aoMudar={mudar} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}
