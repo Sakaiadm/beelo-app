@@ -1,11 +1,12 @@
 'use client';
 // @arquivo  TelaForms.js: formulários do tempo de tela: previsto (com horários), regras de lançamento, lançar o real e propor mudança.
 // @tipo     componente
-// @usa      ./Form, ./Foto, ./TempoCampo, ./RelogioHora, ./RepetirCampo, app/acoes, lib/util, lib/aparelhos, lib/festa
+// @usa      ./Form, ./InfoI, ./Foto, ./TempoCampo, ./RelogioHora, ./RepetirCampo, app/acoes, lib/util, lib/aparelhos, lib/festa
 // @usado-por app/(app)/tela/page.js, components/Tarefa.js
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Form from './Form';
+import InfoI from './InfoI';
 import Foto from './Foto';
 import TempoCampo from './TempoCampo';
 import RelogioHora from './RelogioHora';
@@ -67,7 +68,7 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
       <RepetirCampo nome={`rep-${membro}`} hoje={hoje} opcao={opcao} dias={opcao === 'pers' ? dias : SEG_SEX} aoMudar={mudarRepetir} semCampos />
       {horarios && (<>
         <div className="duas-campos">
-          <div><label htmlFor={`hl-${membro}`}>Lançar sempre às</label>
+          <div><label htmlFor={`hl-${membro}`} style={{ display: 'inline-block' }}>Lançar sempre às</label><InfoI nome="Lançar sempre às" texto="Combinado de lançar o tempo de tela todo dia mais ou menos nesta hora. Dá para lançar de 30 minutos antes até 30 minutos depois, assim o registro fica fiel ao uso do dia e não é lançado cedo demais. A foto do celular ou do computador precisa ter sido tirada até 1 hora antes de lançar; por isso, tire o print na hora de lançar. Se passar da janela, dá para lançar do mesmo jeito: fica como atrasado e é só contar o motivo." />
             <RelogioHora id={`hl-${membro}`} name="tela_hora" rotulo="Lançar sempre às" defaultValue={horarios.hora || '08:00'} aoMudar={setHoraLanc} /></div>
         </div>
         <p className="total-dia" style={{ color: 'var(--erro)', fontWeight: 600 }}>Janela para lançar: das <b>{janela(horaLanc)[0]}</b> às <b>{janela(horaLanc)[1]}</b> (30 min antes e 30 min depois).</p>
