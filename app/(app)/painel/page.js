@@ -1,8 +1,10 @@
 // @arquivo  page.js: Painel da família (Pai, Mãe e quem acompanha): atrasos, pedidos, resumo do dia.
 // @tipo     tela
-// @usa      banco ra_adiamentos, banco ra_tela_proposta, banco ra_tarefas, components/LembrarBotao, components/MaisAtencao, components/PrimeirosPassos, components/SugestaoDesafio, banco ra_desafio_dispensas, lib/sugestoesDesafio, components/AvisosConvite, components/IdadePergunta, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/tela, lib/util, components/Calendario, components/FiltroHoje, components/Form, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/Responder, lib/respostas, app/acoes
+// @decisao  01/12: o cartão "Precisa da sua atenção" mostra prioritárias no topo e, por pessoa, faixas de atrasadas e concluídas (components/AtencaoPessoas). Pedidos continuam como estavam.
+// @usa      banco ra_adiamentos, banco ra_tela_proposta, banco ra_tarefas, components/AtencaoPessoas, lib/atencao, components/MaisAtencao, components/PrimeirosPassos, components/SugestaoDesafio, banco ra_desafio_dispensas, lib/sugestoesDesafio, components/AvisosConvite, components/IdadePergunta, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/tela, lib/util, components/Calendario, components/FiltroHoje, components/Form, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/Responder, lib/respostas, app/acoes
 // @usado-por Next.js (rota /painel)
-import LembrarBotao from '@/components/LembrarBotao';
+import AtencaoPessoas from '@/components/AtencaoPessoas';
+import { montarAtencao } from '@/lib/atencao';
 import MaisAtencao from '@/components/MaisAtencao';
 import PrimeirosPassos from '@/components/PrimeirosPassos';
 import FavoMel from '@/components/FavoMel';
@@ -27,8 +29,8 @@ import { fatos, candidatosPais } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, pessoasDesafio } from '@/lib/desafiosDados';
 import { desafioDe, textoMeta, cicloDe } from '@/lib/desafios';
 import Responder from '@/components/Responder';
-import { PEDIDO, CONFERIR } from '@/lib/respostas';
-import { responderAdiamento, avaliarJustificativa, conferir, conferirTodas, responderTela, lembrarTela } from '@/app/acoes';
+import { PEDIDO } from '@/lib/respostas';
+import { responderAdiamento, avaliarJustificativa, responderTela, lembrarTela } from '@/app/acoes';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,10 +69,9 @@ export default async function Painel({ searchParams }) {
   const kSem = conta(semana);
   const atrasadas = lista.filter((x) => x.o.data <= hoje && x.o.data >= addDias(hoje, -7) && x.st === 'atrasada');
   const justif = lista.filter((x) => x.o.justificativa_status === 'pendente');
-  const paraConferir = lista.filter((x) => x.st.startsWith('cumprida') && x.o.foto_path && !x.o.conferido && x.o.data >= addDias(hoje, -3));
-  // U34: as tarefas feitas sem foto também podem ser conferidas pelo Painel, uma linha por pessoa.
-  const semFoto = a.conferir ? pessoas.filter((f) => f.id !== eu.id).map((f) => ({ f, l: lista.filter((x) => x.o.membro_id === f.id && x.st.startsWith('cumprida') && !x.o.foto_path && !x.o.conferido && x.o.data >= addDias(hoje, -3) && x.o.data <= hoje) })).filter((x) => x.l.length) : [];
-  const fotos = await urlsFotos(supabase, paraConferir.map((x) => x.o.foto_path));
+  // @decisao 01/12: as concluídas (com ou sem foto, últimos 2 dias) aparecem por pessoa no cartão de atenção; a foto vem em link assinado.
+  const fotos = await urlsFotos(supabase, lista.filter((x) => x.st.startsWith('cumprida') && x.o.foto_path && !x.o.conferido && x.o.data >= addDias(hoje, -2)).map((x) => x.o.foto_path));
+  const aten = montarAtencao({ lista, hoje, eu, pessoas, nome, gestor, podeConferir: !!a.conferir, fotos });
   const porDia = {};
   lista.forEach(({ o, st }) => { if (st === 'adiada') return; const x = (porDia[o.data] ||= { total: 0, feitas: 0 }); x.total++; if (st.startsWith('cumprida') || st === 'justificada') x.feitas++; });
   const telas = {};
@@ -117,7 +118,7 @@ export default async function Painel({ searchParams }) {
   const pend = (adiamentos?.length || 0) + justif.length + (propostas?.length || 0);
 
   const nPedidos = (adiamentos?.length || 0) + (propostas?.length || 0) + justif.length;
-  const nada = nPedidos + atrasadas.length + paraConferir.length + semFoto.length === 0;
+  const nada = nPedidos + aten.total === 0;
   const resp = (t) => (gestor ? null : <div className="meta" style={{ marginTop: 6 }}>Os responsáveis respondem.</div>);
   const pctSem = kSem.total ? Math.round((kSem.feitas / kSem.total) * 100) : 0;
   const cumpridos = des ? des.desafios.filter((d) => d.atual?.status === 'cumprido').length : 0;
@@ -140,10 +141,10 @@ export default async function Painel({ searchParams }) {
       {nada ? (
         <div className="tudo-dia"><Icone nome="check" tam={20} /> Tudo em dia. Nenhum pedido esperando.</div>
       ) : (
-        <div className="card atencao">
+        <div className="card atencao atn">
           <h2>Precisa da sua atenção</h2>
           {nPedidos > 0 && <div id="pedidos" className="alvo-ancora" />}
-          {atrasadas.length > 0 && <div id="atrasadas" className="alvo-ancora" />}
+          {aten.pessoas.some((p) => p.atrasadas.length) && <div id="atrasadas" className="alvo-ancora" />}
           {/* @decisao 26/11: só os 2 primeiros itens à vista; o resto abre no botão "Ver mais precisa de atenção (N)". */}
           <MaisAtencao visiveis={2}>
           {(adiamentos || []).map((a) => (
@@ -167,52 +168,8 @@ export default async function Painel({ searchParams }) {
               {gestor ? <Responder acao={avaliarJustificativa} fila="avaliarJustificativa" rotulo="Resposta à justificativa" campos={{ oc: o.id }} opcoes={PEDIDO('aceitar')} /> : resp()}
             </div>
           ))}
-          {paraConferir.map(({ o }) => (
-            <div key={o.id} id={`c-${o.id}`} className="tarefa alvo">
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                {fotos[o.foto_path] && <a href={fotos[o.foto_path]} target="_blank" rel="noreferrer" style={{ flexShrink: 0 }}><img className="foto-mini" src={fotos[o.foto_path]} alt={`Foto de ${o.tarefa?.titulo}`} /></a>}
-                <div style={{ flex: 1, minWidth: 0 }}><div className="tt">{nome[o.membro_id]} concluiu com foto: {o.tarefa?.titulo}</div><div className="meta">{dataCurta(o.data)}</div></div>
-              </div>
-              {a.conferir && <Responder acao={conferir} fila="conferir" rotulo="Conferência de tarefa" campos={{ oc: o.id }} opcoes={CONFERIR} />}
-            </div>
-          ))}
-          {semFoto.map(({ f, l }) => (
-            <details key={f.id} className="tarefa conf-pessoa">
-              <summary><span><b>{f.nome}</b> fez {l.length === 1 ? '1 tarefa' : `${l.length} tarefas`}</span><span className="ver">Ver</span></summary>
-              <Form acao={conferirTodas} rotulo={`Conferir as tarefas de ${f.nome}`}>
-                {l.map(({ o }) => <input key={o.id} type="hidden" name="oc" value={o.id} />)}
-                <button className="btn sec peq">{l.length === 1 ? 'Conferir' : 'Conferir todas'}</button>
-              </Form>
-              <div className="conf-lista">
-                {l.map(({ o }) => (
-                  <div key={o.id} className="conf-l"><span>{o.tarefa?.titulo}<small>{dataCurta(o.data)}</small></span>
-                    <Responder acao={conferir} fila="conferir" rotulo="Conferência de tarefa" campos={{ oc: o.id }} opcoes={CONFERIR} /></div>
-                ))}
-              </div>
-            </details>
-          ))}
-          {(() => {
-            // U35: tocar abre o dia da pessoa já na tarefa. O limite de itens à vista é do MaisAtencao (vale para tudo, atrasadas incluídas).
-            // Mesma tarefa atrasada em mais de um dia (ex.: diária com justificativa esperando): uma linha só, com um só Lembrar.
-            const grupos = [];
-            atrasadas.forEach(({ o }) => {
-              const g = grupos.find((x) => x.o.membro_id === o.membro_id && x.o.tarefa_id === o.tarefa_id);
-              if (g) { g.datas.push(o.data); if (o.data > g.o.data) g.o = o; g.lembrado = [g.lembrado, o.lembrado_em].filter(Boolean).sort().pop(); g.todasJust = g.todasJust && !!o.justificativa; }
-              else grupos.push({ o, datas: [o.data], lembrado: o.lembrado_em, todasJust: !!o.justificativa });
-            });
-            const item = ({ o, datas, lembrado, todasJust }) => (
-              <div key={o.id} className="tarefa atrasada atr-lin">
-                <Link prefetch={false} href={`/hoje?m=${o.membro_id}&d=${o.data}#t-${o.id}`} className="tarefa-ir">
-                  <span><span className="tt">{nome[o.membro_id]} · {o.tarefa?.titulo} <span className="selo-st erro" style={{ marginLeft: 6 }}>Atrasada</span></span>
-                    <span className="meta">{datas.length > 1 ? `${datas.length} dias (${datas.sort().map(dataCurta).join(', ')})` : `${dataCurta(o.data)}${o.hora_inicio ? ' ' + o.hora_inicio.slice(0, 5) : ''}`} · {todasJust ? 'justificativa enviada' : 'sem justificativa ainda'}</span></span>
-                  <Icone nome="dir" tam={20} />
-                </Link>
-                {gestor && o.membro_id !== eu.id && <LembrarBotao oc={o.id} nome={nome[o.membro_id]} lembradoEm={lembrado || null} />}
-              </div>
-            );
-            return grupos.map(item);
-          })()}
           </MaisAtencao>
+          <AtencaoPessoas prioritarias={aten.prioritarias} pessoas={aten.pessoas} podeConferir={!!a.conferir} />
         </div>
       )}
 
