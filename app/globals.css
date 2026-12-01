@@ -1390,3 +1390,9 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .seta-rola.d { right: 6px; }
 .seta-rola.vis { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .seta-rola { transition: none; } }
+
+/* @decisao 01/12 Thomas: campo de categoria da tarefa que abre para baixo em grade de ícones */
+.cat-campo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.cat-campo svg { color: var(--azul); flex: none; }
+.cat-campo span { flex: 1; }
+.cat-painel { margin-top: 8px; padding: 10px; border: 1.5px solid var(--borda); border-radius: 14px; background: var(--cartao); }

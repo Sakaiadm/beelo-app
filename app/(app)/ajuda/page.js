@@ -62,7 +62,7 @@ const CRIANCA = [
 
 // ═══ SEÇÃO: Perguntas dos responsáveis (Pai e Mãe) ═══
 const PAIS = [
-  ['Visão geral', 'Painel mostra o dia de cada pessoa e o que precisa da sua atenção: tarefas atrasadas, pedidos de adiamento, justificativas e tempo de tela. Agenda mostra as tarefas por dia, semana e mês, Relatórios mostra o cumprimento, Tela cuida do tempo de tela e Cadastros guarda o grupo, as pessoas e as categorias.', 'painel'],
+  ['Visão geral', 'Painel mostra o dia de cada pessoa e o que precisa da sua atenção: tarefas atrasadas, pedidos de adiamento, justificativas e tempo de tela. Agenda mostra as tarefas por dia, semana e mês, Relatórios mostra o cumprimento, Tela cuida do tempo de tela e Cadastros guarda o grupo e as pessoas.', 'painel'],
   ['Entrar no app e esqueci a senha', 'O beelo não usa senha. Abra beeloapp.com e toque em Entrar com Google, ou digite seu e-mail e toque em Receber link de entrada por e-mail. O link chega por e-mail, vale por pouco tempo e só funciona uma vez. Abra no mesmo aparelho em que você pediu.', 'entrar'],
   ['Instalar como aplicativo', 'No Android (Chrome): três pontinhos › Adicionar à tela inicial. No iPhone (Safari): Compartilhar › Adicionar à Tela de Início. Os avisos no iPhone só funcionam depois de instalar.', 'instalar'],
   ['O convite não chegou', 'Em Cadastros › Pessoas, toque em Convidar ao lado da pessoa para reenviar o convite, ou em Enviar e-mail de acesso. Confira o e-mail digitado e a caixa de spam. Também dá para avisar pelo WhatsApp.', 'grupo'],
@@ -84,7 +84,6 @@ const PAIS = [
   ['Tempo de tela', 'Na aba Tela, em “Quem lança tempo de tela”, ative para cada pessoa (e para você). Depois defina o previsto: tempo do celular e do computador e os dias. A pessoa lança o tempo de ontem na tarefa de Hoje e você acompanha a diferença.', 'tela'],
   ['Ideias (a lâmpada)', 'A lâmpada no topo abre ideias de conduta: como começar o combinado, o que fazer quando a pessoa resiste ou esquece, adolescentes e o que evitar. A aba Acompanhados mostra o que eles leem. De vez em quando, no Painel, aparece uma faixa com a ideia certa para o momento, no máximo uma por dia. Em Meu perfil você desliga essas dicas.', 'ideias'],
   ['Relatórios', 'Toque no período (Semana, Mês ou Outro) e na pessoa: muda na hora. Categoria e situação ficam em Mais filtros. Toque em cada parte para abrir. O botão Exportar PDF, no fim da tela, gera o relatório para guardar ou imprimir.', 'relatorios'],
-  ['Categorias', 'Em Cadastros, Categorias, você cria, renomeia ou apaga categorias e muda a cor delas.', 'grupo'],
   ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho. Faça isso em cada aparelho que quiser. Em Escolher quais avisos, escolha o que avisar. Vale na hora.', 'seu-jeito'],
 ];
 
