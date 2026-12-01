@@ -84,3 +84,5 @@ Os mais importantes: `Tarefa.js` (cartão de tarefa), `TarefaForm.js`, `Form.js`
 @cuidado Menu "Trocar de conta": cada conta guardada no celular só atualiza nome e papel quando essa conta é aberta (components/ContasGancho.js chama renovarAtual(eu)).
 
 - Nova tarefa e Chegada (`components/TarefaForm.js`): sem "Mais opções"; todos os campos ficam à mostra e a tela rola (30/11). Tocar em Horário e sair pela setinha sem escolher mantém "Sem horário".
+
+- 30/11: em Nova tarefa o seletor é Tarefa | Chegada | Tela (sem o rótulo "O que é"); "Tela" abre /tela?de=nova, com o mesmo seletor no alto. Em /tela, "Combinados em vigor" tem um ⓘ com balão explicando o combinado.

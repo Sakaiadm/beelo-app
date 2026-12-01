@@ -5,6 +5,7 @@
 // @usado-por app/(app)/tarefas/[id]/editar/page.js, app/(app)/tarefas/nova/page.js
 // @decisao  "O que é": Tarefa ou Chegada (um toque de aviso aos pais, migração 0027). Só aparece para Pai e Mãe.
 // @decisao  30/11: sem "Mais opções"; todos os campos ficam à mostra, com rolagem da tela.
+import Link from 'next/link';
 import Icone from './Icone';
 import HorarioCampo from './HorarioCampo';
 import { useState } from 'react';
@@ -39,7 +40,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId }) {
+export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId, tipoInicial }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -54,7 +55,7 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
   const [foto, setFoto] = useState(!!t?.exige_foto);
   const [prio, setPrio] = useState(!!t?.prioritaria);
   // Chegada (migração 0027): tarefa de um toque ("Cheguei"/"Tudo certo"). Só Pai e Mãe criam.
-  const [chegada, setChegada] = useState(t?.especial === 'chegada');
+  const [chegada, setChegada] = useState(t?.especial === 'chegada' || tipoInicial === 'chegada');
   const [lembrarPessoa, setLembrarPessoa] = useState(t ? t.chegada_lembrar !== false : true);
   const [avisarPais, setAvisarPais] = useState(!!t?.chegada_avisar_pais);
   const [fCat, setFCat] = useState('Casa');
@@ -90,10 +91,11 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
       <input type="hidden" name="era_chegada" value={t?.especial === 'chegada' ? '1' : '0'} />
       {gestor && (
         <>
-          <label style={{ marginTop: 0 }}>O que é</label>
-          <div className="seg" role="radiogroup" aria-label="O que é">
+          {/* @decisao 30/11 Thomas: seletor Tarefa | Chegada | Tela, sem o rótulo "O que é". "Tela" abre o formulário do Combinado em /tela (nova tarefa apenas). */}
+          <div className="seg" role="radiogroup" aria-label="Tipo" style={{ marginTop: 0 }}>
             <button type="button" role="radio" aria-checked={!chegada} className={!chegada ? 'on' : ''} onClick={() => setChegada(false)}>Tarefa</button>
             <button type="button" role="radio" aria-checked={chegada} className={chegada ? 'on' : ''} onClick={() => setChegada(true)}>Chegada</button>
+            {!t?.id && <Link prefetch={false} href={`/tela?de=nova&m=${paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id || ''}`}>Tela</Link>}
           </div>
           {chegada && <p className="peq-cinza" style={{ margin: '-4px 0 6px' }}>Um toque em &quot;Cheguei&quot; avisa você. Sem rastrear o celular.</p>}
         </>

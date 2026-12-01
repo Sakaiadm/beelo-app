@@ -15,6 +15,7 @@ import { PEDIDO } from '@/lib/respostas';
 import ConfirmarBotao from '@/components/ConfirmarBotao';
 import TelaAjustes from '@/components/TelaAjustes';
 import AvisoTela from '@/components/AvisoTela';
+import InfoI from '@/components/InfoI';
 import { encerrarPrevisto, responderTela, ligarTela } from '@/app/acoes';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ const doPrevisto = (r) => (r ? { cel: r.min_celular, pc: r.min_computador, dias:
 // Previstos em vigor: tocar para editar (S15). Excluir com balão.
 function Previstos({ regras, base, editando }) {
   return (
-    <div className="card"><h2>Combinados em vigor</h2>
+    <div className="card"><h2>Combinados em vigor<InfoI nome="Combinados em vigor" texto="É o combinado que está valendo agora. Vale a partir de quando você salva e aparece na tarefa “Lançar tempo de tela”. Para mudar, toque nele e salve de novo." /></h2>
       {regras.length === 0 && <div className="vazio">Nada combinado ainda.</div>}
       {regras.map((r) => (
         <div key={r.id} className={`prev-linha${r.id === editando ? ' on' : ''}`}>
@@ -153,6 +154,14 @@ export default async function Tela({ searchParams }) {
         {tarefaTela && !souEu && <div className="card"><h2>Regras para {alvo.nome}</h2>
           <LancamentoForm key={alvo.id} membro={alvo.id} adiar={tarefaTela.permite_adiar} justificativa={tarefaTela.exige_justificativa} /></div>}
       </TelaAjustes>
+      {sp.de === 'nova' && (
+        // @decisao 30/11 Thomas: vindo de "Nova tarefa", o mesmo seletor Tarefa | Chegada | Tela (Tela marcada) para trocar de tipo.
+        <div className="seg" role="group" aria-label="Tipo">
+          <Link prefetch={false} href="/tarefas/nova">Tarefa</Link>
+          <Link prefetch={false} href="/tarefas/nova?tipo=chegada">Chegada</Link>
+          <Link prefetch={false} href="#" className="on" aria-current="page">Tela</Link>
+        </div>
+      )}
       <div className="seg pessoas" aria-label="Pessoa">
         {ligados.map((f) => <Link prefetch={false} key={f.id} href={`/tela?m=${f.id}`} className={f.id === alvo.id ? 'on' : ''}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
       </div>
