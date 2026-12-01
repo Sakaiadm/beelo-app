@@ -1647,3 +1647,6 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn .fx.esc .nm { flex: 1 1 auto; }
 .atn .fx.esc .pf { margin-left: 0; }
 .atn .fx .seta { margin-left: 0; }
+/* 01/12 correção (modo escuro): botão do calendário ao lado do nome e caixinha de marcar usam as cores do tema, não branco fixo. */
+.atn .pess a .ir { background: var(--cartao); border-color: var(--campo); }
+.atn .rw.verd .ck::before { background: var(--cartao); }
