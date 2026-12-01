@@ -5,7 +5,7 @@
 import ChaveLinha from '@/components/ChaveLinha';
 import { visaoCrianca, jeitoDe } from '@/lib/jeito';
 import { exigirMembro } from '@/lib/sessao';
-import { acesso, nomeFuncao, telaVisivel } from '@/lib/papeis';
+import { acesso, nomeFuncao } from '@/lib/papeis';
 import Link from 'next/link';
 import Icone from '@/components/Icone';
 import MenuUsuario from '@/components/MenuUsuario';
@@ -32,7 +32,7 @@ export default async function AppLayout({ children }) {
   // Termos e Privacidade ainda não aceitos nesta versão (ou criança do grupo sem autorização do responsável).
   if (pendencias(eu, membros, gestor).algum) redirect('/aceite');
   // Pai e Mãe: sempre (é lá que ligam para cada pessoa). Outro/supervisor: só com o tempo de tela ligado. Acompanhado: nunca (lança pela tarefa em Hoje, 30/11).
-  const telaLigada = telaVisivel(eu);
+  // @decisao 30/11 Thomas: sem ícone Tela na barra de baixo para ninguém. A tela do Combinado abre por Nova tarefa > Tela (Responsável e quem tem a chave "Lança o tempo combinado").
   const urls = await urlsAvatares(supabase, [eu.avatar]);
   const a = acesso(eu);
   // Responsáveis: Painel, Agenda, Desafios, Tela, Relatórios (penúltimo) e Cadastros (sempre o último, à direita).
@@ -40,13 +40,12 @@ export default async function AppLayout({ children }) {
   const itens = gestor
     ? [{ href: '/painel', txt: 'Painel', icone: 'painel' }, { href: '/agenda', txt: 'Agenda', icone: 'agenda' },
        { href: '/desafios', txt: 'Desafios', icone: 'trofeu' },
-       ...(telaLigada ? [{ href: '/tela', txt: 'Tela', icone: 'tela' }] : []),
        { href: '/relatorios', txt: 'Relatórios', icone: 'grafico' },
        { href: '/config', txt: 'Cadastros', icone: 'config' }]
     : [...(a.painel ? [{ href: '/painel', txt: 'Painel', icone: 'painel' }] : []), { href: '/hoje', txt: 'Hoje', icone: 'hoje' }, { href: '/agenda', txt: 'Agenda', icone: 'agenda' },
        // @decisao 28/11 Thomas: o troféu "Desafios" também no menu de quem é Acompanhado ou Outro (só com os desafios ligados).
        ...(desafiosLigados(familia) ? [{ href: '/desafios', txt: 'Desafios', icone: 'trofeu' }] : []),
-       ...(telaLigada ? [{ href: '/tela', txt: 'Tela', icone: 'tela' }] : []), { href: '/relatorios', txt: a.relatorios ? 'Relatórios' : 'Evolução', icone: 'grafico' }];
+       { href: '/relatorios', txt: a.relatorios ? 'Relatórios' : 'Evolução', icone: 'grafico' }];
   // Guia da Mel (beta, SQL 0024): só aparece com a chave do grupo ligada. Desligada, o app é o de sempre.
   // @banco ra_tarefas (só a contagem, só para o gestor e só com o guia ligado)
   const guiaPublico = familia.guia_mel === true ? publicoDe(eu, gestor) : null;

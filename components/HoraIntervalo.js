@@ -30,9 +30,9 @@ export default function HoraIntervalo({ idDe, idAte, inicio: ini0, fim: fim0, ro
         <div><label htmlFor={idAte}>Até</label>{campo(idAte, fim, 'f')}</div>
       </div>
       {aberto && (
-        <div className="folha" role="dialog" aria-modal="true" aria-label="Horário de lançamento">
+        <div className="folha" role="dialog" aria-modal="true" aria-label="Horário para lançar">
           <div className="folha-in">
-            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(null)}><Icone nome="esq" tam={26} /></button><h2>Horário de lançamento</h2></div>
+            <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(null)}><Icone nome="esq" tam={26} /></button><h2>Horário para lançar</h2></div>
             <div className="card" style={{ margin: 0 }}>
               <HoraSeletor inicio={inicio} fim={fim} alterna={false} abaInicial={aberto} rotuloInicio="Lançar de" rotuloFim="Até" aoMudar={(i, f) => { setInicio(i); setFim(f); }} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}

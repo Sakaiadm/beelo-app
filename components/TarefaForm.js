@@ -40,7 +40,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId, tipoInicial }) {
+export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -89,13 +89,13 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
       <input type="hidden" name="tipo" value={uma ? 'pontual' : 'recorrente'} />
       <input type="hidden" name="chegada" value={chegada ? '1' : '0'} />
       <input type="hidden" name="era_chegada" value={t?.especial === 'chegada' ? '1' : '0'} />
-      {gestor && (
+      {(gestor || telaHref) && (
         <>
           {/* @decisao 30/11 Thomas: seletor Tarefa | Chegada | Tela, sem o rótulo "O que é". "Tela" abre o formulário do Combinado em /tela (nova tarefa apenas). */}
           <div className="seg" role="radiogroup" aria-label="Tipo" style={{ marginTop: 0 }}>
             <button type="button" role="radio" aria-checked={!chegada} className={!chegada ? 'on' : ''} onClick={() => setChegada(false)}>Tarefa</button>
-            <button type="button" role="radio" aria-checked={chegada} className={chegada ? 'on' : ''} onClick={() => setChegada(true)}>Chegada</button>
-            {!t?.id && <Link prefetch={false} href={`/tela?de=nova&m=${paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id || ''}`}>Tela</Link>}
+            {gestor && <button type="button" role="radio" aria-checked={chegada} className={chegada ? 'on' : ''} onClick={() => setChegada(true)}>Chegada</button>}
+            {!t?.id && <Link prefetch={false} href={gestor ? `/tela?de=nova&m=${paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id || ''}` : telaHref}>Tela</Link>}
           </div>
           {chegada && <p className="peq-cinza" style={{ margin: '-4px 0 6px' }}>Um toque em &quot;Cheguei&quot; avisa você. Sem rastrear o celular.</p>}
         </>
