@@ -3,6 +3,7 @@
 // @tipo     componente
 // @usa      app/acoes (conferir, conferirTodas, avaliarJustificativa, lembrarTarefa), components/Icone, lib/atencao (monta os dados), classes .atn em app/globals.css
 // @usado-por app/(app)/painel/page.js
+// @decisao  01/12: cada pessoa fica dentro de um quadro de borda leve (class quadro).
 // @decisao  01/12 (prévia aprovada pelo Thomas): linha de 2 linhas (nome com reticências, pílula, data e hora, câmera, setinha); toque na linha abre e toque de novo recolhe;
 //           botões redondos só com o que existe em cada tela, e o ⓘ explica cada ícone.
 // @regra    caixinha de marcar: "Conferir todos" marca todas e cada uma marca ou desmarca. A conferência só é gravada 4 segundos depois, para dar tempo de desfazer (o banco não tem "desconferir").
@@ -173,7 +174,8 @@ export default function AtencaoPessoas({ prioritarias = [], pessoas = [], podeCo
     return (
       <Fragment key={k}>
         <button type="button" className={`fx esc ${cor}${aberta ? ' open' : ''}`} aria-expanded={aberta} onClick={() => alternar(setFaixas)(k)}>
-          <span className="nm">{n} {n === 1 ? 'atividade' : 'atividades'}<span className={`pf ${caixa}`}>{pilula}</span></span>
+          <span className="nm">{n} {n === 1 ? 'atividade' : 'atividades'}</span>
+          <span className={`pf ${caixa}`}>{pilula}</span>
           <span className="seta"><Icone nome="baixo" tam={20} /></span>
         </button>
         <div className={`cx ${caixa}${aberta ? ' open' : ''}`}>{topo}{children}</div>
@@ -188,7 +190,7 @@ export default function AtencaoPessoas({ prioritarias = [], pessoas = [], podeCo
         const naoGravadas = p.concluidas.filter((r) => !marcadas[r.oc]).map((r) => r.oc);
         const resumo = [p.atrasadas.length && `${p.atrasadas.length} ${p.atrasadas.length === 1 ? 'atrasada' : 'atrasadas'}`, p.concluidas.length && `${p.concluidas.length} ${p.concluidas.length === 1 ? 'concluída' : 'concluídas'}`].filter(Boolean).join(' · ');
         return (
-          <div key={p.id}>
+          <div key={p.id} className="quadro">
             <div className="pess"><Link prefetch={false} href={`/hoje?m=${p.id}`}><span className="nome">{p.nome}</span><small>{resumo}</small><span className="ir" aria-label={`Abrir o dia ${p.art} ${p.nome}`}><Icone nome="agenda" tam={20} /></span></Link></div>
             {p.atrasadas.length > 0 && Faixa({ k: `${p.id}:atr`, n: p.atrasadas.length, cor: 'verm', caixa: 'verm', pilula: p.atrasadas.length === 1 ? 'Atrasada' : 'Atrasadas', children: p.atrasadas.map((r) => Linha({ r, tipo: 'verm' })) })}
             {p.concluidas.length > 0 && Faixa({

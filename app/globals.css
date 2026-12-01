@@ -1452,13 +1452,13 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn .fx.open .seta { transform:rotate(180deg) }
 .atn .cx { display:none;margin:0 0 8px;padding:6px 6px 0;border-radius:14px }
 .atn .cx.open { display:block }
-.atn .cx.verm { background:color-mix(in srgb,var(--erro) 5%,#fff) }
-.atn .cx.verd { background:color-mix(in srgb,var(--ok) 6%,#fff) }
+.atn .cx.verm { background:transparent }
+.atn .cx.verd { background:transparent }
 .atn .cx .rw { background-clip:padding-box }
 .atn .rw.amar { background:var(--aviso-fundo);border-color:#f1dcb4 }
 .atn .rw.amar .p { background:color-mix(in srgb,#d98a00 20%,transparent);color:var(--aviso) }
 .atn .fx.amar { background:var(--aviso-fundo);border-color:#f1dcb4;color:var(--aviso) }
-.atn .cx.amar { background:color-mix(in srgb,#d98a00 6%,#fff) }
+.atn .cx.amar { background:transparent }
 .atn .rw .a1 .fl2 { display:inline-flex;vertical-align:-2px;margin-right:5px;color:#d9480f }
 .atn .pess { display:flex;align-items:center;gap:8px;margin:12px 2px 6px;font-weight:800;font-size:var(--f-cartao);color:var(--texto) }
 .atn .pess small { font-size:var(--f-etq);font-weight:700;color:var(--cinza);letter-spacing:.02em }
@@ -1622,7 +1622,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn .inf dd { text-align:right }
 .atn .inf .obsv,
 .atn .inf .cheia { text-align:left }
-.atn .cx .cfbar { width:calc(100% + 12px);margin:0 -6px 8px;border-radius:12px }
+.atn .cx .cfbar { width:100%;margin:0 0 8px;border-radius:12px }
 .atn .rw.verd .ck::before { width:19px;height:19px;margin:-9.5px 0 0 -9.5px }
 .atn .rw.verd .ck.on::after { width:5px;height:10px;margin:-7px 0 0 -2.5px;border-width:0 2.2px 2.2px 0 }
 .atn .rw .det .at-acoes.ctr .at-bt.at-dia { width:auto }
@@ -1638,3 +1638,18 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn .pess a { text-decoration: none; }
 .atn .rw.verd .ck[aria-disabled="true"] { cursor: default; }
 .atn a.at-bt { text-decoration: none; }
+/* 01/12 correção (print do Thomas): sem fundo na caixa das linhas (no modo escuro ficava branco e escondia o texto); linhas na mesma largura das faixas; setinha da faixa sempre à direita. */
+.atn .cx { padding: 0; background: transparent !important; }
+.atn .fx.esc .nm { flex: 1 1 auto; }
+.atn .fx .seta { margin-left: auto; }
+.atn .rw .a1, .atn .inf dd { color: var(--texto); }
+/* 01/12 correção: pílula e setinha da faixa juntas na ponta direita (a pílula saiu de dentro do nome). */
+.atn .fx.esc .nm { flex: 1 1 auto; }
+.atn .fx.esc .pf { margin-left: 0; }
+.atn .fx .seta { margin-left: 0; }
+/* 01/12 correção (modo escuro): botão do calendário ao lado do nome e caixinha de marcar usam as cores do tema, não branco fixo. */
+.atn .pess a .ir { background: var(--cartao); border-color: var(--campo); }
+.atn .rw.verd .ck::before { background: var(--cartao); }
+/* 01/12 (Thomas aprovou a prévia): quadro de borda leve ao redor de cada pessoa. */
+.atn .quadro { border: 1.5px solid var(--borda); border-radius: 16px; padding: 8px 8px 2px; margin: 10px 0; background: color-mix(in srgb, var(--azul) 4%, var(--cartao)); }
+.atn .quadro .pess { margin-top: 2px; }
