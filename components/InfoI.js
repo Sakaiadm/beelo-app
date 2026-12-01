@@ -2,7 +2,7 @@
 // @arquivo  InfoI.js: bolinha ⓘ (fundo branco) que abre um balão com a explicação de um interruptor.
 // @tipo     componente
 // @usa      (classes .balao-fundo e .balao do globals.css, as mesmas do ConfirmarBotao)
-// @usado-por components/PessoaForm.js
+// @usado-por components/PessoaForm.js, components/TelaForms.js
 import { useEffect, useState } from 'react';
 
 // @decisao 30/11 Thomas: ⓘ depois do nome do interruptor, com fundo branco; ao tocar abre o balão padrão do app (mesmo de Excluir),
