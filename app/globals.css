@@ -1643,3 +1643,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn .fx.esc .nm { flex: 1 1 auto; }
 .atn .fx .seta { margin-left: auto; }
 .atn .rw .a1, .atn .inf dd { color: var(--texto); }
+/* 01/12 correção: pílula e setinha da faixa juntas na ponta direita (a pílula saiu de dentro do nome). */
+.atn .fx.esc .nm { flex: 1 1 auto; }
+.atn .fx.esc .pf { margin-left: 0; }
+.atn .fx .seta { margin-left: 0; }

@@ -173,7 +173,8 @@ export default function AtencaoPessoas({ prioritarias = [], pessoas = [], podeCo
     return (
       <Fragment key={k}>
         <button type="button" className={`fx esc ${cor}${aberta ? ' open' : ''}`} aria-expanded={aberta} onClick={() => alternar(setFaixas)(k)}>
-          <span className="nm">{n} {n === 1 ? 'atividade' : 'atividades'}<span className={`pf ${caixa}`}>{pilula}</span></span>
+          <span className="nm">{n} {n === 1 ? 'atividade' : 'atividades'}</span>
+          <span className={`pf ${caixa}`}>{pilula}</span>
           <span className="seta"><Icone nome="baixo" tam={20} /></span>
         </button>
         <div className={`cx ${caixa}${aberta ? ' open' : ''}`}>{topo}{children}</div>
