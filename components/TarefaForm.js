@@ -41,7 +41,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -83,7 +83,10 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
     setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
   };
   const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
-  const listaSug = SUGESTOES.filter((x) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)));
+  // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
+  const peso = (x) => { const u = usos?.[x.nome] || 0; return u >= 2 ? u : 0; };
+  const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
+    .sort((a, b) => peso(b.x) - peso(a.x) || a.k - b.k).map(({ x }) => x);
   const voltarPers = () => { if (dias.length === 0) setDias(SEG_SEX); setOpcao('pers'); setFolha('repetir'); };
   return (
     <Form acao={salvarTarefa} className="card">
