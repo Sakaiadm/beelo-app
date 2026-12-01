@@ -3,7 +3,7 @@
 // @tipo     componente
 // @usa      ./Form, ./Foto, ./TempoCampo, ./HoraIntervalo, ./InfoI, ./RepetirCampo, app/acoes, lib/util, lib/aparelhos, lib/festa
 // @usado-por app/(app)/tela/page.js, components/Tarefa.js
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Form from './Form';
 import Foto from './Foto';
@@ -11,7 +11,7 @@ import TempoCampo from './TempoCampo';
 import HoraIntervalo from './HoraIntervalo';
 import InfoI from './InfoI';
 import RepetirCampo from './RepetirCampo';
-import { salvarPrevisto, salvarTelaReal, proporTela, salvarLancamentoTela } from '@/app/acoes';
+import { salvarPrevisto, salvarTelaReal, proporTela } from '@/app/acoes';
 import { fmtMin, parseMin } from '@/lib/util';
 import { aparelhosDo } from '@/lib/aparelhos';
 import { prepararSom } from '@/lib/festa';
@@ -29,7 +29,7 @@ const opcaoDosDias = (umDia, dias) => (umDia ? 'uma' : igual(dias, TODOS) ? 'dia
 // - inicial: { cel, pc, dias, inicio, fim, umDia }  - substitui: id do previsto que está sendo editado
 // - outros: [{ nome, cel, pc, dias }] para "Usar o mesmo de…" (Raio-X S31)
 // - horarios: { hora, ate } da tarefa "Lançar tempo de tela" (só para os responsáveis): início e fim do lançamento ("Lançar de" e "Até", obrigatórios, Thomas 30/11)
-export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], cancelarHref, horarios }) {
+export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], cancelarHref, horarios, regras }) {
   const ini = inicial || { cel: 180, pc: null, dias: TODOS };
   const [versao, setVersao] = useState(0);
   const [listaCopiar, setListaCopiar] = useState(false); // com 2 ou mais pessoas, o botão abre uma lista curta
@@ -48,6 +48,8 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
   const total = (Number.isNaN(cel) ? 0 : cel) + (Number.isNaN(pc) ? 0 : pc);
   const zerado = total === 0;
   const copiar = (o) => { setBase({ cel: o.cel, pc: o.pc }); setCel(o.cel || 0); setPc(o.pc || 0); if (o.dias?.length) { setDias(o.dias); setUmDia(false); setOpcao(opcaoDosDias(false, o.dias)); } setVersao((v) => v + 1); };
+  const [adiar, setAdiar] = useState(!!regras?.adiar);
+  const [just, setJust] = useState(!!regras?.justificativa);
   const modo = umDia ? 'dia' : 'dias';
   return (
     <Form acao={salvarPrevisto} okTxt="Combinado salvo.">
@@ -70,33 +72,22 @@ export function PrevistoForm({ membro, hoje, inicial, substitui, outros = [], ca
       {umDia && <><label htmlFor={`pi-${membro}`}>Dia</label><input id={`pi-${membro}`} type="date" name="inicio" min={hoje} value={inicio} onChange={(e) => setInicio(e.target.value)} required /></>}
       {/* @decisao 30/11 Thomas: sem "Mais opções" (Começa em / Termina em): começa hoje e não termina; para parar, use Excluir. */}
       {!umDia && <><input type="hidden" name="inicio" value={inicio} /></>}
+      {regras && (
+        // @decisao 01/12 Thomas: Pode adiar e Exige justificativa ficam dentro do combinado (uma tela só); gravam junto com o Salvar combinado.
+        <>
+          <input type="hidden" name="tela_regras" value="1" />
+          {adiar && <input type="hidden" name="tela_adiar" value="1" />}
+          {just && <input type="hidden" name="tela_justificativa" value="1" />}
+          <div className="lin-chave"><span>Pode adiar<InfoI nome="Pode adiar" texto="A pessoa pode pedir para lançar o tempo de tela mais tarde." /><small>Pode pedir para lançar mais tarde</small></span>
+            <button type="button" role="switch" aria-checked={adiar} aria-label="Pode adiar" className={`chave ${adiar ? 'on' : ''}`} onClick={() => setAdiar(!adiar)} /></div>
+          <div className="lin-chave"><span>Exige justificativa se atrasar<InfoI nome="Exige justificativa" texto="Se passar do horário, a pessoa precisa escolher um motivo antes de lançar." /></span>
+            <button type="button" role="switch" aria-checked={just} aria-label="Exige justificativa se atrasar" className={`chave ${just ? 'on' : ''}`} onClick={() => setJust(!just)} /></div>
+        </>
+      )}
       {zerado && <p className="total-dia">Coloque o tempo do celular ou do computador.</p>}
       <button className="btn bloco" style={{ marginTop: zerado ? 10 : 14 }} disabled={zerado}>{substitui ? 'Salvar alteração' : 'Salvar combinado'}</button>
       {substitui && cancelarHref && <Link prefetch={false} className="btn sec bloco" style={{ marginTop: 8 }} href={cancelarHref}>Cancelar</Link>}
     </Form>
-  );
-}
-
-// Regras de lançamento de outra pessoa: "Pode adiar" e "Exige justificativa". Salvam sozinhas ao mudar (Raio-X S9).
-// O horário ("Lançar de" e "Até") fica dentro do "Lançar tempo previsto" (PrevistoForm).
-export function LancamentoForm({ membro, adiar: adiar0, justificativa: just0 }) {
-  const ref = useRef(null);
-  const [adiar, setAdiar] = useState(!!adiar0);
-  const [just, setJust] = useState(!!just0);
-  const enviar = () => setTimeout(() => ref.current?.querySelector('form')?.requestSubmit(), 0);
-  return (
-    <div ref={ref}>
-      <Form acao={salvarLancamentoTela} okTxt="Salvo.">
-        <input type="hidden" name="membro" value={membro} />
-        <input type="hidden" name="tela_regras" value="1" />
-        {adiar && <input type="hidden" name="tela_adiar" value="1" />}
-        {just && <input type="hidden" name="tela_justificativa" value="1" />}
-        <div className="lin-chave"><span>Pode adiar<small>Pode pedir para lançar mais tarde</small></span>
-          <button type="button" role="switch" aria-checked={adiar} aria-label="Pode adiar" className={`chave ${adiar ? 'on' : ''}`} onClick={() => { setAdiar(!adiar); enviar(); }} /></div>
-        <div className="lin-chave"><span>Exige justificativa se atrasar</span>
-          <button type="button" role="switch" aria-checked={just} aria-label="Exige justificativa se atrasar" className={`chave ${just ? 'on' : ''}`} onClick={() => { setJust(!just); enviar(); }} /></div>
-      </Form>
-    </div>
   );
 }
 

@@ -524,6 +524,17 @@ function lerMinutos(fd, formato, prefixo = '') {
 
 // ═══ SEÇÃO: Tempo de tela: previsto, lançar o real, pedidos ═════════════
 
+// @regra Pode adiar / Exige justificativa: só valem para outra pessoa e só os responsáveis gravam. Vão junto do "Salvar combinado" (e ainda salvam sozinhas, se vier só elas).
+// exigir: sem tarefa de tela ligada dá erro (true) ou segue em silêncio (false, vindo do Salvar combinado).
+async function gravarRegrasTela(supabase, eu, membroId, fd, exigir) {
+  const { data: t, error } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+  if (error) return traduzirErro(error);
+  if (!t) return exigir ? { erro: 'Ligue o tempo de tela desta pessoa primeiro.' } : null;
+  const outro = membroId !== eu.id;
+  const { error: e2 } = await supabase.from('ra_tarefas').update({ permite_adiar: outro && fd.get('tela_adiar') === '1', exige_justificativa: outro && fd.get('tela_justificativa') === '1' }).eq('id', t.id);
+  return e2 ? traduzirErro(e2) : null;
+}
+
 export async function salvarPrevisto(_, fd) {
   const supabase = await supabaseServer();
   const { data: eu } = await supabase.rpc('ra_eu');
@@ -558,6 +569,7 @@ export async function salvarPrevisto(_, fd) {
   if (!umDia) await ajustarDiasTela(supabase, membro);
   // Os horários vão junto no "Lançar tempo previsto" e só valem para os responsáveis.
   if (eu.papel === 'gestor') { const falha = await gravarHorariosTela(supabase, eu, membro, fd); if (falha) return falha; }
+  if (eu.papel === 'gestor' && fd.get('tela_regras') === '1') { const falha = await gravarRegrasTela(supabase, eu, membro, fd, false); if (falha) return falha; }
   revalidar();
   return { ok: true };
 }
@@ -639,12 +651,8 @@ export async function salvarLancamentoTela(_, fd) {
   const falha = await gravarHorariosTela(supabase, eu, membroId, fd);
   if (falha) return falha;
   if (fd.get('tela_regras') === '1') {
-    const { data: t, error } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
-    if (error) return traduzirErro(error);
-    if (!t) return { erro: 'Ligue o tempo de tela desta pessoa primeiro.' };
-    const outro = membroId !== eu.id;
-    const { error: e2 } = await supabase.from('ra_tarefas').update({ permite_adiar: outro && fd.get('tela_adiar') === '1', exige_justificativa: outro && fd.get('tela_justificativa') === '1' }).eq('id', t.id);
-    if (e2) return traduzirErro(e2);
+    const falha2 = await gravarRegrasTela(supabase, eu, membroId, fd, true);
+    if (falha2) return falha2;
   }
   revalidar();
   return { ok: true };
