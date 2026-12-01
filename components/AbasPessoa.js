@@ -2,6 +2,7 @@
 // @arquivo  AbasPessoa.js: um cartão com uma aba por pessoa (abas segmentadas Todos/Eu/Alice…).
 // @tipo     componente
 import { useState } from 'react';
+import SegRola from '@/components/SegRola';
 
 // Um cartão só, com uma aba por pessoa (Raio-X S18). itens: [{ id, rotulo }]; paineis: um por item, na mesma ordem.
 export default function AbasPessoa({ itens, paineis }) {
@@ -9,9 +10,9 @@ export default function AbasPessoa({ itens, paineis }) {
   return (
     <>
       {itens.length > 1 && (
-        <div className="seg pessoas" role="tablist" aria-label="Pessoa">
+        <SegRola rotulo="Pessoa">
           {itens.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={qual === i} className={qual === i ? 'on' : ''} onClick={() => setQual(i)}>{x.rotulo}</button>)}
-        </div>
+        </SegRola>
       )}
       {paineis[qual] || paineis[0]}
     </>

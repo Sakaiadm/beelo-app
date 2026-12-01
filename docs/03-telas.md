@@ -85,3 +85,10 @@ Os mais importantes: `Tarefa.js` (cartão de tarefa), `TarefaForm.js`, `Form.js`
 - 30/11: em Nova tarefa o seletor é Tarefa | Chegada | Tela (sem o rótulo "O que é"); "Tela" abre /tela?de=nova, com o mesmo seletor no alto. Em /tela, "Combinados em vigor" tem um ⓘ com balão explicando o combinado.
 
 - 30/11 (Thomas): a barra de baixo não tem mais o ícone Tela. A tela do Combinado (/tela) abre por Nova tarefa > Tela. Quem não é Responsável e tem "Lança o tempo combinado" vê Tarefa | Tela na Nova tarefa; sem a chave de criar tarefa para si, a Nova tarefa abre direto em /tela?de=nova. Sem a chave de lançar, só tarefa, sem seletor. A faixa de nomes de /tela usa components/SegRola.js (setinhas redondas nas pontas). Título do seletor de horário: "Horário para lançar".
+
+## Botões em abas e faixas que rolam (01/12)
+- Todo seletor em abas (`.seg`, em `app/globals.css`, seção "Contornos dos botões") tem contorno e sombrinha suave; o marcado fica azul cheio. Vale no claro e no escuro (variáveis `--bt-*`).
+- Faixas de nomes que podem rolar de lado usam `components/SegRola.js` (bolinha azul com setinha nas pontas): Tempo de tela, Agenda, Hoje, Relatórios, Mural, Novo desafio e abas de pessoa.
+- Nova tarefa, "Termina em": começa como "Nunca ›" dentro da caixa; ao tocar vira a data, com um ✕ pequeno dentro do campo para voltar a "Nunca" (nada é empurrado para o lado).
+- Sugestões: abas de idade usam `.seg.ajusta` para o nome "Adolescente" caber inteiro.
+

@@ -20,6 +20,7 @@ import Comemorar from '@/components/Comemorar';
 import ChegadaLembrete from '@/components/ChegadaLembrete';
 import MoedasGanhas from '@/components/MoedasGanhas';
 import MoedaHex from '@/components/MoedaHex';
+import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
 
@@ -123,9 +124,9 @@ export default async function Hoje({ searchParams }) {
 
       {veTodos && pessoasDia.length > 1 && (
         // Pessoas em abas, no mesmo padrão da Agenda (pedido do Thomas, 24/11).
-        <div className="seg pessoas" aria-label="Pessoa">
+        <SegRola rotulo="Pessoa">
           {pessoasDia.map((f) => <Link prefetch={false} key={f.id} href={`/hoje?m=${f.id}${dia !== hoje ? `&d=${dia}` : ''}`} className={f.id === alvo.id ? 'on' : ''} aria-current={f.id === alvo.id ? 'page' : undefined}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
-        </div>
+        </SegRola>
       )}
 
       {/* Moedas novas desde a última visita: a festa das moedas (só para a própria pessoa). */}

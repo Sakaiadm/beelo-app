@@ -173,7 +173,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
             <div className="grade-cat" role="group" aria-label="Categoria">
               {catsSug.map((c) => <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><Icone nome={ICONE_CAT[c] || 'etiqueta'} tam={22} larg={1.8} /><span>{c}</span></button>)}
             </div>
-            <div className="seg" role="group" aria-label="Idade">
+            <div className="seg ajusta" role="group" aria-label="Idade">
               <button type="button" className={fIdade === '' ? 'on' : ''} aria-pressed={fIdade === ''} onClick={() => setFIdade('')}>Todas</button>
               {IDADES.map(([k, n]) => <button key={k} type="button" className={fIdade === k ? 'on' : ''} aria-pressed={fIdade === k} onClick={() => setFIdade(k)}>{n}</button>)}
             </div>
@@ -245,9 +245,9 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
           {!uma && (
             <div><label htmlFor="fim_data">Termina em</label>
               {fim ? (
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="fim-campo">
                   <input id="fim_data" type="date" value={fim} onChange={(e) => setFim(e.target.value)} />
-                  <button type="button" className="btn sec peq" onClick={() => setFim('')} aria-label="Nunca termina">Nunca</button>
+                  <button type="button" className="fim-x" onClick={() => setFim('')} aria-label="Voltar para Nunca termina">✕</button>
                 </div>
               ) : (
                 <button id="fim_data" type="button" className="campo-botao" onClick={() => setFim(inicio)}><span>Nunca</span><span aria-hidden="true">›</span></button>

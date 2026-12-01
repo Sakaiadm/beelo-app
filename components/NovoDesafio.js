@@ -11,6 +11,7 @@ import Form from './Form';
 import Icone from './Icone';
 import { criarDesafio } from '@/app/acoes-desafios';
 import { DESAFIOS, GRUPOS, PREMIOS_FAMILIA, opcoesMeta, textoMeta, diasPorMeta, MAX_POR_PESSOA } from '@/lib/desafios';
+import SegRola from '@/components/SegRola';
 
 const DIAS = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
 // Texto e ícone de cada assunto do banco (cartões da primeira tela). @decisao 26/11 Thomas: a pessoa não sabe a palavra para buscar.
@@ -112,10 +113,10 @@ export default function NovoDesafio({ pessoas, inicial, euId = null, sugestoes, 
       <div className="folha-cab"><Link prefetch={false} href={voltar} className="folha-volta" aria-label="Voltar"><Icone nome="esq" tam={24} /></Link><h2>Novo desafio</h2></div>
       {gestor && (
         <div>
-          <div className="seg pessoas" aria-label="Para quem">
+          <SegRola rotulo="Para quem">
             {pessoas.map((p) => <button type="button" key={p.id} className={quem === p.id ? 'on' : ''} aria-pressed={quem === p.id} onClick={() => escolherQuem(p.id)}>{p.nome}</button>)}
             <button type="button" className={familia ? 'on' : ''} aria-pressed={familia} onClick={() => escolherQuem('familia')}>Família toda</button>
-          </div>
+          </SegRola>
         </div>
       )}
       {/* @decisao 26/11 Thomas: limite visível ("1 de 2") e a regra em uma linha. O banco também confere (SQL 0031). */}
