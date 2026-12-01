@@ -281,9 +281,11 @@ section:first-child > .ajuda-sec { margin-top: 0; }
 .chips.uma-linha button { flex: none; white-space: nowrap; }
 .folha-in .seg { margin-bottom: 14px; }
 /* Sugestões: categorias em grade com ícones (seção 61, opção B) */
-.grade-cat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.grade-cat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .grade-cat button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; padding: 9px 2px 8px; min-height: 68px; border-radius: 14px; border: 1.5px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; font-size: var(--f-etq); font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .grade-cat button svg { color: var(--azul); flex: none; }
+.grade-cat button span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+.grade-cat button { min-width: 0; }
 .grade-cat button.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; font-weight: 700; }
 .grade-cat button.on svg { color: #fff; }
 @media (max-width: 374px) { .grade-cat { gap: 5px; } .grade-cat button { font-size: var(--f-etq); letter-spacing: -.1px; } }
@@ -1396,3 +1398,8 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .cat-campo svg { color: var(--azul); flex: none; }
 .cat-campo span { flex: 1; }
 .cat-painel { margin-top: 8px; padding: 10px; border: 1.5px solid var(--borda); border-radius: 14px; background: var(--cartao); }
+
+/* @cuidado 01/12 correção: grade nunca passa da largura (colunas minmax(0,1fr)); em tela estreita usa menos colunas e o texto quebra */
+.cat-painel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 400px) { .cat-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grade-cat { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cat-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 340px) { .grade-cat button { font-size: 10px; } }
