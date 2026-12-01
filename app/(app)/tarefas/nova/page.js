@@ -21,7 +21,7 @@ export default async function Nova({ searchParams }) {
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Nova tarefa" />
-      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} />
+      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
     </main>
   );
 }
