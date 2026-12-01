@@ -41,7 +41,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, horas, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -80,10 +80,12 @@ export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, 
   const usar = (x) => {
     setTitulo(x.nome); setOpcao(x.rec); setDias(x.dias || SEG_SEX); setFoto(!!x.foto);
     setCat(categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '');
-    setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
+    setHora((h) => ({ i: horaDe(x), f: '', n: h.n + 1 })); setFolha(null);
   };
   const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
   // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
+  // @regra Horário da sugestão: o último que o grupo usou (`horas`); se nunca usou, vale o horário sugerido do arquivo.
+  const horaDe = (x) => (horas && x.nome in horas ? horas[x.nome] : x.hora || '');
   const pesoNome = (nome) => { const u = usos?.[nome] || 0; return u >= 2 ? u : 0; };
   const peso = (x) => pesoNome(x.nome);
   const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
@@ -166,7 +168,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, 
               {listaSug.length === 0 && <div style={{ padding: 16, color: 'var(--cinza)' }}>Nenhuma sugestão para essa idade nesta categoria.</div>}
               {listaSug.map((x) => (
                 <button key={x.nome} type="button" onClick={() => usar(x)}>
-                  <span>{x.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{resumoSugestao(x)}</small></span><span aria-hidden="true">›</span>
+                  <span>{x.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{resumoSugestao({ ...x, hora: horaDe(x) })}</small></span><span aria-hidden="true">›</span>
                 </button>
               ))}
             </div>
