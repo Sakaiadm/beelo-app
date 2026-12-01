@@ -1650,3 +1650,6 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* 01/12 correção (modo escuro): botão do calendário ao lado do nome e caixinha de marcar usam as cores do tema, não branco fixo. */
 .atn .pess a .ir { background: var(--cartao); border-color: var(--campo); }
 .atn .rw.verd .ck::before { background: var(--cartao); }
+/* 01/12 (Thomas aprovou a prévia): quadro de borda leve ao redor de cada pessoa. */
+.atn .quadro { border: 1.5px solid var(--borda); border-radius: 16px; padding: 8px 8px 2px; margin: 10px 0; background: color-mix(in srgb, var(--azul) 4%, var(--cartao)); }
+.atn .quadro .pess { margin-top: 2px; }
