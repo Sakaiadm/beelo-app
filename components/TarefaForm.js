@@ -41,7 +41,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, usos, horas, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -77,15 +77,28 @@ export default function TarefaForm({ t, filhos, categorias, usos, horas, gestor,
     if (dias.includes(d) && dias.length === 1) { setUmDia(true); return; }
     setUmDia(false); setDias((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]));
   };
-  const usar = (x) => {
+  const usar = (s0) => {
+    const x = dados(s0);
     setTitulo(x.nome); setOpcao(x.rec); setDias(x.dias || SEG_SEX); setFoto(!!x.foto);
     setCat(categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '');
-    setHora((h) => ({ i: horaDe(x), f: '', n: h.n + 1 })); setFolha(null);
+    setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
+  };
+  // @regra Chegada também lembra a última gravação do grupo (horário, frequência e dias) para aquele destino.
+  const usarChegada = (n) => {
+    const u = ultimas?.[n];
+    setTitulo(n);
+    if (u) { setOpcao(opcaoInicial(u)); setDias(u.dias_semana?.length ? u.dias_semana : SEG_SEX); setHora((h) => ({ i: u.hora || '', f: '', n: h.n + 1 })); }
+    setFolha(null);
   };
   const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
   // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
-  // @regra Horário da sugestão: o último que o grupo usou (`horas`); se nunca usou, vale o horário sugerido do arquivo.
-  const horaDe = (x) => (horas && x.nome in horas ? horas[x.nome] : x.hora || '');
+  // @regra Sugestão = última gravação do grupo: horário, frequência e dias da tarefa mais recente com o mesmo nome (`ultimas`). Sem histórico, vale o que vem no arquivo.
+  const dados = (x) => {
+    const u = ultimas?.[x.nome];
+    if (!u) return x;
+    const rec = opcaoInicial(u);
+    return { ...x, rec, dias: u.dias_semana?.length ? u.dias_semana : x.dias, hora: u.hora };
+  };
   const pesoNome = (nome) => { const u = usos?.[nome] || 0; return u >= 2 ? u : 0; };
   const peso = (x) => pesoNome(x.nome);
   const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
@@ -147,7 +160,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, horas, gestor,
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões de chegada</h2></div>
             <div className="folha-lista">
               {CHEGADAS.map((n, k) => ({ n, k })).sort((a, b) => pesoNome(b.n) - pesoNome(a.n) || a.k - b.k).map(({ n }) => (
-                <button key={n} type="button" onClick={() => { setTitulo(n); setFolha(null); }}><span>{n}</span><span aria-hidden="true">›</span></button>
+                <button key={n} type="button" onClick={() => { usarChegada(n); }}><span>{n}</span><span aria-hidden="true">›</span></button>
               ))}
             </div>
           </div>
@@ -168,7 +181,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, horas, gestor,
               {listaSug.length === 0 && <div style={{ padding: 16, color: 'var(--cinza)' }}>Nenhuma sugestão para essa idade nesta categoria.</div>}
               {listaSug.map((x) => (
                 <button key={x.nome} type="button" onClick={() => usar(x)}>
-                  <span>{x.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{resumoSugestao({ ...x, hora: horaDe(x) })}</small></span><span aria-hidden="true">›</span>
+                  <span>{x.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{resumoSugestao(dados(x))}</small></span><span aria-hidden="true">›</span>
                 </button>
               ))}
             </div>

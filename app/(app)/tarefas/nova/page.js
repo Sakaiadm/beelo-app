@@ -15,12 +15,12 @@ export default async function Nova({ searchParams }) {
   const { supabase, membros, gestor, eu } = await exigirMembro();
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
   // @decisao 01/12 Thomas: as sugestões mais usadas pela família sobem sozinhas na lista (sem botão nem marca). Conta tarefas com o mesmo nome (RLS já limita ao grupo).
-  const { data: ja } = await supabase.from('ra_tarefas').select('titulo, hora_inicio').order('criado_em', { ascending: false }).limit(1500);
+  const { data: ja } = await supabase.from('ra_tarefas').select('titulo, hora_inicio, tipo, recorrencia, dias_semana').order('criado_em', { ascending: false }).limit(1500);
   const usos = {};
-  const horas = {}; // @decisao 01/12 Thomas: a sugestão vem com o ÚLTIMO horário que o grupo usou nessa tarefa (a lista vem da mais nova para a mais antiga: vale a primeira de cada nome).
+  const ultimas = {}; // @decisao 01/12 Thomas: a sugestão vem com a ÚLTIMA gravação do grupo (horário, frequência e dias). A lista vem da mais nova para a mais antiga: vale a primeira de cada nome.
   for (const x of ja || []) {
     usos[x.titulo] = (usos[x.titulo] || 0) + 1;
-    if (!(x.titulo in horas)) horas[x.titulo] = hhmm(x.hora_inicio) || '';
+    if (!(x.titulo in ultimas)) ultimas[x.titulo] = { tipo: x.tipo, recorrencia: x.recorrencia, dias_semana: x.dias_semana || [], hora: hhmm(x.hora_inicio) || '' };
   }
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
   // @regra Responsável com a chave "Cria tarefa para si" desligada não aparece como "Eu mesmo".
@@ -35,7 +35,7 @@ export default async function Nova({ searchParams }) {
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Nova tarefa" />
-      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} usos={usos} horas={horas} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
+      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} usos={usos} ultimas={ultimas} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
     </main>
   );
 }
