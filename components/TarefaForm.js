@@ -84,7 +84,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, 
   };
   const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
   // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
-  const peso = (x) => { const u = usos?.[x.nome] || 0; return u >= 2 ? u : 0; };
+  const pesoNome = (nome) => { const u = usos?.[nome] || 0; return u >= 2 ? u : 0; };
+  const peso = (x) => pesoNome(x.nome);
   const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
     .sort((a, b) => peso(b.x) - peso(a.x) || a.k - b.k).map(({ x }) => x);
   const voltarPers = () => { if (dias.length === 0) setDias(SEG_SEX); setOpcao('pers'); setFolha('repetir'); };
@@ -143,7 +144,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, 
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões de chegada</h2></div>
             <div className="folha-lista">
-              {CHEGADAS.map((n) => (
+              {CHEGADAS.map((n, k) => ({ n, k })).sort((a, b) => pesoNome(b.n) - pesoNome(a.n) || a.k - b.k).map(({ n }) => (
                 <button key={n} type="button" onClick={() => { setTitulo(n); setFolha(null); }}><span>{n}</span><span aria-hidden="true">›</span></button>
               ))}
             </div>
