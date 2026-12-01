@@ -16,11 +16,14 @@ import ConfirmarBotao from '@/components/ConfirmarBotao';
 import AvisoTela from '@/components/AvisoTela';
 import InfoI from '@/components/InfoI';
 import SegRola from '@/components/SegRola';
+import Voltar from '@/components/Voltar';
 import { encerrarPrevisto, responderTela, ligarTela } from '@/app/acoes';
 
 export const dynamic = 'force-dynamic';
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
+// @decisao 01/12 Thomas: título com setinha de voltar para a Agenda (igual Nova tarefa/Chegada) e ⓘ com o resumo do que é o tempo de tela, inclusive a foto.
+const tituloTela = <>Tempo de tela<InfoI nome="Para que serve o tempo de tela" texto="Aqui você combina quanto tempo cada pessoa pode usar o celular e o computador por dia. Ao lançar o que usou, a pessoa envia o print da tela de uso do celular e a foto do controle de uso do computador, tirados até 1 hora antes. Assim todo mundo acompanha junto, com calma e sem cobrança." /></>;
 const soUmDia = (r) => r.vigencia_fim != null && r.vigencia_fim === r.vigencia_inicio;
 const diasTxt = (r) => (soUmDia(r) ? `Só em ${dataCurta(r.vigencia_inicio)}` : r.dias_semana.length === 7 ? 'Todos os dias'
   : [...r.dias_semana].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DIAS_CURTO[d]).join(' '));
@@ -79,7 +82,7 @@ export default async function Tela({ searchParams }) {
     const editar = regras.find((r) => r.id === sp.e) || null;
     return (
       <main className="estreito">
-        <div className="cab"><div><h1 className="titulo">Tempo de tela</h1></div></div>
+        <Voltar href="/agenda" titulo={tituloTela} />
         {/* @decisao 30/11 Thomas: quem também cria tarefa vê Tarefa | Tela; quem só lança vai direto, sem seletor e sem faixa de nomes. */}
         {sp.de === 'nova' && chavesIniciais(eu.funcao || 'filho', eu.permissoes).criar_tarefa_si && (
           <div className="seg" role="group" aria-label="Tipo">
@@ -103,7 +106,7 @@ export default async function Tela({ searchParams }) {
   if (!alvo) {
     return (
       <main className="estreito">
-        <div className="cab"><div><h1 className="titulo">Tempo de tela</h1></div></div>
+        <Voltar href="/agenda" titulo={tituloTela} />
         <div className="card"><p className="sub" style={{ margin: 0 }}>Ninguém está com o tempo de tela ligado. Ligue em <Link prefetch={false} href="/config">Cadastros</Link>, no perfil da pessoa, na chave “Tempo de tela”.</p></div>
       </main>
     );
@@ -138,7 +141,7 @@ export default async function Tela({ searchParams }) {
   );
   return (
     <main>
-      <div className="cab"><h1 className="titulo">Tempo de tela</h1></div>
+      <Voltar href="/agenda" titulo={tituloTela} />
       {sp.de === 'nova' && (
         // @decisao 30/11 Thomas: vindo de "Nova tarefa", o mesmo seletor Tarefa | Chegada | Tela (Tela marcada) para trocar de tipo.
         <div className="seg" role="group" aria-label="Tipo">
