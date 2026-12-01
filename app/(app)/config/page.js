@@ -1,6 +1,6 @@
-// @arquivo  page.js: menu de Cadastros: pessoas, categorias, famílias e grupos.
+// @arquivo  page.js: menu de Cadastros: pessoas, famílias e grupos (categorias não são mais cadastradas: vêm prontas).
 // @tipo     tela
-// @usa      app/(app)/config/contas, banco ra_categorias, rpc ra_admin_familias, lib/sessao, components/Icone, components/GuiaChave, components/DesafiosChave
+// @usa      app/(app)/config/contas, rpc ra_admin_familias, lib/sessao, components/Icone, components/GuiaChave, components/DesafiosChave
 // @usado-por Next.js (rota /config)
 import Link from 'next/link';
 import { exigirGestor } from '@/lib/sessao';
@@ -23,8 +23,7 @@ function Item({ href, icone, titulo, sub }) {
 export default async function Config({ searchParams }) {
   const { supabase, membros, familia, superAdmin } = await exigirGestor();
   const sp = await searchParams;
-  const [{ count: nCat }, adm] = await Promise.all([
-    supabase.from('ra_categorias').select('id', { count: 'exact', head: true }),
+  const [adm] = await Promise.all([
     superAdmin ? supabase.rpc('ra_admin_familias') : Promise.resolve({ data: null }),
   ]);
   // @rpc ra_relatos_lista (SQL 0033): só o administrador geral. Sem o SQL, volta vazio e segue.
@@ -38,7 +37,6 @@ export default async function Config({ searchParams }) {
         ? <Item href="/config/familias" icone="familia" titulo="Grupos" sub={`${adm.data?.length ?? 0} grupos · só você vê`} />
         : <Item href={`/config/familias/${familia.id}`} icone="familia" titulo="Meu grupo" sub={familia.nome} />}
       <Item href="/config/pessoas" icone="pessoa" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} />
-      <Item href="/config/categorias" icone="etiqueta" titulo="Categorias" sub={`${nCat ?? 0} categorias`} />
       {superAdmin && <Item href="/config/relatos" icone="fala" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}
       {superAdmin && <Item href="/config/contas" icone="pessoa" titulo="Contas para alternar (teste)" sub="Troque de usuário com 2 toques · só você vê" />}
       {superAdmin && <GuiaChave familiaId={familia.id} ligado={familia.guia_mel === true} />}

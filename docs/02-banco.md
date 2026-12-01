@@ -12,7 +12,7 @@ Toda tabela tem **RLS** (segurança por linha): cada pessoa só enxerga e mexe n
 |---|---|---|
 | `ra_familias` | O grupo (família). Nome, cor, ajustes (desafios_beta, justificativa obrigatória…) | `lib/sessao.js`, `app/(app)/config/familias` |
 | `ra_membros` | Cada pessoa: `papel` (gestor/filho), `funcao` (pai = Responsável, filho = Acompanhado(a), outro = Outro), parentesco, cor, avatar, permissões, modo criança, jeito de ver, ano aproximado de nascimento. O e-mail só sai pela função `ra_emails_grupo` (Pai/Mãe) | `lib/membros.js`, `lib/papeis.js`, `lib/sessao.js` |
-| `ra_categorias` | Categorias de tarefa por família (Casa, Estudo…) | `app/(app)/config/categorias` |
+| `ra_categorias` | Categorias de tarefa por família (Casa, Estudo…) | (sem tela: lista fixa, SQL 0043) |
 | `ra_tarefas` | O **modelo** da tarefa: título, responsável, repetição, horário, regras (foto, adiar, justificar, prioritária) | `components/TarefaForm.js`, `salvarTarefa` |
 | `ra_ocorrencias` | A tarefa **de um dia** (única por tarefa+data). Estados: pendente, cumprida, adiamento_pedido, adiada, cancelada; mais foto, conferência e justificativa | `lib/dados.js`, `components/Tarefa.js` |
 | `ra_adiamentos` | Pedidos para mudar a data de uma ocorrência e a resposta de Pai/Mãe | `pedirAdiamento`, `responderAdiamento` |

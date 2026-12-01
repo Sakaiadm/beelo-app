@@ -14,6 +14,10 @@ export default async function Nova({ searchParams }) {
   const sp = await searchParams;
   const { supabase, membros, gestor, eu } = await exigirMembro();
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
+  // @decisao 01/12 Thomas: as sugestões mais usadas pela família sobem sozinhas na lista (sem botão nem marca). Conta tarefas com o mesmo nome (RLS já limita ao grupo).
+  const { data: ja } = await supabase.from('ra_tarefas').select('titulo').order('criado_em', { ascending: false }).limit(1500);
+  const usos = {};
+  for (const x of ja || []) usos[x.titulo] = (usos[x.titulo] || 0) + 1;
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
   // @regra Responsável com a chave "Cria tarefa para si" desligada não aparece como "Eu mesmo".
   const euMembro = membros.find((m) => m.id === eu.id) || eu;
@@ -27,7 +31,7 @@ export default async function Nova({ searchParams }) {
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Nova tarefa" />
-      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
+      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} usos={usos} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
     </main>
   );
 }

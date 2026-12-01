@@ -1,6 +1,6 @@
 // @arquivo  Icone.js: todos os ícones do app (SVG), pelo nome.
 // @tipo     componente
-// @usado-por app/(app)/agenda/page.js, app/(app)/ajuda/page.js, app/(app)/config/categorias/page.js, app/(app)/config/familias/page.js, app/(app)/config/page.js, app/(app)/config/pessoas/page.js e mais 38
+// @usado-por app/(app)/agenda/page.js, app/(app)/ajuda/page.js, app/(app)/config/familias/page.js, app/(app)/config/page.js, app/(app)/config/pessoas/page.js e mais 38
 const P = {
   check: <path d="M20 6 9 17l-5-5" />,
   sino: <><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>,
@@ -56,6 +56,10 @@ const P = {
   cSocial: <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0" /><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.5A6 6 0 0 1 21 20" /></>,
   cEspiritual: <><circle cx="12" cy="12" r="3.5" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></>,
   cFinanceiro: <><circle cx="12" cy="12" r="9" /><path d="M14.8 9.3c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.6 2.8 1.9 2.8.8 2.8 2-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.4M12 6.3v11.4" /></>,
+  cMusica: <><path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></>,
+  cCursos: <><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8M22 9v5" /></>,
+  cOutros: <><circle cx="5.5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.5" cy="12" r="1.6" /></>,
+  cSemCat: <><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>,
   cTrabalho: <><rect x="3" y="7.5" width="18" height="12" rx="2" /><path d="M8.5 7.5V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5v2M3 12.5h18" /></>,
 };
 export default function Icone({ nome, tam = 22, cor = 'currentColor', larg = 2, rotulo }) {

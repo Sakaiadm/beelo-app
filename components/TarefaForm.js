@@ -4,6 +4,7 @@
 // @usa      ./Icone, ./HorarioCampo, ./Form, app/acoes, lib/util, lib/sugestoes
 // @usado-por app/(app)/tarefas/[id]/editar/page.js, app/(app)/tarefas/nova/page.js
 // @decisao  "O que é": Tarefa ou Chegada (um toque de aviso aos pais, migração 0027). Só aparece para Pai e Mãe.
+// @decisao  01/12: categoria abre para baixo em grade de ícones ("Sem categoria" primeiro, "Outros" por último).
 // @decisao  30/11: sem "Mais opções"; todos os campos ficam à mostra, com rolagem da tela.
 import Link from 'next/link';
 import Icone from './Icone';
@@ -12,7 +13,7 @@ import { useState } from 'react';
 import Form from './Form';
 import { salvarTarefa } from '@/app/acoes';
 import { hhmm } from '@/lib/util';
-import { SUGESTOES, IDADES, ICONE_CAT, CHEGADAS, resumoSugestao } from '@/lib/sugestoes';
+import { SUGESTOES, IDADES, ICONE_CAT, ICONE_SEM_CAT, CHEGADAS, resumoSugestao } from '@/lib/sugestoes';
 
 
 const SEG_SEX = [1, 2, 3, 4, 5];
@@ -40,13 +41,15 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
   const [fim, setFim] = useState(t?.data_fim || '');
   const [titulo, setTitulo] = useState(t?.titulo || '');
   const [cat, setCat] = useState(t?.categoria_id || '');
+  const [catAberta, setCatAberta] = useState(false);
+  const catAtual = categorias.find((c) => c.id === cat);
   const [hora, setHora] = useState({ i: hhmm(t?.hora_inicio) || '', f: hhmm(t?.hora_fim) || '', n: 0 });
   const comHora = !!hora.i;
   const [adiar, setAdiar] = useState(t ? !!t.permite_adiar : false);
@@ -80,7 +83,11 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
     setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
   };
   const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
-  const listaSug = SUGESTOES.filter((x) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)));
+  // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
+  const pesoNome = (nome) => { const u = usos?.[nome] || 0; return u >= 2 ? u : 0; };
+  const peso = (x) => pesoNome(x.nome);
+  const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
+    .sort((a, b) => peso(b.x) - peso(a.x) || a.k - b.k).map(({ x }) => x);
   const voltarPers = () => { if (dias.length === 0) setDias(SEG_SEX); setOpcao('pers'); setFolha('repetir'); };
   return (
     <Form acao={salvarTarefa} className="card">
@@ -137,7 +144,7 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões de chegada</h2></div>
             <div className="folha-lista">
-              {CHEGADAS.map((n) => (
+              {CHEGADAS.map((n, k) => ({ n, k })).sort((a, b) => pesoNome(b.n) - pesoNome(a.n) || a.k - b.k).map(({ n }) => (
                 <button key={n} type="button" onClick={() => { setTitulo(n); setFolha(null); }}><span>{n}</span><span aria-hidden="true">›</span></button>
               ))}
             </div>
@@ -201,15 +208,20 @@ export default function TarefaForm({ t, filhos, categorias, gestor, hoje, voltar
       {/* @decisao 30/11 Thomas: sem "Mais opções". Tudo fica à mostra e a pessoa rola a tela (vale para Tarefa e Chegada). */}
       <div>
         <label>Categoria</label>
-        {categorias.length <= 5 ? (
-          <div className="seg" role="radiogroup" aria-label="Categoria">
-            {[{ id: '', nome: 'Nenhuma' }, ...categorias].map((c) => <button key={c.id || 'x'} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)}>{c.nome}</button>)}
+        {/* @decisao 01/12 Thomas: a categoria abre para baixo, na mesma tela, em grade de ícones (igual às Sugestões). "Sem categoria" é o padrão e vem primeiro; "Outros" vem por último. */}
+        <button type="button" id="categoria" className="cat-campo" aria-expanded={catAberta} onClick={() => setCatAberta((v) => !v)}>
+          <Icone nome={catAtual ? (ICONE_CAT[catAtual.nome] || 'etiqueta') : ICONE_SEM_CAT} tam={20} larg={1.8} />
+          <span>{catAtual ? catAtual.nome : 'Sem categoria'}</span>
+          <Icone nome="baixo" tam={18} />
+        </button>
+        {catAberta && (
+          <div className="grade-cat cat-painel" role="radiogroup" aria-label="Categoria">
+            {[{ id: '', nome: 'Sem categoria' }, ...categorias].map((c) => (
+              <button key={c.id || 'x'} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setCatAberta(false); }}>
+                <Icone nome={c.id ? (ICONE_CAT[c.nome] || 'etiqueta') : ICONE_SEM_CAT} tam={22} larg={1.8} /><span>{c.nome}</span>
+              </button>
+            ))}
           </div>
-        ) : (
-          <select id="categoria" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Categoria">
-            <option value="">Sem categoria</option>
-            {categorias.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-          </select>
         )}
         <input type="hidden" name="categoria" value={cat} />
         <div className="linha">

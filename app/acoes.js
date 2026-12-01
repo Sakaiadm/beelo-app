@@ -6,7 +6,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { parseMin, hojeISO, addDias, agoraHHMM, CORES_CAT } from '@/lib/util';
+import { parseMin, hojeISO, addDias, agoraHHMM } from '@/lib/util';
 import { validarEmail } from '@/lib/email';
 import { ehAcompanhado, lancaCombinado, funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
 import { emailConfigurado, enviarEmailConvite } from '@/lib/convite';
@@ -510,20 +510,6 @@ export async function trocarResponsavel(_, fd) {
   return rpc('ra_definir_responsavel', { p_familia: familia, p_membro: null, p_nome: txt(fd, 'nome', 60), p_email: v.email });
 }
 
-// ═══ SEÇÃO: Categorias de tarefa ════════════════════════════════════════
-
-export async function salvarCategoria(_, fd) {
-  const supabase = await supabaseServer();
-  const { data: eu } = await supabase.rpc('ra_eu');
-  const nome = txt(fd, 'nome', 30);
-  if (!nome) return { erro: 'Informe o nome' };
-  if (await nomeRepetido(supabase, 'ra_categorias', eu.familia_id, nome)) return { erro: 'Já existe uma categoria com esse nome.' };
-  const cor = CORES_CAT[fd.get('cor')] ? fd.get('cor') : 'azul';
-  const { error } = await supabase.from('ra_categorias').insert({ familia_id: eu.familia_id, nome, cor, ordem: 50 });
-  if (error) return traduzirErro(error);
-  revalidar();
-  redirect('/config/categorias?aviso=criada');
-}
 
 // ===== Tempo de tela =====
 function lerMinutos(fd, formato, prefixo = '') {
@@ -739,25 +725,6 @@ export async function marcarLidas() {
 // ===== Cadastros =====
 const caminhoAvatar = (v) => (/^([0-9a-f-]{36}\/[0-9a-z-]{6,36}\/avatar-\d+\.jpg|preset:k\d{2})$/.test(String(v || '')) ? String(v) : null);
 
-export async function editarCategoria(_, fd) {
-  const supabase = await supabaseServer();
-  const { data: eu } = await supabase.rpc('ra_eu');
-  const nome = txt(fd, 'nome', 30);
-  if (!nome) return { erro: 'Informe o nome' };
-  if (eu && await nomeRepetido(supabase, 'ra_categorias', eu.familia_id, nome, uuid(fd.get('id')))) return { erro: 'Já existe uma categoria com esse nome.' };
-  const cor = CORES_CAT[fd.get('cor')] ? fd.get('cor') : 'azul';
-  const { error } = await supabase.from('ra_categorias').update({ nome, cor }).eq('id', uuid(fd.get('id')));
-  if (error) return traduzirErro(error);
-  revalidar();
-  redirect('/config/categorias?aviso=salva');
-}
-
-export async function excluirCategoria(fd) {
-  const supabase = await supabaseServer();
-  await supabase.from('ra_categorias').delete().eq('id', uuid(fd.get('id')));
-  revalidar();
-  redirect('/config/categorias?aviso=excluida');
-}
 
 // ═══ SEÇÃO: Meu perfil: dados, jeito de ver, idade, avisos no celular ═══
 
