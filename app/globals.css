@@ -1653,3 +1653,6 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* 01/12 (Thomas aprovou a prévia): quadro de borda leve ao redor de cada pessoa. */
 .atn .quadro { border: 1.5px solid var(--borda); border-radius: 16px; padding: 8px 8px 2px; margin: 10px 0; background: color-mix(in srgb, var(--azul) 4%, var(--cartao)); }
 .atn .quadro .pess { margin-top: 2px; }
+/* 01/12: borda do quadro de cada pessoa um pouquinho mais escura (pedido do Thomas), claro e escuro. */
+.atn .quadro { border-color: color-mix(in srgb, var(--texto) 22%, var(--borda)); }
+.cab .vt { margin-bottom: 0; }
