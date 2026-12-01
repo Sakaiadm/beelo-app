@@ -4,6 +4,7 @@
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
+import VoltarHistorico from '@/components/VoltarHistorico';
 import Link from 'next/link';
 import { exigirMembro } from '@/lib/sessao';
 import { acesso, ehAcompanhado } from '@/lib/papeis';
@@ -110,10 +111,13 @@ export default async function Hoje({ searchParams }) {
   return (
     <main className="estreito hoje-tela">
       <div className="cab">
-        <div>
-          <h1 className="titulo">{alvo.id !== eu.id ? `Dia de ${alvo.nome}` : `Olá, ${eu.nome}`}</h1>
-          <p className="sub">{dataTitulo(dia)}</p>
-        </div>
+        {/* @decisao 01/12 Thomas: no dia de outra pessoa (vindo do nome no Painel) tem a setinha azul de voltar, que volta para a tela de onde veio. */}
+        {alvo.id !== eu.id
+          ? <VoltarHistorico href={veTodos && a.painel ? '/painel' : '/hoje'} titulo={`Dia de ${alvo.nome}`} sub={dataTitulo(dia)} />
+          : <div>
+            <h1 className="titulo">{`Olá, ${eu.nome}`}</h1>
+            <p className="sub">{dataTitulo(dia)}</p>
+          </div>}
         {/* Hoje só com o dia de hoje (U10): os outros dias ficam na Agenda. */}
         {dia !== hoje && <Link prefetch={false} className="btn sec peq" href={`/hoje${veTodos ? `?m=${alvo.id}` : ''}`}>Voltar para hoje</Link>}
         {/* Mesmo botão "+ Tarefa" azul do Painel e da Agenda (pedido do Thomas, 25/11): sai o botão tracejado do fim da lista. */}
