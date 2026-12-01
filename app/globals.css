@@ -1403,3 +1403,25 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .cat-painel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 400px) { .cat-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grade-cat { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cat-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 340px) { .grade-cat button { font-size: 10px; } }
+
+/* ═══ SEÇÃO: Contornos dos botões e bolinha da setinha (01/12) ═══ */
+/* @decisao 01/12 Thomas: todo seletor em abas (.seg) e os botões de tempo de tela têm contorno + sombrinha suave; o marcado fica azul cheio. */
+/* @decisao 01/12 Thomas: a bolinha da setinha das faixas que rolam é azul cheio (#1a6fe0) com aro branco, nos dois modos. */
+/* @cuidado as cores vêm de variáveis; o escuro redefine as mesmas variáveis (tema escolhido e automático). */
+:root { --bt-fundo: #fff; --bt-sombra: 0 1px 2px rgba(19, 32, 58, .22), inset 0 0 0 1px #cfd9ea; --bt-on: 0 2px 5px rgba(26, 111, 224, .4); --tr-sombra: 0 1px 3px rgba(19, 32, 58, .25), inset 0 0 0 1px #b7cdf0; --tr-aro: none; --seta-fundo: #1a6fe0; --seta-cor: #fff; --seta-sombra: 0 0 0 2px #fff, 0 2px 6px rgba(26, 111, 224, .5); }
+:root[data-theme="escuro"] { --bt-fundo: #243759; --bt-sombra: 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px #4f6a9c; --tr-sombra: 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px #5a739f; --tr-aro: inset 0 0 0 1px rgba(91, 155, 255, .5); --seta-sombra: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) { --bt-fundo: #243759; --bt-sombra: 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px #4f6a9c; --tr-sombra: 0 1px 3px rgba(0, 0, 0, .5), inset 0 0 0 1px #5a739f; --tr-aro: inset 0 0 0 1px rgba(91, 155, 255, .5); --seta-sombra: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .5); } }
+.seg > a, .seg > button { background: var(--bt-fundo); box-shadow: var(--bt-sombra); }
+.seg > .on, .seg > a.on, .seg > button.on { background: #1a6fe0; color: #fff; box-shadow: var(--bt-on); }
+.hs .seg > a, .hs .seg > button { box-shadow: none; }
+.hs .seg > button.on { box-shadow: 0 2px 6px rgba(26, 111, 224, .35); }
+.tempo-real { box-shadow: var(--tr-aro); }
+.tempo-real .tempo-linha .btn.sec, .tempo-real .tempo-linha .chips button { background: var(--bt-fundo); box-shadow: var(--tr-sombra); }
+.tempo-real .tempo-linha .chips button.on { background: #1a6fe0; color: #fff; box-shadow: var(--bt-on); }
+.seta-rola { background: var(--seta-fundo); color: var(--seta-cor); box-shadow: var(--seta-sombra); }
+/* Abas com nomes longos (Todas | Criança | Adolescente | Adulto): cada uma ocupa o que o nome pede, sem cortar. */
+.seg.ajusta > a, .seg.ajusta > button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; }
+/* "Termina em": a data vira campo com ✕ pequeno dentro, para voltar a "Nunca" sem empurrar nada para o lado. */
+.fim-campo { position: relative; }
+.fim-campo input { padding-right: 70px; }
+.fim-x { position: absolute; right: 38px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--azul-claro); color: var(--azul); font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }

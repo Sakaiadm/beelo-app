@@ -11,6 +11,7 @@ import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
 import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, DIAS, hhmm, addDias } from '@/lib/util';
 import Imprimir from '@/components/Imprimir';
+import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -115,10 +116,10 @@ export default async function Relatorios({ searchParams }) {
       <div className="cab"><div><h1 className="titulo">Relatórios</h1></div></div>
       {periodo}
       <div className="nao-imprimir">
-        <div className="seg pessoas" aria-label="Pessoa">
+        <SegRola rotulo="Pessoa">
           <Link prefetch={false} href={url({ m: '' })} className={!f.m ? 'on' : ''}>Todas</Link>
           {filhos.filter((x) => x.ativo).map((x) => <Link prefetch={false} key={x.id} href={url({ m: x.id })} className={f.m === x.id ? 'on' : ''}>{x.id === eu.id ? 'Eu' : x.nome}</Link>)}
-        </div>
+        </SegRola>
         <details className="card mais-filtros" open={maisFiltros}>
           <summary>Mais filtros{maisFiltros ? ' (em uso)' : ''}</summary>
           <form className="filtros" method="get">

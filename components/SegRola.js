@@ -2,7 +2,7 @@
 // @arquivo  SegRola.js: faixa de abas (nomes) que rola de lado, com setinhas redondas nas pontas.
 // @tipo     componente
 // @usa      (classes .seg, .seg.pessoas e .seta-rola do globals.css)
-// @usado-por app/(app)/tela/page.js
+// @usado-por app/(app)/tela, agenda, hoje, relatorios, desafios/mural; components/AbasPessoa, FiltroHoje, NovoDesafio (toda faixa de nomes que pode rolar)
 // @decisao  30/11 Thomas (Modelo A): uma setinha redonda em cada ponta, que só aparece quando há mais nomes para aquele lado; tocar nela anda um pouco.
 // @cuidado  as abas (Links) entram como filhos; o container que rola é o próprio .seg.pessoas.
 import { useEffect, useRef, useState } from 'react';

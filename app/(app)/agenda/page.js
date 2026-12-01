@@ -12,6 +12,7 @@ import Icone from '@/components/Icone';
 import Calendario from '@/components/Calendario';
 import Tarefa from '@/components/Tarefa';
 import RolagemSemana from '@/components/RolagemSemana';
+import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,10 +90,10 @@ export default async function Agenda({ searchParams }) {
         </div>
       )}
       {veTodos && (
-        <div className="seg pessoas" aria-label="Pessoa">
+        <SegRola rotulo="Pessoa">
           <Link prefetch={false} href={`/agenda?v=${v}&d=${d}`} className={!filtroM ? 'on' : ''}>Todos</Link>
           {pessoas.map((f) => <Link prefetch={false} key={f.id} href={`/agenda?v=${v}&d=${d}&m=${f.id}`} className={filtroM === f.id ? 'on' : ''}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
-        </div>
+        </SegRola>
       )}
 
       {v === 'mes' && (

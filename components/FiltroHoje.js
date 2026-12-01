@@ -6,6 +6,7 @@
 // @decisao  seção 35 da fila de ideias. O filtro vive no endereço (?hp=pessoa&hc=categoria) para o Painel (servidor) já devolver a lista filtrada. O padrão é Todos e Todas as categorias, então nada muda se a pessoa não usar.
 // @cuidado  só filtra o cartão "Hoje". Os números do topo (Cumpridas hoje, Atrasadas…) continuam contando tudo.
 import Link from 'next/link';
+import SegRola from '@/components/SegRola';
 
 // pessoas: [{ id, rotulo }] (Todos entra sozinho); categorias: [{ id, nome }]; hp/hc: escolha atual ('' = todos).
 export default function FiltroHoje({ pessoas, categorias, hp, hc }) {
@@ -19,11 +20,11 @@ export default function FiltroHoje({ pessoas, categorias, hp, hc }) {
   return (
     <>
       {pessoas.length > 1 && (
-        <div className="seg pessoas" role="tablist" aria-label="Pessoa">
+        <SegRola rotulo="Pessoa">
           {[{ id: '', rotulo: 'Todos' }, ...pessoas].map((x) => (
             <Link key={x.id || 'todos'} prefetch={false} scroll={false} role="tab" aria-selected={hp === x.id} className={hp === x.id ? 'on' : ''} href={url(x.id, hc)}>{x.rotulo}</Link>
           ))}
-        </div>
+        </SegRola>
       )}
       {categorias.length > 0 && (
         // Formulário comum (GET): escolher a categoria recarrega o Painel já filtrado, mesmo sem JavaScript pronto.

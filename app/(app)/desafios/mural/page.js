@@ -13,6 +13,7 @@ import Avatar from '@/components/Avatar';
 import Icone from '@/components/Icone';
 import DesafiosTopo from '@/components/DesafiosTopo';
 import { perfil } from '@/lib/desafios';
+import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,10 +55,10 @@ export default async function Mural({ searchParams }) {
       <DesafiosTopo gestor={gestor} perfil={perfil(eu)} ativo={1} />
       <p className="sub" style={{ margin: '-4px 0 12px' }}>{familia.mural_visivel === 'pais' ? 'Visível só para os pais e para cada pessoa.' : 'A família toda vê e comemora junto.'}</p>
       {abas.length > 1 && (
-        <div className="seg pessoas">
+        <SegRola rotulo="Pessoa">
           <Link prefetch={false} href="/desafios/mural" className={!sel ? 'on' : ''}>Todos</Link>
           {abas.map((m) => <Link prefetch={false} key={m.id} href={`/desafios/mural?m=${m.id}`} className={sel?.id === m.id ? 'on' : ''}>{m.nome}</Link>)}
-        </div>
+        </SegRola>
       )}
       {(sel ? [sel] : abas).map((m) => {
         const md = medalhas(pers || [], m.id);
