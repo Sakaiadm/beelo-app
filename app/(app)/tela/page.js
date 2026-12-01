@@ -8,12 +8,11 @@ import { exigirMembro } from '@/lib/sessao';
 import { telaVisivel, chavesIniciais } from '@/lib/papeis';
 import { textoPrevisto } from '@/lib/tela';
 import { hojeISO, addDias, dataCurta, dataLonga, fmtMin, DIAS_CURTO } from '@/lib/util';
-import { PrevistoForm, LancamentoForm } from '@/components/TelaForms';
+import { PrevistoForm } from '@/components/TelaForms';
 import Form from '@/components/Form';
 import Responder from '@/components/Responder';
 import { PEDIDO } from '@/lib/respostas';
 import ConfirmarBotao from '@/components/ConfirmarBotao';
-import TelaAjustes from '@/components/TelaAjustes';
 import AvisoTela from '@/components/AvisoTela';
 import InfoI from '@/components/InfoI';
 import SegRola from '@/components/SegRola';
@@ -101,30 +100,11 @@ export default async function Tela({ searchParams }) {
   const ligados = ativos.filter((m) => m.tela_ativo);
   const alvo = ligados.find((f) => f.id === sp.m) || ligados[0];
   const souEu = alvo?.id === eu.id;
-  const quem = (
-    // "Pessoas com tempo de tela": ativa e desativa por pessoa e para si (S3, S5, U83). Aberto quando ninguém tem.
-    <div className="card">
-      <h2>Pessoas com tempo de tela{ligados.length ? ` · ${ligados.length} de ${ativos.length}` : ''}</h2>
-      <p className="sub" style={{ fontSize: 'var(--f-apoio)', margin: '4px 0 6px' }}>Ative para quem vai anotar o tempo de tela todo dia.</p>
-      {ativos.map((m) => (
-        <div className="lin-chave" key={m.id}><span>{m.id === eu.id ? `${m.nome} (você)` : m.nome}</span>
-          {m.tela_ativo ? (
-            <ConfirmarBotao acao={ligarTela} campos={{ membro: m.id, ligar: '0' }} rotulo="" classe="chave on" icone="bloquear"
-              gatilho={{ role: 'switch', 'aria-checked': true, 'aria-label': `Tempo de tela de ${m.nome}` }}
-              titulo="Desativar o tempo de tela?" nome={m.nome} pergunta="A tarefa “Lançar tempo de tela” para de aparecer. O que já foi lançado continua nos relatórios." sim="Sim, desativar" nao="Cancelar" />
-          ) : (
-            <Form acao={ligarTela} simples><input type="hidden" name="membro" value={m.id} /><input type="hidden" name="ligar" value="1" />
-              <button className="chave" role="switch" aria-checked={false} aria-label={`Tempo de tela de ${m.nome}`} /></Form>
-          )}
-        </div>
-      ))}
-    </div>
-  );
   if (!alvo) {
     return (
       <main className="estreito">
-        <div className="cab"><div><h1 className="titulo">Tempo de tela</h1><p className="sub">Ative para quem vai anotar o tempo de tela todo dia.</p></div></div>
-        {quem}
+        <div className="cab"><div><h1 className="titulo">Tempo de tela</h1></div></div>
+        <div className="card"><p className="sub" style={{ margin: 0 }}>Ninguém está com o tempo de tela ligado. Ligue em <Link prefetch={false} href="/config">Cadastros</Link>, no perfil da pessoa, na chave “Tempo de tela”.</p></div>
       </main>
     );
   }
@@ -143,7 +123,8 @@ export default async function Tela({ searchParams }) {
   // @decisao 30/11 Thomas: em outra pessoa o Responsável só lança o PREVISTO; em si mesmo tem duas telas: Previsto e Realizado (uso de verdade).
   const form = (
     <PrevistoForm key={`${alvo.id}-${editar?.id || 'novo'}`} membro={alvo.id} hoje={hoje} inicial={inicial} substitui={editar?.id} outros={outros} cancelarHref={base}
-      horarios={{ hora: tarefaTela?.hora_inicio?.slice(0, 5), ate: tarefaTela?.hora_fim?.slice(0, 5) }} />
+      horarios={{ hora: tarefaTela?.hora_inicio?.slice(0, 5), ate: tarefaTela?.hora_fim?.slice(0, 5) }}
+      regras={tarefaTela && !souEu ? { adiar: tarefaTela.permite_adiar, justificativa: tarefaTela.exige_justificativa } : null} />
   );
   const pedidos = (propostas || []).length > 0 && (
     <div className="card"><h2>Pedidos para responder</h2>
@@ -157,11 +138,7 @@ export default async function Tela({ searchParams }) {
   );
   return (
     <main>
-      <TelaAjustes titulo="Tempo de tela">
-        {quem}
-        {tarefaTela && !souEu && <div className="card"><h2>Regras para {alvo.nome}</h2>
-          <LancamentoForm key={alvo.id} membro={alvo.id} adiar={tarefaTela.permite_adiar} justificativa={tarefaTela.exige_justificativa} /></div>}
-      </TelaAjustes>
+      <div className="cab"><h1 className="titulo">Tempo de tela</h1></div>
       {sp.de === 'nova' && (
         // @decisao 30/11 Thomas: vindo de "Nova tarefa", o mesmo seletor Tarefa | Chegada | Tela (Tela marcada) para trocar de tipo.
         <div className="seg" role="group" aria-label="Tipo">

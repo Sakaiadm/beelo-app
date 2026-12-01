@@ -1423,5 +1423,6 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .seg.ajusta > a, .seg.ajusta > button { flex: 1 1 auto; padding-left: 6px; padding-right: 6px; }
 /* "Termina em": a data vira campo com ✕ pequeno dentro, para voltar a "Nunca" sem empurrar nada para o lado. */
 .fim-campo { position: relative; }
-.fim-campo input { padding-right: 70px; }
-.fim-x { position: absolute; right: 38px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--azul-claro); color: var(--azul); font-size: 14px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
+.fim-campo input { padding-left: 12px; padding-right: 40px; font-size: 15px; }
+.fim-campo input::-webkit-calendar-picker-indicator { display: none; }
+.fim-x { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--azul-claro); color: var(--azul); font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer; padding: 0; }
