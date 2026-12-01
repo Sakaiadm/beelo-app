@@ -510,6 +510,219 @@ export async function trocarResponsavel(_, fd) {
   return rpc('ra_definir_responsavel', { p_familia: familia, p_membro: null, p_nome: txt(fd, 'nome', 60), p_email: v.email });
 }
 
+
+// ===== Tempo de tela =====
+function lerMinutos(fd, formato, prefixo = '') {
+  if (formato === 'total') {
+    const t = parseMin(fd.get(prefixo + 'total'));
+    return Number.isNaN(t) ? { erro: 'Tempo inválido. Use por exemplo 2h30, 2:30 ou 90min' } : { min_total: t, min_celular: null, min_computador: null };
+  }
+  const c = parseMin(fd.get(prefixo + 'celular')), p = parseMin(fd.get(prefixo + 'computador'));
+  if (Number.isNaN(c) || Number.isNaN(p)) return { erro: 'Tempo inválido. Use por exemplo 2h30, 2:30 ou 90min' };
+  return { min_celular: c, min_computador: p, min_total: null };
+}
+
+// ═══ SEÇÃO: Tempo de tela: previsto, lançar o real, pedidos ═════════════
+
+export async function salvarPrevisto(_, fd) {
+  const supabase = await supabaseServer();
+  const { data: eu } = await supabase.rpc('ra_eu');
+  const membro = uuid(fd.get('membro'));
+  // Pai e Mãe definem para todos; o adulto acompanhado ("Outro usuário") define o próprio (Raio-X S27).
+  if (eu?.papel !== 'gestor' && !(lancaCombinado(eu) && membro === eu?.id)) return { erro: 'Só os responsáveis podem fazer isso' };
+  // Celular e Computador: o total é a soma; o aparelho em 0h00 não conta (fica vazio no previsto).
+  const formato = 'aparelho';
+  const m = lerMinutos(fd, formato); if (m.erro) return m;
+  if (!m.min_celular) m.min_celular = null;
+  if (!m.min_computador) m.min_computador = null;
+  if (m.min_celular == null && m.min_computador == null) return { erro: 'Coloque o tempo do celular ou do computador.' };
+  const umDia = fd.get('modo') === 'dia';
+  const hoje = hojeISO();
+  const inicio = data(fd.get('inicio')) || hoje;
+  if (inicio < hoje) return { erro: 'Escolha hoje ou um dia depois' };
+  let dias, fim = null;
+  if (umDia) {
+    dias = [new Date(inicio + 'T12:00:00Z').getUTCDay()]; fim = inicio;
+  } else {
+    dias = [...new Set(fd.getAll('dias').map(Number).filter((n) => n >= 0 && n <= 6))];
+    if (!dias.length) return { erro: 'Escolha os dias da semana' };
+    fim = data(fd.get('fim'));
+    if (fim && fim < inicio) return { erro: 'O fim deve ser depois do início' };
+  }
+  const { error } = await supabase.from('ra_tela_previsto').insert({
+    familia_id: eu.familia_id, membro_id: membro, formato, dias_semana: dias, vigencia_inicio: inicio, vigencia_fim: fim,
+    fixado: !umDia && !fim, ...m, criado_por: eu.id,
+  });
+  if (error) return traduzirErro(error);
+  await trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inicio, substitui: uuid(fd.get('substitui')) });
+  if (!umDia) await ajustarDiasTela(supabase, membro);
+  // Os horários vão junto no "Lançar tempo previsto" e só valem para os responsáveis.
+  if (eu.papel === 'gestor') { const falha = await gravarHorariosTela(supabase, eu, membro, fd); if (falha) return falha; }
+  revalidar();
+  return { ok: true };
+}
+
+// O previsto novo substitui o antigo nos mesmos dias (Raio-X S14). O antigo para na véspera
+// (ou some, se ainda nem tinha começado); os dias que sobram dele continuam valendo.
+// Editando (substitui), o previsto editado sai inteiro. Os dias que já passaram ficam nos relatórios.
+async function trocarPrevistosAntigos(supabase, eu, membro, { umDia, dias, inicio, substitui }) {
+  const hoje = hojeISO();
+  const { data: regras } = await supabase.from('ra_tela_previsto').select('*').eq('membro_id', membro)
+    .or(`vigencia_fim.is.null,vigencia_fim.gte.${hoje}`).order('criado_em', { ascending: false });
+  const [nova, ...antigas] = regras || [];
+  if (!nova) return;
+  const vespera = addDias(inicio, -1);
+  for (const r of antigas) {
+    const soUmDia = r.vigencia_fim != null && r.vigencia_fim === r.vigencia_inicio;
+    const editada = r.id === substitui;
+    if (umDia) {
+      // "Só um dia" novo troca só o "só um dia" antigo da mesma data (ou o que está sendo editado).
+      if (editada || (soUmDia && r.vigencia_inicio === inicio)) await supabase.from('ra_tela_previsto').delete().eq('id', r.id);
+      continue;
+    }
+    if (soUmDia && !editada) continue;
+    const comuns = r.dias_semana.filter((d) => dias.includes(d));
+    if (!editada && !comuns.length) continue;
+    if (r.vigencia_fim && r.vigencia_fim < inicio) continue;
+    if (r.vigencia_inicio < inicio) await supabase.from('ra_tela_previsto').update({ vigencia_fim: vespera, fixado: false }).eq('id', r.id);
+    else await supabase.from('ra_tela_previsto').delete().eq('id', r.id);
+    const resto = editada ? [] : r.dias_semana.filter((d) => !dias.includes(d));
+    if (resto.length) {
+      await supabase.from('ra_tela_previsto').insert({
+        familia_id: r.familia_id, membro_id: r.membro_id, formato: r.formato, dias_semana: resto,
+        vigencia_inicio: r.vigencia_inicio > inicio ? r.vigencia_inicio : inicio, vigencia_fim: r.vigencia_fim, fixado: r.fixado,
+        min_celular: r.min_celular, min_computador: r.min_computador, min_total: r.min_total, origem: r.origem, criado_por: eu.id,
+      });
+    }
+  }
+}
+
+// Soma 1 hora a 'HH:MM' (fim padrão do "Lançar de" e "Até"); passando de 23:59 fica 23:59.
+const maisUmaHoraHHMM = (h) => { const [a, b] = h.split(':').map(Number); const t = Math.min(a * 60 + b + 60, 1439); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+
+// Horário da tarefa "Lançar tempo de tela" (hora_inicio = "Lançar de"; hora_fim = "Até"; os dois obrigatórios, Thomas 30/11).
+// Vem dentro do "Lançar tempo previsto" (sem SQL: ra_tarefas já tem hora_inicio e hora_fim).
+// Vale também para as próximas pendentes. Devolve { erro } ou null.
+async function gravarHorariosTela(supabase, eu, membroId, fd) {
+  if (!fd.has('tela_hora') && !fd.has('tela_ate')) return null;
+  const buscar = () => supabase.from('ra_tarefas').select('id, hora_inicio, hora_fim').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+  let { data: t, error } = await buscar();
+  if (error) return traduzirErro(error);
+  // @cuidado 30/11: a tarefa pode não existir (ex.: limpeza de tarefas). Se o tempo de tela da pessoa está ligado, recria na hora.
+  if (!t) {
+    const { data: m } = await supabase.from('ra_membros').select('tela_ativo').eq('id', membroId).maybeSingle();
+    if (!m?.tela_ativo) return { erro: 'Ligue o tempo de tela desta pessoa primeiro.' };
+    const falha = await sincronizarTarefaTela(supabase, eu, membroId, true);
+    if (falha) return { erro: falha };
+    ({ data: t, error } = await buscar());
+    if (error) return traduzirErro(error);
+    if (!t) return { erro: 'Não consegui criar a tarefa de lançar o tempo de tela.' };
+  }
+  const patch = {};
+  if (fd.has('tela_hora')) { const h = hora(fd.get('tela_hora')); if (!h) return { erro: 'Escolha de que horas pode lançar o tempo de tela' }; patch.hora_inicio = h; }
+  if (fd.has('tela_ate')) { const f = hora(fd.get('tela_ate')); if (!f) return { erro: 'Escolha até que horas pode lançar o tempo de tela' }; patch.hora_fim = f; }
+  const ini = (patch.hora_inicio ?? t.hora_inicio)?.slice(0, 5), fim = ('hora_fim' in patch ? patch.hora_fim : t.hora_fim)?.slice(0, 5);
+  if (ini && fim && fim <= ini) return { erro: 'O horário final deve ser depois do inicial' };
+  const { error: e2 } = await supabase.from('ra_tarefas').update(patch).eq('id', t.id);
+  if (e2) return traduzirErro(e2);
+  await supabase.from('ra_ocorrencias').update(patch).eq('tarefa_id', t.id).eq('status', 'pendente').gte('data', hojeISO());
+  return null;
+}
+
+// Engrenagem › regras de outra pessoa: "Pode adiar" e "Exige justificativa". Salva sozinho ao mudar (Raio-X S9).
+// Ainda aceita o horário (tela_hora/tela_ate) para quem mandar junto.
+export async function salvarLancamentoTela(_, fd) {
+  const supabase = await supabaseServer();
+  const { data: eu } = await supabase.rpc('ra_eu');
+  if (eu?.papel !== 'gestor') return { erro: 'Só os responsáveis podem fazer isso' };
+  const membroId = uuid(fd.get('membro'));
+  const falha = await gravarHorariosTela(supabase, eu, membroId, fd);
+  if (falha) return falha;
+  if (fd.get('tela_regras') === '1') {
+    const { data: t, error } = await supabase.from('ra_tarefas').select('id').eq('responsavel_id', membroId).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+    if (error) return traduzirErro(error);
+    if (!t) return { erro: 'Ligue o tempo de tela desta pessoa primeiro.' };
+    const outro = membroId !== eu.id;
+    const { error: e2 } = await supabase.from('ra_tarefas').update({ permite_adiar: outro && fd.get('tela_adiar') === '1', exige_justificativa: outro && fd.get('tela_justificativa') === '1' }).eq('id', t.id);
+    if (e2) return traduzirErro(e2);
+  }
+  revalidar();
+  return { ok: true };
+}
+
+export async function encerrarPrevisto(fd) {
+  const supabase = await supabaseServer();
+  const ontem = new Date(Date.now() - 86400000 - 3 * 3600000).toISOString().slice(0, 10);
+  const { data: r } = await supabase.from('ra_tela_previsto').select('id, membro_id, vigencia_inicio').eq('id', uuid(fd.get('id'))).maybeSingle();
+  if (!r) return;
+  // Ainda nem começou: some de vez. Já valeu algum dia: para ontem (os relatórios continuam iguais).
+  if (r.vigencia_inicio > ontem) await supabase.from('ra_tela_previsto').delete().eq('id', r.id);
+  else await supabase.from('ra_tela_previsto').update({ vigencia_fim: ontem }).eq('id', r.id);
+  await ajustarDiasTela(supabase, r.membro_id);
+  revalidar();
+}
+
+export async function salvarTelaReal(_, fd) {
+  const supabase = await supabaseServer();
+  const { data: eu } = await supabase.rpc('ra_eu');
+  const formato = fd.get('formato') === 'total' ? 'total' : 'aparelho';
+  const m = lerMinutos(fd, formato); if (m.erro) return m;
+  // @regra pode lançar só celular, só computador ou os dois; só não pode deixar os dois vazios (Thomas 27/11).
+  if (formato === 'aparelho' && m.min_celular == null && m.min_computador == null) return { erro: 'Preencha o tempo do celular ou do computador. Pelo menos um deles.' };
+  if (formato === 'total' && m.min_total == null) return { erro: 'Preencha o tempo total.' };
+  if (formato === 'aparelho') m.min_total = (m.min_celular || 0) + (m.min_computador || 0);
+  const d = data(fd.get('data')); if (!d) return { erro: 'Data inválida' };
+  const membro = eu.papel === 'gestor' ? uuid(fd.get('membro')) : eu.id;
+  // @regra 30/11 Thomas (só Acompanhado): 1) só lança de hora_inicio em diante ("Lançar de" e "Até"; depois de hora_fim
+  // o lançamento vale, mas fica como atrasado pela hora_fim da tarefa); 2) print/foto feito até 1 hora antes. Tom positivo, sem culpa.
+  // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude. Sem SQL.
+  if (ehAcompanhado(eu)) {
+    const { data: t } = await supabase.from('ra_tarefas').select('hora_inicio').eq('responsavel_id', eu.id).eq('especial', 'tela').eq('ativa', true).maybeSingle();
+    const h = t?.hora_inicio?.slice(0, 5);
+    if (h) {
+      const [a, b] = h.split(':').map(Number), abre = a * 60 + b;
+      const [na, nb] = agoraHHMM().split(':').map(Number), hoje = hojeISO(), diaLanc = addDias(d, 1);
+      if (diaLanc > hoje || (diaLanc === hoje && na * 60 + nb < abre)) {
+        const f = `${String(Math.floor(abre / 60)).padStart(2, '0')}h${String(abre % 60).padStart(2, '0')}`;
+        return { erro: `Ainda não é a hora de lançar. Volte a partir das ${f}, combinado?` };
+      }
+    }
+    for (const campo of ['foto_celular', 'foto_computador']) {
+      if (!caminhoFoto(fd.get(campo))) continue;
+      const em = new Date(String(fd.get(`${campo}_em`) || ''));
+      if (Number.isNaN(em.getTime()) || Date.now() - em.getTime() > 60 * 60e3 || em.getTime() > Date.now() + 15 * 60e3) {
+        const hh = Number.isNaN(em.getTime()) ? '' : ` às ${em.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).replace(':', 'h')}`;
+        return { erro: `Essa foto foi feita${hh || ' há mais de uma hora'}. Faça uma nova agora, é rapidinho!` };
+      }
+    }
+  }
+  const { error } = await supabase.from('ra_tela_real').upsert({
+    familia_id: eu.familia_id, membro_id: membro, data: d, ...m,
+    foto_celular: caminhoFoto(fd.get('foto_celular')), foto_computador: caminhoFoto(fd.get('foto_computador')), obs: txt(fd, 'obs', 300),
+  }, { onConflict: 'membro_id,data' });
+  if (error) return traduzirErro(error);
+  revalidar();
+  return { ok: true };
+}
+
+export async function proporTela(_, fd) {
+  const formato = fd.get('formato') === 'total' ? 'total' : 'aparelho';
+  const m = lerMinutos(fd, formato); if (m.erro) return m;
+  const d = data(fd.get('data')); if (!d) return { erro: 'Escolha o dia' };
+  return rpc('ra_propor_tela', { p_data: d, p_cel: m.min_celular, p_pc: m.min_computador, p_total: m.min_total, p_motivo: txt(fd, 'motivo') });
+}
+export async function responderTela(_, fd) { return rpc('ra_responder_tela', { p_id: uuid(fd.get('id')), p_aprovar: fd.get('aprovar') === '1' }); }
+
+// ═══ SEÇÃO: Avisos dentro do app ════════════════════════════════════════
+
+export async function marcarLidas() {
+  const supabase = await supabaseServer();
+  await supabase.from('ra_notificacoes').update({ lida: true }).eq('lida', false);
+  revalidar();
+}
+
+
+// ===== Cadastros =====
 const caminhoAvatar = (v) => (/^([0-9a-f-]{36}\/[0-9a-z-]{6,36}\/avatar-\d+\.jpg|preset:k\d{2})$/.test(String(v || '')) ? String(v) : null);
 
 
