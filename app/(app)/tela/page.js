@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { exigirMembro } from '@/lib/sessao';
-import { telaVisivel } from '@/lib/papeis';
+import { telaVisivel, chavesIniciais } from '@/lib/papeis';
 import { textoPrevisto } from '@/lib/tela';
 import { hojeISO, addDias, dataCurta, dataLonga, fmtMin, DIAS_CURTO } from '@/lib/util';
 import { PrevistoForm, LancamentoForm } from '@/components/TelaForms';
@@ -16,6 +16,7 @@ import ConfirmarBotao from '@/components/ConfirmarBotao';
 import TelaAjustes from '@/components/TelaAjustes';
 import AvisoTela from '@/components/AvisoTela';
 import InfoI from '@/components/InfoI';
+import SegRola from '@/components/SegRola';
 import { encerrarPrevisto, responderTela, ligarTela } from '@/app/acoes';
 
 export const dynamic = 'force-dynamic';
@@ -80,6 +81,13 @@ export default async function Tela({ searchParams }) {
     return (
       <main className="estreito">
         <div className="cab"><div><h1 className="titulo">Tempo de tela</h1></div></div>
+        {/* @decisao 30/11 Thomas: quem também cria tarefa vê Tarefa | Tela; quem só lança vai direto, sem seletor e sem faixa de nomes. */}
+        {sp.de === 'nova' && chavesIniciais(eu.funcao || 'filho', eu.permissoes).criar_tarefa_si && (
+          <div className="seg" role="group" aria-label="Tipo">
+            <Link prefetch={false} href="/tarefas/nova">Tarefa</Link>
+            <Link prefetch={false} href="#" className="on" aria-current="page">Tela</Link>
+          </div>
+        )}
         <div className="card" id="previsto"><h2>Meu tempo combinado</h2>
           <PrevistoForm key={editar?.id || 'novo'} membro={eu.id} hoje={hoje} inicial={doPrevisto(editar || regras.find((r) => !soUmDia(r)))}
             substitui={editar?.id} cancelarHref="/tela" /></div>
@@ -162,9 +170,9 @@ export default async function Tela({ searchParams }) {
           <Link prefetch={false} href="#" className="on" aria-current="page">Tela</Link>
         </div>
       )}
-      <div className="seg pessoas" aria-label="Pessoa">
+      <SegRola rotulo="Pessoa">
         {ligados.map((f) => <Link prefetch={false} key={f.id} href={`/tela?m=${f.id}`} className={f.id === alvo.id ? 'on' : ''}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
-      </div>
+      </SegRola>
       <AvisoTela />
       {(
         <div className="duas">

@@ -1381,3 +1381,12 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .foto-raiz { display: contents; }
 .foto-raiz .foto-msg { order: 3; flex-basis: 100%; text-align: left; }
 .foto-raiz .foto-msg { padding-right: 64px; font-weight: 600; color: var(--erro); }
+
+/* ═══ SEÇÃO: Faixa de nomes com setinhas (SegRola, 30/11 Thomas, Modelo A) ═══ */
+.rola-wrap { position: relative; margin-bottom: 12px; }
+.rola-wrap .seg { margin-bottom: 0; }
+.seta-rola { position: absolute; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--cartao); color: var(--azul); box-shadow: 0 1px 5px rgba(19, 32, 58, .28); font-size: 18px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.seta-rola.e { left: 6px; }
+.seta-rola.d { right: 6px; }
+.seta-rola.vis { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .seta-rola { transition: none; } }

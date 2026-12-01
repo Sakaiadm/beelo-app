@@ -2,12 +2,13 @@
 // @tipo     tela
 // @usa      banco ra_categorias, lib/sessao, lib/util, components/TarefaForm, components/Voltar, lib/volta
 // @usado-por Next.js (rota /tarefas/nova)
+import { redirect } from 'next/navigation';
 import { exigirMembro } from '@/lib/sessao';
 import { hojeISO } from '@/lib/util';
 import TarefaForm from '@/components/TarefaForm';
 import Voltar from '@/components/Voltar';
 import { lerVolta, hrefVolta } from '@/lib/volta';
-import { podeCriarParaSi } from '@/lib/papeis';
+import { podeCriarParaSi, telaVisivel, chavesIniciais } from '@/lib/papeis';
 
 export default async function Nova({ searchParams }) {
   const sp = await searchParams;
@@ -18,10 +19,15 @@ export default async function Nova({ searchParams }) {
   const euMembro = membros.find((m) => m.id === eu.id) || eu;
   const pessoas = gestor ? (podeCriarParaSi(euMembro) ? [eu, ...filhos] : filhos) : filhos;
   const voltar = lerVolta(sp);
+  // @decisao 30/11 Thomas: quem não é Responsável e tem "Lança o tempo combinado" ligado ganha a aba Tela na Nova tarefa (cai em "Meu tempo combinado", sem faixa de nomes).
+  // Sem a chave de criar tarefa para si, só a Tela faz sentido: abre direto. Sem permissão de lançar, o formulário é só de tarefa, sem seletor.
+  const criaTarefa = gestor || !!chavesIniciais(eu.funcao || 'filho', eu.permissoes).criar_tarefa_si;
+  const telaHref = !gestor && telaVisivel(eu) ? '/tela?de=nova' : undefined;
+  if (telaHref && !criaTarefa) redirect(telaHref);
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Nova tarefa" />
-      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
+      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
     </main>
   );
 }

@@ -86,3 +86,5 @@ Os mais importantes: `Tarefa.js` (cartão de tarefa), `TarefaForm.js`, `Form.js`
 - Nova tarefa e Chegada (`components/TarefaForm.js`): sem "Mais opções"; todos os campos ficam à mostra e a tela rola (30/11). Tocar em Horário e sair pela setinha sem escolher mantém "Sem horário".
 
 - 30/11: em Nova tarefa o seletor é Tarefa | Chegada | Tela (sem o rótulo "O que é"); "Tela" abre /tela?de=nova, com o mesmo seletor no alto. Em /tela, "Combinados em vigor" tem um ⓘ com balão explicando o combinado.
+
+- 30/11 (Thomas): a barra de baixo não tem mais o ícone Tela. A tela do Combinado (/tela) abre por Nova tarefa > Tela. Quem não é Responsável e tem "Lança o tempo combinado" vê Tarefa | Tela na Nova tarefa; sem a chave de criar tarefa para si, a Nova tarefa abre direto em /tela?de=nova. Sem a chave de lançar, só tarefa, sem seletor. A faixa de nomes de /tela usa components/SegRola.js (setinhas redondas nas pontas). Título do seletor de horário: "Horário para lançar".
