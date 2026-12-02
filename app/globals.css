@@ -1656,3 +1656,81 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* 01/12: borda do quadro de cada pessoa um pouquinho mais escura (pedido do Thomas), claro e escuro. */
 .atn .quadro { border-color: color-mix(in srgb, var(--texto) 22%, var(--borda)); }
 .cab .vt { margin-bottom: 0; }
+
+/* ═══ SEÇÃO: Layout novo, etapa 1 (02/12 Thomas): cartão "Precisa da sua atenção" em abas + sanfona (components/AtencaoAbas.js) ═══
+   @cuidado tudo fica dentro de .atn2, que só aparece com o seletor "Layout do app (teste)" em Novo (só administrador geral).
+   O cartão também tem a classe .atn para reaproveitar detalhes já aprovados (.inf, .rb, .qi, .at-leg, .at-bt, .at-msg). */
+:root { --n2-hd-a: #1a6fe0; --n2-hd-b: #4b8ff5; --n2-verm: #e5394b; --n2-verm2: #ff6b7d; --n2-verd: #16a34a; --n2-lar: #f07c12; --n2-sombra: 0 10px 30px -12px rgba(19,32,58,.25); }
+:root[data-theme="escuro"] { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]) { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
+}
+.card.atn2 { padding: 0; border: 0; border-radius: 24px; overflow: hidden; box-shadow: var(--n2-sombra); }
+.atn2 .hd2 { padding: 16px 16px 0; background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
+.atn2 .hd2 h2 { margin: 0 0 12px; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.atn2 .tabs2 { display: flex; gap: 6px; }
+.atn2 .tabs2 button { flex: 1; min-width: 0; border: 0; border-radius: 14px 14px 0 0; padding: 10px 4px 9px; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-weight: 700; font-size: var(--f-etq); cursor: pointer; line-height: 1.2; }
+.atn2 .tabs2 button b { display: block; font-size: 22px; font-weight: 800; line-height: 1.1; }
+.atn2 .tabs2 button.on { background: var(--cartao); }
+.atn2 .tabs2 button.on.verm { color: var(--n2-verm); }
+.atn2 .tabs2 button.on.verd { color: var(--n2-verd); }
+.atn2 .tabs2 button.on.azul { color: var(--azul); }
+.atn2 .tabs2 button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.atn2 .bd2 { padding: 12px 14px 14px; }
+.atn2 .bd2 > .tarefa, .atn2 .bd2 .mais-atencao { margin-bottom: 8px; }
+.atn2 .vazio2 { margin: 6px 2px; color: var(--cinza); font-size: var(--f-apoio); }
+
+/* Sanfona: uma pessoa aberta por vez. Número numa coluna à direita, junto da setinha (pedido do Thomas 02/12). */
+.atn2 .pes2 { margin-top: 8px; }
+.atn2 .acc2 { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: 14px; background: var(--fundo); color: var(--texto); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+.atn2 .acc2 b { flex: 1; min-width: 0; font-size: var(--f-texto); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atn2 .pes2.on .acc2 { background: var(--azul-claro); }
+.atn2 .acc2 .nn { flex: none; width: 34px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; }
+.atn2 .acc2 .nn.verm { background: var(--n2-verm); }
+.atn2 .acc2 .nn.verd { background: var(--n2-verd); }
+.atn2 .acc2 .nn:empty { background: transparent; }
+:root[data-theme="escuro"] .atn2 .acc2 .nn { color: #13203a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .atn2 .acc2 .nn { color: #13203a; } }
+.atn2 .acc2 .cv { flex: none; width: 22px; display: inline-flex; justify-content: center; color: var(--cinza); transition: transform .15s; }
+.atn2 .pes2.on .acc2 .cv { transform: rotate(180deg); }
+.atn2 .acc2.lk { margin-top: 8px; }
+.atn2 .accb { padding: 4px 2px 2px; }
+.atn2 .dia2 { display: inline-flex; align-items: center; gap: 6px; margin: 8px 2px 2px; color: var(--azul); font-weight: 700; font-size: var(--f-apoio); text-decoration: none; }
+.atn2 .dia2 svg, .atn2 .cfbar2 svg { width: 18px; height: 18px; }
+.atn2 .cfbar2 { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 4px 0 6px; border: 0; border-radius: 12px; background: var(--n2-verd); color: #fff; font: inherit; font-weight: 800; font-size: var(--f-apoio); cursor: pointer; }
+.atn2 .cfbar2:disabled { opacity: .5; cursor: default; }
+:root[data-theme="escuro"] .atn2 .cfbar2 { color: #0d2a18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .atn2 .cfbar2 { color: #0d2a18; } }
+
+/* Linha de tarefa: filete de cor, título e data em 1 linha cada, botões rápidos à direita. */
+.atn2 .rw2 { border-bottom: 1px dashed var(--borda); }
+.atn2 .rw2 .g2 { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.atn2 .rw2 .filete { flex: none; width: 4px; align-self: stretch; border-radius: 4px; background: linear-gradient(var(--n2-verm2), var(--n2-verm)); }
+.atn2 .rw2.verd .filete { background: var(--n2-verd); }
+.atn2 .rw2 .tx { flex: 1; min-width: 0; }
+.atn2 .rw2 .tx b { display: block; font-size: var(--f-texto); font-weight: 700; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atn2 .rw2 .tx small { display: block; font-size: var(--f-etq); color: var(--cinza); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atn2 .rw2 .cam { flex: none; display: inline-flex; color: var(--cinza); }
+.atn2 .rw2 .rap { flex: none; display: flex; gap: 6px; }
+.atn2 .rb2 { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+.atn2 .rb2 svg { width: 18px; height: 18px; }
+.atn2 .rb2.ok { background: var(--azul); }
+.atn2 .rb2.no { background: var(--n2-verm); }
+.atn2 .rb2.sn { background: transparent; color: var(--n2-lar); border: 2px solid var(--n2-lar); }
+.atn2 .ck2 { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--n2-verd); background: var(--cartao); display: inline-flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+.atn2 .ck2.on { background: var(--n2-verd); }
+.atn2 .ck2 svg { width: 14px; height: 14px; }
+.atn2 .ck2[aria-disabled="true"] { cursor: default; }
+.atn2 .rw2 > .at-msg { margin: -4px 0 6px 14px; }
+
+/* Prioritária: faixa cor de mel no topo; o quadradinho é mel e a bandeirinha é vermelha. */
+.atn2 .rw2.amar { border: 0; border-radius: 14px; background: var(--aviso-fundo); margin-bottom: 8px; padding: 0 10px; }
+.atn2 .rw2.amar .ic-prio { flex: none; width: 32px; height: 32px; border-radius: 10px; background: #F5B82E; color: var(--prio, #d9480f); display: inline-flex; align-items: center; justify-content: center; }
+.atn2 .rw2.amar .ic-prio { color: #d1222f; }
+
+/* Linha aberta: detalhes já aprovados (Dia, Definido, Criado por, justificativa, foto, botões, ⓘ, Ver o dia). */
+.atn2 .det2 { margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--fundo); font-size: var(--f-apoio); }
+.atn2 .rw2.amar .det2 { background: var(--cartao); }
+.atn2 .foto2 { display: block; margin-top: 10px; border-radius: 10px; overflow: hidden; }
+.atn2 .foto2 img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
+.atn2 .at-leg { background: var(--cartao); border-color: var(--borda); }
