@@ -1,9 +1,13 @@
 // @arquivo  page.js: Painel da família (Pai, Mãe e quem acompanha): atrasos, pedidos, resumo do dia.
 // @tipo     tela
 // @decisao  01/12: o cartão "Precisa da sua atenção" mostra prioritárias no topo e, por pessoa, faixas de atrasadas e concluídas (components/AtencaoPessoas). Pedidos continuam como estavam.
-// @usa      banco ra_adiamentos, banco ra_tela_proposta, banco ra_tarefas, components/AtencaoPessoas, lib/atencao, components/MaisAtencao, components/PrimeirosPassos, components/SugestaoDesafio, banco ra_desafio_dispensas, lib/sugestoesDesafio, components/AvisosConvite, components/IdadePergunta, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/tela, lib/util, components/Calendario, components/FiltroHoje, components/Form, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/Responder, lib/respostas, app/acoes
+// @decisao  02/12: com o seletor "Layout do app (teste)" em Novo (só administrador geral), o cartão vira abas + sanfona (components/AtencaoAbas, lib/layout). O atual continua igual para todos os outros.
+// @usa      lib/layout, lib/avatar, components/AtencaoAbas, banco ra_adiamentos, banco ra_tela_proposta, banco ra_tarefas, components/AtencaoPessoas, lib/atencao, components/MaisAtencao, components/PrimeirosPassos, components/SugestaoDesafio, banco ra_desafio_dispensas, lib/sugestoesDesafio, components/AvisosConvite, components/IdadePergunta, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/tela, lib/util, components/Calendario, components/FiltroHoje, components/Form, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/Responder, lib/respostas, app/acoes
 // @usado-por Next.js (rota /painel)
 import AtencaoPessoas from '@/components/AtencaoPessoas';
+import AtencaoAbas from '@/components/AtencaoAbas';
+import { layoutNovo } from '@/lib/layout';
+import { urlsAvatares } from '@/lib/avatar';
 import { montarAtencao } from '@/lib/atencao';
 import MaisAtencao from '@/components/MaisAtencao';
 import PrimeirosPassos from '@/components/PrimeirosPassos';
@@ -36,7 +40,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function Painel({ searchParams }) {
   const sp = (await searchParams) || {};
-  const { supabase, eu, membros, familia } = await exigirMembro();
+  const { supabase, eu, membros, familia, superAdmin } = await exigirMembro();
+  const novo = await layoutNovo(superAdmin);
   // Pai e Mãe respondem a tudo; a supervisora (com a chave Ver o painel) acompanha e, se liberado, confere.
   const a = acesso(eu);
   if (!a.painel) redirect('/hoje');
@@ -72,6 +77,13 @@ export default async function Painel({ searchParams }) {
   // @decisao 01/12: as concluídas (com ou sem foto, últimos 2 dias) aparecem por pessoa no cartão de atenção; a foto vem em link assinado.
   const fotos = await urlsFotos(supabase, lista.filter((x) => x.st.startsWith('cumprida') && x.o.foto_path && !x.o.conferido && x.o.data >= addDias(hoje, -2)).map((x) => x.o.foto_path));
   const aten = montarAtencao({ lista, hoje, eu, pessoas, nome, gestor, podeConferir: !!a.conferir, fotos });
+  // Layout novo: foto/desenho de cada pessoa na sanfona (só lido quando o novo está ligado).
+  let avatares = {};
+  if (novo && aten.pessoas.length) {
+    const ms = membros.filter((m) => aten.pessoas.some((p) => p.id === m.id));
+    const urls = await urlsAvatares(supabase, ms.map((m) => m.avatar));
+    avatares = Object.fromEntries(ms.map((m) => [m.id, { cor: m.cor || '#1a6fe0', avatar: m.avatar || null, url: urls[m.avatar] || null }]));
+  }
   const porDia = {};
   lista.forEach(({ o, st }) => { if (st === 'adiada') return; const x = (porDia[o.data] ||= { total: 0, feitas: 0 }); x.total++; if (st.startsWith('cumprida') || st === 'justificada') x.feitas++; });
   const telas = {};
@@ -127,6 +139,38 @@ export default async function Painel({ searchParams }) {
   const cicloPerto = des ? des.desafios.filter((d) => cicloDe(d, des.hoje)?.ultima) : [];
   const donoDe = (d) => (d.membro_id ? (membros.find((x) => x.id === d.membro_id)?.nome || 'Alguém') : 'Família');
 
+  // Pedidos (adiamento, tela, justificativa): iguais nos dois layouts.
+  const pedidos = (
+    <>
+      {nPedidos > 0 && <div id="pedidos" className="alvo-ancora" />}
+      {aten.pessoas.some((p) => p.atrasadas.length) && <div id="atrasadas" className="alvo-ancora" />}
+      {/* @decisao 26/11: só os 2 primeiros itens à vista; o resto abre no botão "Ver mais precisa de atenção (N)". */}
+      <MaisAtencao visiveis={2}>
+      {(adiamentos || []).map((a) => (
+        <div key={a.id} id={`a-${a.id}`} className="tarefa pedido alvo">
+          <div className="tt">{nome[a.membro_id]} pediu adiamento: {a.oc?.tarefa?.titulo}</div>
+          <div className="meta">{dataCurta(a.oc?.data || hoje)} → {dataCurta(a.nova_data)}{a.nova_hora ? ' ' + a.nova_hora.slice(0, 5) : ''} · “{a.motivo}”</div>
+          {gestor ? <Responder acao={responderAdiamento} fila="responderAdiamento" rotulo="Resposta ao pedido de adiamento" campos={{ id: a.id }} opcoes={PEDIDO('aprovar')} /> : resp()}
+        </div>
+      ))}
+      {(propostas || []).map((p) => (
+        <div key={p.id} id={`p-${p.id}`} className="tarefa pedido alvo">
+          <div className="tt">{nome[p.membro_id]} propôs outro tempo de tela para {dataCurta(p.data)}</div>
+          <div className="meta">{textoPrevisto({ ...p, formato: p.min_total != null ? 'total' : 'aparelho' }, fmtMin)} · “{p.motivo}”</div>
+          {gestor ? <Responder acao={responderTela} fila="responderTela" rotulo="Resposta sobre tempo de tela" campos={{ id: p.id }} opcoes={PEDIDO('aprovar')} /> : resp()}
+        </div>
+      ))}
+      {justif.map(({ o }) => (
+        <div key={o.id} id={`j-${o.id}`} className="tarefa alvo">
+          <div className="tt">{nome[o.membro_id]} justificou: {o.tarefa?.titulo}</div>
+          <div className="meta">{dataCurta(o.data)} · “{o.justificativa}”</div>
+          {gestor ? <Responder acao={avaliarJustificativa} fila="avaliarJustificativa" rotulo="Resposta à justificativa" campos={{ oc: o.id }} opcoes={PEDIDO('aceitar')} /> : resp()}
+        </div>
+      ))}
+      </MaisAtencao>
+    </>
+  );
+
   return (
     <main>
       <div className="cab">
@@ -141,36 +185,15 @@ export default async function Painel({ searchParams }) {
       {nada ? (
         <div className="tudo-dia"><Icone nome="check" tam={20} /> Tudo em dia. Nenhum pedido esperando.</div>
       ) : (
+        novo ? (
+          <AtencaoAbas prioritarias={aten.prioritarias} pessoas={aten.pessoas} podeConferir={!!a.conferir} avatares={avatares}>{pedidos}</AtencaoAbas>
+        ) : (
         <div className="card atencao atn">
           <h2>Precisa da sua atenção</h2>
-          {nPedidos > 0 && <div id="pedidos" className="alvo-ancora" />}
-          {aten.pessoas.some((p) => p.atrasadas.length) && <div id="atrasadas" className="alvo-ancora" />}
-          {/* @decisao 26/11: só os 2 primeiros itens à vista; o resto abre no botão "Ver mais precisa de atenção (N)". */}
-          <MaisAtencao visiveis={2}>
-          {(adiamentos || []).map((a) => (
-            <div key={a.id} id={`a-${a.id}`} className="tarefa pedido alvo">
-              <div className="tt">{nome[a.membro_id]} pediu adiamento: {a.oc?.tarefa?.titulo}</div>
-              <div className="meta">{dataCurta(a.oc?.data || hoje)} → {dataCurta(a.nova_data)}{a.nova_hora ? ' ' + a.nova_hora.slice(0, 5) : ''} · “{a.motivo}”</div>
-              {gestor ? <Responder acao={responderAdiamento} fila="responderAdiamento" rotulo="Resposta ao pedido de adiamento" campos={{ id: a.id }} opcoes={PEDIDO('aprovar')} /> : resp()}
-            </div>
-          ))}
-          {(propostas || []).map((p) => (
-            <div key={p.id} id={`p-${p.id}`} className="tarefa pedido alvo">
-              <div className="tt">{nome[p.membro_id]} propôs outro tempo de tela para {dataCurta(p.data)}</div>
-              <div className="meta">{textoPrevisto({ ...p, formato: p.min_total != null ? 'total' : 'aparelho' }, fmtMin)} · “{p.motivo}”</div>
-              {gestor ? <Responder acao={responderTela} fila="responderTela" rotulo="Resposta sobre tempo de tela" campos={{ id: p.id }} opcoes={PEDIDO('aprovar')} /> : resp()}
-            </div>
-          ))}
-          {justif.map(({ o }) => (
-            <div key={o.id} id={`j-${o.id}`} className="tarefa alvo">
-              <div className="tt">{nome[o.membro_id]} justificou: {o.tarefa?.titulo}</div>
-              <div className="meta">{dataCurta(o.data)} · “{o.justificativa}”</div>
-              {gestor ? <Responder acao={avaliarJustificativa} fila="avaliarJustificativa" rotulo="Resposta à justificativa" campos={{ oc: o.id }} opcoes={PEDIDO('aceitar')} /> : resp()}
-            </div>
-          ))}
-          </MaisAtencao>
+          {pedidos}
           <AtencaoPessoas prioritarias={aten.prioritarias} pessoas={aten.pessoas} podeConferir={!!a.conferir} />
         </div>
+        )
       )}
 
       {/* U30 e U31: os 4 números em 2 por 2, e cada um abre o que conta. */}

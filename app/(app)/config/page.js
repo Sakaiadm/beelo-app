@@ -1,12 +1,14 @@
 // @arquivo  page.js: menu de Cadastros: pessoas, famílias e grupos (categorias não são mais cadastradas: vêm prontas).
 // @tipo     tela
-// @usa      app/(app)/config/contas, rpc ra_admin_familias, lib/sessao, components/Icone, components/GuiaChave, components/DesafiosChave
+// @usa      app/(app)/config/contas, rpc ra_admin_familias, lib/sessao, lib/layout, components/Icone, components/GuiaChave, components/DesafiosChave, components/LayoutChave
 // @usado-por Next.js (rota /config)
 import Link from 'next/link';
 import { exigirGestor } from '@/lib/sessao';
 import Icone from '@/components/Icone';
 import GuiaChave from '@/components/GuiaChave';
 import DesafiosChave from '@/components/DesafiosChave';
+import LayoutChave from '@/components/LayoutChave';
+import { layoutEscolhido } from '@/lib/layout';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +31,7 @@ export default async function Config({ searchParams }) {
   // @rpc ra_relatos_lista (SQL 0033): só o administrador geral. Sem o SQL, volta vazio e segue.
   const nRel = superAdmin ? ((await supabase.rpc('ra_relatos_lista')).data || []).filter((r) => r.status === 'novo').length : 0;
   const n = membros.length;
+  const layout = superAdmin ? await layoutEscolhido() : 'atual';
   return (
     <main className="estreito">
       <div className="cab"><div><h1 className="titulo">Cadastros</h1></div></div>
@@ -42,6 +45,8 @@ export default async function Config({ searchParams }) {
       {superAdmin && <GuiaChave familiaId={familia.id} ligado={familia.guia_mel === true} />}
       {/* @decisao 30/11 Thomas: chave dos Desafios à mão (antes só nos Ajustes dos desafios). */}
       {superAdmin && <DesafiosChave ligado={familia.desafios_beta === true} />}
+      {/* @decisao 02/12 Thomas: seletor do layout novo por etapas (só administrador geral; ver lib/layout.js). */}
+      {superAdmin && <LayoutChave atual={layout} />}
     </main>
   );
 }
