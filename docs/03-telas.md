@@ -2,7 +2,7 @@
 
 Gerado a partir dos cabeçalhos `@arquivo` de cada tela. Rotas com `(app)` na pasta exigem login (grupo de rotas do Next.js; o `(app)` não aparece no endereço).
 
-Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e começa chamando `exigirMembro()` ou `exigirGestor()` de `lib/sessao.js`.
+Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e começa chamando `exigirMembro()` ou `exigirGestor()` de `lib/sessao.js`. Barra de cima (03/12, para todos, claro e escuro): degradê do azul oficial #124A9E para #1a6fe0 com sombra embaixo e logo branca (seção "Barra de cima, opção B" do `app/globals.css`).
 
 | Rota | Arquivo | O que faz | Banco que usa |
 |---|---|---|---|
@@ -88,7 +88,7 @@ Os mais importantes: `Tarefa.js` (cartão de tarefa), `TarefaForm.js`, `Form.js`
 
 ## Botões em abas e faixas que rolam (01/12)
 - Todo seletor em abas (`.seg`, em `app/globals.css`, seção "Contornos dos botões") tem contorno e sombrinha suave; o marcado fica azul cheio. Vale no claro e no escuro (variáveis `--bt-*`).
-- Faixas de nomes que podem rolar de lado usam `components/SegRola.js` (bolinha azul com setinha nas pontas): Tempo de tela, Agenda, Hoje, Relatórios, Mural, Novo desafio e abas de pessoa.
+- Faixas de nomes que podem rolar de lado usam `components/SegRola.js` (bolinha azul com setinha nas pontas; desde 03/12 trilho cinza e cada nome numa casinha de fundo leve, sem contorno, seção "Faixa de nomes em casinhas" do `app/globals.css`): Tempo de tela, Agenda, Hoje, Relatórios, Mural, Novo desafio e abas de pessoa.
 - Nova tarefa, "Termina em": começa como "Nunca ›" dentro da caixa; ao tocar vira a data, com um ✕ pequeno dentro do campo, no lugar do ⌄, para voltar a "Nunca"; a data aparece inteira (dd/mm/aaaa) e nada é empurrado para o lado.
 - Sugestões: abas de idade usam `.seg.ajusta` para o nome "Adolescente" caber inteiro.
 - Tempo de tela (01/12): título com setinha de voltar para a Agenda (`components/Voltar.js`) e ⓘ com o resumo do que é o tempo de tela, incluindo o print/foto do celular e do computador (até 1 hora antes). A foto continua opcional no servidor; só o texto explica.
