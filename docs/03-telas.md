@@ -2,7 +2,7 @@
 
 Gerado a partir dos cabeçalhos `@arquivo` de cada tela. Rotas com `(app)` na pasta exigem login (grupo de rotas do Next.js; o `(app)` não aparece no endereço).
 
-Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e começa chamando `exigirMembro()` ou `exigirGestor()` de `lib/sessao.js`.
+Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e começa chamando `exigirMembro()` ou `exigirGestor()` de `lib/sessao.js`. Barra de cima (03/12, para todos, claro e escuro): degradê do azul oficial #124A9E para #1a6fe0 com sombra embaixo e logo branca (seção "Barra de cima, opção B" do `app/globals.css`).
 
 | Rota | Arquivo | O que faz | Banco que usa |
 |---|---|---|---|

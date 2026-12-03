@@ -1844,3 +1844,15 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 :root:not([data-theme="claro"]) .agn .mini2::before { left: 7px; top: 7px; bottom: 7px; }
 :root:not([data-theme="claro"]) .agn .cal a.n4, :root:not([data-theme="claro"]) .agn .cal a.n4 small { color: #0d2a18; }
 }
+
+/* ═══ SEÇÃO: Barra de cima, opção B (03/12 Thomas: "é o B e pode usar como padrão para o aplicativo") ═══
+   @decisao a barra deixa de ser azul lisa (da mesma cor dos cartões, parecia que tudo flutuava): degradê do azul oficial
+   #124A9E para #1a6fe0, com sombra embaixo, no claro e no escuro. No escuro a logo volta a ser branca, para ler no azul.
+   Prévia: https://claude.ai/artifact/TCMht7rr6d8AHaurdseJHL */
+.topo { position: relative; z-index: 5; background: linear-gradient(100deg, #124A9E, #1a6fe0); box-shadow: 0 6px 14px -6px rgba(10,30,70,.55); }
+:root[data-theme="escuro"] .topo { box-shadow: 0 8px 16px -6px rgba(0,0,0,.7); }
+:root[data-theme="escuro"] { --logo-topo: #ffffff; --topo-txt: #eef4fe; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]) .topo { box-shadow: 0 8px 16px -6px rgba(0,0,0,.7); }
+  :root:not([data-theme="claro"]) { --logo-topo: #ffffff; --topo-txt: #eef4fe; }
+}
