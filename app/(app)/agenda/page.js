@@ -1,6 +1,7 @@
 // @arquivo  page.js: Agenda em três formatos (Dia, Semana, Mês), com abas por pessoa e lápis para editar.
 // @tipo     tela
-// @usa      lib/sessao, lib/papeis, lib/jeito, lib/dados, lib/util, components/Icone, components/Calendario, components/Tarefa, components/RolagemSemana
+// @usa      lib/sessao, lib/papeis, lib/jeito, lib/dados, lib/util, lib/layout, lib/avatar, components/Icone, components/Calendario, components/Tarefa, components/RolagemSemana, components/AgendaNova
+// @decisao  03/12: com o seletor "Layout do app (teste)" em Novo (só administrador geral), a mesma Agenda é desenhada por components/AgendaNova.js.
 // @usado-por Next.js (rota /agenda)
 import { exigirMembro } from '@/lib/sessao';
 import { acesso, ehAcompanhado } from '@/lib/papeis';
@@ -13,13 +14,17 @@ import Calendario from '@/components/Calendario';
 import Tarefa from '@/components/Tarefa';
 import RolagemSemana from '@/components/RolagemSemana';
 import SegRola from '@/components/SegRola';
+import AgendaNova from '@/components/AgendaNova';
+import { layoutNovo } from '@/lib/layout';
+import { urlsAvatares } from '@/lib/avatar';
 
 export const dynamic = 'force-dynamic';
 
 // Formato da Agenda que o Thomas aprovou (24/11): abas Dia, Semana e Mês, pessoas em abas e Nova tarefa no alto.
 export default async function Agenda({ searchParams }) {
   const sp = await searchParams;
-  const { supabase, eu, membros, gestor, familia: fam } = await exigirMembro();
+  const { supabase, eu, membros, gestor, familia: fam, superAdmin } = await exigirMembro();
+  const novo = await layoutNovo(superAdmin);
   const hoje = hojeISO();
   const v = ['dia', 'semana', 'mes'].includes(sp.v) ? sp.v : 'semana';
   const d = /^\d{4}-\d{2}-\d{2}$/.test(sp.d || '') ? sp.d : hoje;
@@ -65,8 +70,26 @@ export default async function Agenda({ searchParams }) {
 
   const cartao = (x) => (
     <Tarefa key={x.o.id} oc={x.o} st={x.st} dono={x.o.membro_id === eu.id} quemMarca={nome[x.o.membro_id]} gestor={gestor} confere={a.conferir} familia={eu.familia_id}
-              editarHref={x.o.tarefa?.especial === 'tela' ? (gestor ? `/tela?m=${x.o.membro_id}` : null) : gestor || (x.o.tarefa?.criada_por === eu.id && x.o.membro_id === eu.id) ? `/tarefas/${x.o.tarefa_id}/editar?${new URLSearchParams({ d, volta: qs({}) })}` : null} fotoUrl={fotos[x.o.foto_path]} hoje={hoje} tela={telaDados[x.o.id]} crianca={!gestor && visaoCrianca(eu)} />
+              editarHref={x.o.tarefa?.especial === 'tela' ? (gestor ? `/tela?m=${x.o.membro_id}` : null) : gestor || (x.o.tarefa?.criada_por === eu.id && x.o.membro_id === eu.id) ? `/tarefas/${x.o.tarefa_id}/editar?${new URLSearchParams({ d, volta: qs({}) })}` : null} fotoUrl={fotos[x.o.foto_path]} hoje={hoje} tela={telaDados[x.o.id]} crianca={!gestor && visaoCrianca(eu)}
+              lembrar={novo && gestor && x.o.membro_id !== eu.id ? { em: x.o.lembrado_em || null } : null} />
   );
+
+  const novaHref = `/tarefas/nova?${new URLSearchParams({ d: d < hoje ? hoje : d, volta: qs({}), ...(filtroM && gestor ? { m: filtroM } : {}) })}`;
+
+  // ═══ SEÇÃO: Layout novo (etapa 3) ═══
+  if (novo) {
+    // Bolinha de cada pessoa na sanfona do Dia: foto, desenho ou inicial na cor dela (igual ao Painel).
+    let avatares = {};
+    if (v === 'dia' && veTodos && !filtroM) {
+      const urls = await urlsAvatares(supabase, pessoas.map((m) => m.avatar));
+      avatares = Object.fromEntries(pessoas.map((m) => [m.id, { cor: m.cor || '#1a6fe0', avatar: m.avatar || null, url: urls[m.avatar] || null }]));
+    }
+    return (
+      <AgendaNova v={v} d={d} hoje={hoje} emHoje={emHoje} passo={passo} de={de} ate={ate} qs={qs} lista={lista} pessoas={pessoas} eu={eu}
+        filtroM={filtroM} veTodos={veTodos} nome={nome} porDia={porDia} cartao={cartao} novaHref={novaHref} ordem={ordem} avatares={avatares}
+        aviso={sp.aviso === 'amanha' ? 'Tarefa salva. Como o horário de hoje já passou, ela começa amanhã.' : ''} />
+    );
+  }
 
   return (
     <main className="agenda-tela">
@@ -74,7 +97,7 @@ export default async function Agenda({ searchParams }) {
         <div className="tit"><h1 className="titulo">Agenda</h1>{emHoje
           ? <span className="hoje-peq on" aria-current="date" title="Você está vendo hoje">Hoje</span>
           : <Link prefetch={false} className="hoje-peq" href={qs({ d: hoje })} title="Voltar para hoje">Hoje</Link>}</div>
-        <Link prefetch={false} className="btn" href={`/tarefas/nova?${new URLSearchParams({ d: d < hoje ? hoje : d, volta: qs({}), ...(filtroM && gestor ? { m: filtroM } : {}) })}`}><Icone nome="mais" tam={18} cor="#fff" />Tarefa</Link>
+        <Link prefetch={false} className="btn" href={novaHref}><Icone nome="mais" tam={18} cor="#fff" />Tarefa</Link>
       </div>
       {sp.aviso === 'amanha' && <div className="aviso ok" role="status">Tarefa salva. Como o horário de hoje já passou, ela começa amanhã.</div>}
       <div className="seg" role="tablist" aria-label="Visão">
