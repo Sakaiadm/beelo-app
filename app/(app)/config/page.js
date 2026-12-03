@@ -31,7 +31,7 @@ export default async function Config({ searchParams }) {
   // @rpc ra_relatos_lista (SQL 0033): só o administrador geral. Sem o SQL, volta vazio e segue.
   const nRel = superAdmin ? ((await supabase.rpc('ra_relatos_lista')).data || []).filter((r) => r.status === 'novo').length : 0;
   const n = membros.length;
-  const layout = superAdmin ? await layoutEscolhido() : 'atual';
+  const layout = superAdmin ? await layoutEscolhido() : 'novo';
   return (
     <main className="estreito">
       <div className="cab"><div><h1 className="titulo">Cadastros</h1></div></div>
