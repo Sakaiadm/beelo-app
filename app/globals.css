@@ -1734,3 +1734,113 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .atn2 .foto2 { display: block; margin-top: 10px; border-radius: 10px; overflow: hidden; }
 .atn2 .foto2 img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
 .atn2 .at-leg { background: var(--cartao); border-color: var(--borda); }
+
+/* ═══ SEÇÃO: Layout novo, etapa 3 (03/12 Thomas, "pode aplicar"): Agenda (components/AgendaNova.js) ═══
+   @cuidado tudo fica dentro de .agn, que só aparece com o seletor "Layout do app (teste)" em Novo (só administrador geral).
+   O cartão reaproveita o .atn2 da etapa 1 (cabeçalho azul, sanfona .pes2/.acc2). Prévia aprovada: versão 15. */
+:root { --n2-sep: #cfd9e8; --n2-trilho: #e8eef7; }
+.agn .tp3 { display: flex; align-items: center; gap: 10px; margin: 2px 2px 14px; }
+.agn .tp3 .titulo { margin: 0; }
+.agn .hj3 { display: inline-flex; align-items: center; gap: 4px; padding: 5px 14px; border-radius: 999px; font-size: var(--f-apoio); font-weight: 800; background: #1a6fe0; color: #fff; border: 2px solid #1a6fe0; text-decoration: none; white-space: nowrap; }
+.agn .hj3:not(.on) { background: transparent; color: var(--azul); border-color: var(--azul); }
+.agn .hj3.on { cursor: default; }
+.agn .tr3 { margin-left: auto; flex: none; gap: 6px; border-radius: 14px; padding: 0 16px; background: #1a6fe0; color: #fff; font-weight: 800; box-shadow: 0 8px 16px -10px rgba(26,111,224,.9); }
+.agn .ag2 .hd2 { padding: 14px 14px 0; }
+.agn .nv3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.agn .nv3 .st { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; }
+.agn .nv3 .dt { flex: 1; min-width: 0; text-align: center; font-weight: 800; font-size: var(--f-cartao); color: #fff; letter-spacing: -.01em; }
+.agn .nv3 .dt::first-letter { text-transform: uppercase; }
+.agn .tabs2 a { flex: 1; min-width: 0; text-align: center; border-radius: 14px 14px 0 0; padding: 11px 4px 10px; background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: var(--f-apoio); text-decoration: none; }
+.agn .tabs2 a.on { background: var(--cartao); color: var(--azul); font-weight: 800; }
+.agn .ag2 .bd2 { padding: 10px 12px 14px; }
+/* Faixa de pessoas: trilho cinza, escolhida azul, bolinha azul com setinha nas pontas (regra do Thomas 03/12). */
+.agn .rola-wrap { margin-bottom: 12px; }
+.agn .seg.pessoas { background: var(--n2-trilho); border: 0; border-radius: 14px; padding: 4px; gap: 4px; }
+.agn .seg.pessoas > a { background: transparent; box-shadow: none; color: var(--cinza); font-weight: 600; border-radius: 10px; padding: 8px 14px; }
+.agn .seg.pessoas > a.on { background: #1a6fe0; color: #fff; font-weight: 800; box-shadow: 0 4px 10px -6px rgba(26,111,224,.9); }
+.agn .seta-rola { width: 34px; height: 34px; background: #1a6fe0; color: #fff; font-size: 22px; font-weight: 800; line-height: 1; box-shadow: 0 0 0 4px var(--n2-trilho), 0 4px 10px -4px rgba(19,32,58,.5); }
+.agn .seta-rola.e { left: 2px; }
+.agn .seta-rola.d { right: 2px; }
+/* Dia: sanfona por pessoa ("1 de 4" e atrasadas em vermelho à direita). */
+.agn .acc2 .fx { flex: none; width: 50px; text-align: right; font-size: var(--f-etq); font-weight: 700; color: var(--cinza); }
+.agn .pes2:first-of-type { margin-top: 0; }
+/* Tarefa do Dia: sem caixinha, filete de cor à esquerda e risquinho cinza mais forte entre uma e outra. */
+.agn .tarefa, .agn .tarefa.feita, .agn .tarefa.atrasada, .agn .tarefa.pedido { position: relative; background: transparent; border: 0; border-bottom: 2px solid var(--n2-sep); border-radius: 0; margin: 0; padding: 8px 2px 8px 14px; }
+.agn .tarefa:last-child { border-bottom: 0; }
+.agn .tarefa::before { content: ""; position: absolute; left: 2px; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--azul); }
+.agn .tarefa.feita::before { background: var(--n2-verd); }
+.agn .tarefa.prio::before { background: linear-gradient(#F5B82E, #f07c12); }
+.agn .tarefa.atrasada::before { background: linear-gradient(var(--n2-verm2), var(--n2-verm)); }
+.agn .selo-st.lemb { gap: 3px; background: var(--ok-fundo); color: #15803d; }
+.agn .sino-l { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--n2-lar); background: transparent; color: var(--n2-lar); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.agn .sino-l:disabled { opacity: .5; cursor: default; }
+/* Semana: colunas brancas, topo azul no dia escolhido, tarefas sem caixinha com risquinho entre elas. */
+.agn .rolavel { margin: 0 -12px; padding: 2px 12px 6px; }
+.agn .semana { gap: 10px; }
+.agn .semana .dia { display: block; color: var(--texto); text-decoration: none; background: var(--cartao); border: 0; box-shadow: inset 0 0 0 1.5px var(--borda); border-radius: 18px; padding: 0 0 8px; overflow: hidden; min-height: 140px; }
+.agn .semana .dia.sel { box-shadow: inset 0 0 0 2px var(--azul); }
+.agn .semana .dia h3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 9px 10px; font-size: var(--f-apoio); font-weight: 800; text-transform: capitalize; }
+.agn .semana .dia h3 small { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--fundo); color: var(--cinza); text-transform: none; white-space: nowrap; }
+.agn .semana .dia.sel h3 { background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
+.agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); color: #fff; }
+.agn .semana .livre { padding: 6px 10px; font-size: var(--f-etq); color: var(--cinza); }
+.agn .mini2 { position: relative; margin: 6px 8px 0; padding: 6px 4px 6px 11px; font-size: 12.5px; line-height: 1.3; }
+.agn .mini2::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: var(--azul); }
+.agn .mini2.ok::before { background: var(--n2-verd); }
+.agn .mini2.prio::before { background: linear-gradient(#F5B82E, #f07c12); width: 4px; }
+.agn .mini2.atr::before { background: var(--n2-verm); }
+.agn .mini2 + .mini2 { margin-top: 12px; }
+.agn .mini2 + .mini2::after { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 2px; border-radius: 2px; background: var(--n2-sep); }
+.agn .mini2 strong { display: block; font-weight: 800; font-size: 12px; }
+.agn .mini2.atr strong { color: var(--n2-verm); }
+.agn .mini2 .t { display: block; }
+.agn .mini2 .t svg { vertical-align: -1px; margin-right: 3px; }
+.agn .mini2.ok .t { text-decoration: line-through; color: var(--cinza); }
+.agn .mini2 small { display: block; color: var(--cinza); font-size: 11.5px; }
+/* Mês: as setas e o nome do mês ficam no cabeçalho azul; só verde (tudo feito), vermelho claro (falta) e contorno azul (hoje). */
+.agn .cal-cab, .agn .cal + .legenda, .agn .legenda { display: none; }
+.agn .cal { gap: 5px; }
+.agn .cal a { border: 0; border-radius: 12px; background: var(--fundo); font-weight: 800; }
+.agn .cal a small { color: var(--cinza); }
+.agn .cal a.n1 { background: var(--erro-fundo); color: var(--n2-verm); }
+.agn .cal a.n1 small { color: var(--n2-verm); }
+.agn .cal a.n4 { background: var(--n2-verd); color: #fff; }
+.agn .cal a.n4 small { color: #fff; }
+.agn .cal a.hoje { box-shadow: inset 0 0 0 2.5px var(--azul); }
+.agn .cal a.sel { outline: 0; }
+.agn .leg2 { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--cinza); }
+.agn .leg2 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.agn .leg2 .lg-atr { background: var(--n2-verm); }
+.agn .leg2 .lg-fazer { background: var(--azul); }
+.agn .leg2 .lg-ok { background: var(--n2-verd); }
+.agn .leg2 .lg-prio { background: linear-gradient(#F5B82E, #f07c12); }
+.agn .leg2 .lg-falta { background: var(--erro-fundo); box-shadow: inset 0 0 0 1px var(--n2-verm); }
+.agn .leg2 .lg-hoje { box-shadow: inset 0 0 0 2px var(--azul); }
+
+/* Escuro: azul oficial da marca no cabeçalho (#124A9E para #1a6fe0, pedido do Thomas 03/12), título aberto da sanfona no mesmo fundo do fechado, Semana em caixinhas. */
+:root[data-theme="escuro"] { --n2-hd-a: #124A9E; --n2-hd-b: #1a6fe0; --n2-sep: #34476b; --n2-trilho: #23314d; }
+:root[data-theme="escuro"] .agn .hj3.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; }
+:root[data-theme="escuro"] .agn .hj3:not(.on) { color: #5b9bff; border-color: #5b9bff; }
+:root[data-theme="escuro"] .agn .pes2.on .acc2 { background: var(--fundo); }
+:root[data-theme="escuro"] .agn .selo-st.lemb { color: var(--n2-verd); }
+:root[data-theme="escuro"] .agn .semana .dia { background: var(--fundo); box-shadow: none; }
+:root[data-theme="escuro"] .agn .semana .dia.sel { box-shadow: inset 0 0 0 2px #5b9bff; }
+:root[data-theme="escuro"] .agn .semana .dia h3 small { background: var(--cartao); }
+:root[data-theme="escuro"] .agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); }
+:root[data-theme="escuro"] .agn .mini2 { background: var(--cartao); border-radius: 12px; padding: 7px 8px 7px 15px; }
+:root[data-theme="escuro"] .agn .mini2::before { left: 7px; top: 7px; bottom: 7px; }
+:root[data-theme="escuro"] .agn .cal a.n4, :root[data-theme="escuro"] .agn .cal a.n4 small { color: #0d2a18; }
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="claro"]) { --n2-hd-a: #124A9E; --n2-hd-b: #1a6fe0; --n2-sep: #34476b; --n2-trilho: #23314d; }
+:root:not([data-theme="claro"]) .agn .hj3.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; }
+:root:not([data-theme="claro"]) .agn .hj3:not(.on) { color: #5b9bff; border-color: #5b9bff; }
+:root:not([data-theme="claro"]) .agn .pes2.on .acc2 { background: var(--fundo); }
+:root:not([data-theme="claro"]) .agn .selo-st.lemb { color: var(--n2-verd); }
+:root:not([data-theme="claro"]) .agn .semana .dia { background: var(--fundo); box-shadow: none; }
+:root:not([data-theme="claro"]) .agn .semana .dia.sel { box-shadow: inset 0 0 0 2px #5b9bff; }
+:root:not([data-theme="claro"]) .agn .semana .dia h3 small { background: var(--cartao); }
+:root:not([data-theme="claro"]) .agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); }
+:root:not([data-theme="claro"]) .agn .mini2 { background: var(--cartao); border-radius: 12px; padding: 7px 8px 7px 15px; }
+:root:not([data-theme="claro"]) .agn .mini2::before { left: 7px; top: 7px; bottom: 7px; }
+:root:not([data-theme="claro"]) .agn .cal a.n4, :root:not([data-theme="claro"]) .agn .cal a.n4 small { color: #0d2a18; }
+}

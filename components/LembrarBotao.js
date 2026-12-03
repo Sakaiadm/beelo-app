@@ -2,7 +2,7 @@
 // @arquivo  LembrarBotao.js: botão "Lembrar" numa tarefa atrasada (manda aviso no celular).
 // @tipo     componente
 // @usa      app/acoes, components/Icone
-// @usado-por app/(app)/painel/page.js
+// @usado-por app/(app)/painel/page.js (o sininho da Agenda nova fica em components/Tarefa.js)
 // @cuidado  a regra das 2 horas vale também no banco (ra_lembrar_tarefa); aqui só mostramos o estado.
 import { useState } from 'react';
 import { lembrarTarefa } from '@/app/acoes';

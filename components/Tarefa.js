@@ -5,13 +5,15 @@
 // @usa      ./HorarioCampo, ./Icone, ./Form, ./Foto, app/acoes, lib/util, ./Motivos, ./Responder, lib/respostas, lib/fila, lib/festa, ./TelaForms
 // @usado-por app/(app)/agenda/page.js, app/(app)/hoje/page.js
 // @cuidado  é a peça mais usada do app; mexer aqui afeta Hoje, Agenda e Painel.
+// @decisao  03/12 Thomas (Agenda nova): com a prop `lembrar`, a tarefa atrasada de outra pessoa ganha o sininho laranja do Painel;
+//           depois de lembrar, a própria tarefa mostra a etiqueta "Lembrado às 16:40". Sem a prop, nada muda.
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import HorarioCampo from './HorarioCampo';
 import Icone from './Icone';
 import Form from './Form';
 import Foto from './Foto';
-import { concluir, trocarFoto, cheguei, desfazer, justificar, pedirAdiamento, adiarLivre, definirHorario, conferir } from '@/app/acoes';
+import { concluir, trocarFoto, cheguei, desfazer, justificar, pedirAdiamento, adiarLivre, definirHorario, conferir, lembrarTarefa } from '@/app/acoes';
 import { CORES_CAT, STATUS_TXT, hhmm, DIAS, diaSemana, addDias } from '@/lib/util';
 import Motivos from './Motivos';
 import Responder from './Responder';
@@ -26,7 +28,11 @@ const ICONE_STATUS = {
   adiada: ['relogio', 'var(--cinza)'], pendente: ['circulo', 'var(--cinza)'],
 };
 
-export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, familia, fotoUrl, nomeMembro, hoje, editarHref, quemMarca, ultima, tela, crianca, dia }) {
+// @regra o banco só deixa lembrar a mesma tarefa de novo depois de 2 horas (ra_lembrar_tarefa); até lá fica só a etiqueta.
+const DUAS_HORAS = 2 * 60 * 60 * 1000;
+const horaMin = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' });
+
+export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, familia, fotoUrl, nomeMembro, hoje, editarHref, quemMarca, ultima, tela, crianca, dia, lembrar = null }) {
   const [aba, setAba] = useState(null);
   const [festa, setFesta] = useState(false);
   const [fotoPronta, setFotoPronta] = useState(false); // foto já enviada, pronta para concluir ou trocar
@@ -45,6 +51,19 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const [aviso, setAviso] = useState('');
   const [aberto, setAberto] = useState(false);
   const [quando, setQuando] = useState(null);
+  // Sininho (só na Agenda nova): hora do último lembrete, vinda do banco ou do toque agora.
+  const [lembradoEm, setLembradoEm] = useState(lembrar?.em || null);
+  const [lembrando, setLembrando] = useState(false);
+  const lembradoRecente = !!lembrar && !!lembradoEm && Date.now() - new Date(lembradoEm).getTime() < DUAS_HORAS;
+  const tocarSino = async () => {
+    setLembrando(true); setAviso('');
+    const fd = new FormData(); fd.set('oc', oc.id);
+    try {
+      const r = await lembrarTarefa(null, fd);
+      if (r?.ok) setLembradoEm(new Date().toISOString()); else setAviso(r?.erro || 'Não consegui enviar. Tente de novo.');
+    } catch { setAviso('Sem internet. Tente de novo.'); }
+    setLembrando(false);
+  };
   const cat = oc.tarefa?.categoria;
   const [fundo, letra] = CORES_CAT[cat?.cor] || CORES_CAT.cinza;
   const feita = st === 'cumprida' || st === 'cumprida_atraso';
@@ -70,7 +89,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
     : st !== 'pendente' ? [STATUS_TXT[st], 'aviso'] : null;
 
   return (
-    <div ref={ref} id={`t-${oc.id}`} className={`tarefa ${feita ? 'feita' : ''} ${atrasada ? 'atrasada' : ''} ${festa ? 'festa' : ''}`}>
+    <div ref={ref} id={`t-${oc.id}`} className={`tarefa ${feita ? 'feita' : ''} ${atrasada ? 'atrasada' : ''} ${oc.tarefa?.prioritaria ? 'prio' : ''} ${festa ? 'festa' : ''}`}>
       <div className="topo-t" onClick={(e) => { if (!e.target.closest('button, a, form, input, textarea, label')) setAberto(!aberto); }}>
         {mostraCheguei ? (
           <span className={`circulo${crianca ? ' grande' : ''}`}><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} rotulo="Ainda não chegou" /></span>
@@ -99,6 +118,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
               {chegada && <span className="selo-st conf">Chegada</span>}
               {temHora && <span className="tg cz">{chegada ? `Esperado ${horario}` : horario}</span>}
               {selo && <span className={`selo-st ${selo[1]}`}>{selo[0]}</span>}
+              {lembradoRecente && <span className="selo-st lemb" role="status"><Icone nome="check" tam={13} />Lembrado às {horaMin(lembradoEm)}</span>}
               {oc.foto_trocada_em && !oc.conferido && (gestor || confere) && !dono && <span className="tg cz">foto trocada {new Date(oc.foto_trocada_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}</span>}
               {cat && <span className="pilula" style={{ background: fundo, color: letra }}>{cat.nome}</span>}
             </div>
@@ -106,6 +126,9 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
           {oc.tarefa?.exige_justificativa && atrasada && oc.data < hoje && !oc.justificativa && dono && <div className="meta" style={{ color: 'var(--erro)', fontWeight: 600 }}>Justifique o atraso para poder concluir.</div>}
         </div>
         {fotoUrl && <img src={fotoUrl} alt="" className="foto-mini" style={{ width: 44, height: 44 }} />}
+        {lembrar && atrasada && !lembradoRecente && (
+          <button type="button" className="sino-l" disabled={lembrando} onClick={tocarSino} aria-label={`Lembrar ${quemMarca || 'a pessoa'} no celular`} title="Lembrar"><Icone nome="sino" tam={20} /></button>
+        )}
         <button type="button" className={`abre ${aberto ? 'on' : ''}`} onClick={() => setAberto(!aberto)} aria-expanded={aberto}
           aria-label={`${aberto ? 'Fechar' : 'Ver'} detalhes de ${oc.tarefa?.titulo}`} title={aberto ? 'Fechar detalhes' : 'Ver detalhes'}><Icone nome="baixo" tam={22} /></button>
       </div>
