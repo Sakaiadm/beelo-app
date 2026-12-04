@@ -1784,19 +1784,19 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .semana .dia.sel h3 { background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
 .agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); color: #fff; }
 .agn .semana .livre { padding: 6px 10px; font-size: var(--f-etq); color: var(--cinza); }
-.agn .mini2 { position: relative; margin: 6px 8px 0; padding: 6px 4px 6px 11px; font-size: 12.5px; line-height: 1.3; }
+.agn .mini2 { position: relative; margin: 6px 8px 0; padding: 6px 4px 6px 11px; font-size: var(--f-apoio); line-height: 1.3; }
 .agn .mini2::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: var(--azul); }
 .agn .mini2.ok::before { background: var(--n2-verd); }
 .agn .mini2.prio::before { background: linear-gradient(#F5B82E, #f07c12); width: 4px; }
 .agn .mini2.atr::before { background: var(--n2-verm); }
 .agn .mini2 + .mini2 { margin-top: 12px; }
 .agn .mini2 + .mini2::after { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 2px; border-radius: 2px; background: var(--n2-sep); }
-.agn .mini2 strong { display: block; font-weight: 800; font-size: 12px; }
+.agn .mini2 strong { display: block; font-weight: 800; font-size: var(--f-apoio); }
 .agn .mini2.atr strong { color: var(--n2-verm); }
 .agn .mini2 .t { display: block; }
 .agn .mini2 .t svg { vertical-align: -1px; margin-right: 3px; }
 .agn .mini2.ok .t { text-decoration: line-through; color: var(--cinza); }
-.agn .mini2 small { display: block; color: var(--cinza); font-size: 11.5px; }
+.agn .mini2 small { display: block; color: var(--cinza); font-size: var(--f-etq); }
 /* Mês: as setas e o nome do mês ficam no cabeçalho azul; só verde (tudo feito), vermelho claro (falta) e contorno azul (hoje). */
 .agn .cal-cab, .agn .cal + .legenda, .agn .legenda { display: none; }
 .agn .cal { gap: 5px; }
