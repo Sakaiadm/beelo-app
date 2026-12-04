@@ -39,7 +39,7 @@ Toda tabela tem **RLS** (segurança por linha): cada pessoa só enxerga e mexe n
 
 Agrupadas pelo assunto (arquivo que chama entre parênteses):
 
-- **Quem sou eu:** `ra_eu`, `ra_meu_id`, `ra_minha_familia`, `ra_sou_gestor`, `ra_sou_super`, `ra_pode`, `ra_acompanha`, `ra_emails_grupo` (`lib/sessao.js`); `ra_sessao` (migração 0046) devolve tudo isso numa ida só, com as mesmas regras
+- **Quem sou eu:** `ra_eu`, `ra_meu_id`, `ra_minha_familia`, `ra_sou_gestor`, `ra_sou_super`, `ra_pode`, `ra_acompanha`, `ra_emails_grupo` (`lib/sessao.js`); `ra_sessao` (migração 0048) devolve tudo isso numa ida só, com as mesmas regras
 - **Família e pessoas:** `ra_criar_familia`, `ra_editar_familia`, `ra_cor_familia`, `ra_definir_responsavel`, `ra_vincular`, `ra_excluir_membro`, `ra_apagar_familia`, `ra_autorizar`, `ra_aceitar`, `ra_meu_avatar`, `ra_minha_cor`, `ra_meu_jeito` (`app/acoes.js`)
 - **Tarefas do dia:** `ra_gerar_ocorrencias`, `ra_concluir` / `ra_concluir2`, `ra_desfazer`, `ra_justificar`, `ra_avaliar_justificativa`, `ra_conferir`, `ra_conferir_auto`, `ra_definir_horario`, `ra_pedir_adiamento`, `ra_adiar_livre`, `ra_responder_adiamento`
 - **Tempo de tela:** `ra_tela_previsto_dia`, `ra_propor_tela`, `ra_responder_tela`, `ra_tela_ajustar_tarefa`

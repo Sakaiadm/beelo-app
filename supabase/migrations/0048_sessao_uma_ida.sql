@@ -1,4 +1,4 @@
--- @migracao 0046: função ra_sessao(), que devolve numa ida só ao banco tudo o que o topo de toda tela precisa
+-- @migracao 0048: função ra_sessao(), que devolve numa ida só ao banco tudo o que o topo de toda tela precisa
 -- @altera   nada em tabelas nem em dados; só cria a função ra_sessao. Seguro rodar de novo.
 -- @decisao  04/12 (desempenho): o topo de toda tela fazia 7 consultas ao mesmo tempo (ra_eu, pessoas, jeito de ver,
 --           avisos não lidos, grupo, administrador geral e e-mails). Nos registros do Supabase esse grupo levava
