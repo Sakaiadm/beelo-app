@@ -1,7 +1,8 @@
 // @arquivo  page.js: relatórios por período, pessoa, categoria e situação, com gráfico e impressão.
 // @tipo     tela
-// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, components/Imprimir
+// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, components/Imprimir, components/Icone
 // @usado-por Next.js (rota /relatorios)
+import Icone from '@/components/Icone';
 import { exigirMembro } from '@/lib/sessao';
 import { visaoCrianca } from '@/lib/jeito';
 import { acesso } from '@/lib/papeis';
@@ -138,10 +139,10 @@ export default async function Relatorios({ searchParams }) {
 
       {/* U45 e U47: resumo numa tela, com palavras simples. */}
       <div className="kpis k4">
-        <div className="kpi destaque"><small>Feitas</small><strong>{pct(feitas.length, validas.length)}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong><em>{feitas.length} de {plural(validas.length, 'tarefa', 'tarefas')}</em></div>
-        <div className="kpi"><small>No dia certo</small><strong>{noPrazo.length}</strong><em>{plural(feitas.length - noPrazo.length, 'feita depois do dia', 'feitas depois do dia')}</em></div>
-        <div className="kpi"><small>Feitas na hora marcada</small><strong>{disciplina}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong><em>de {plural(comHora.length, 'tarefa com horário', 'tarefas com horário')}</em></div>
-        <div className="kpi"><small>Adiamentos</small><strong>{(adis || []).length}</strong><em>{plural((adis || []).filter((a) => a.status === 'aprovado').length, 'aprovado', 'aprovados')}</em></div>
+        <div className="kpi destaque"><span className="kpi-ic" aria-hidden="true"><Icone nome="hoje" tam={19} /></span><small>Feitas</small><strong>{pct(feitas.length, validas.length)}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong><em>{feitas.length} de {plural(validas.length, 'tarefa', 'tarefas')}</em></div>
+        <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="agenda" tam={19} /></span><small>No dia certo</small><strong>{noPrazo.length}</strong><em>{plural(feitas.length - noPrazo.length, 'feita depois do dia', 'feitas depois do dia')}</em></div>
+        <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="relogio" tam={19} /></span><small>Feitas na hora marcada</small><strong>{disciplina}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong><em>de {plural(comHora.length, 'tarefa com horário', 'tarefas com horário')}</em></div>
+        <div className="kpi"><span className="kpi-ic mel" aria-hidden="true"><Icone nome="fala" tam={19} /></span><small>Adiamentos</small><strong>{(adis || []).length}</strong><em>{plural((adis || []).filter((a) => a.status === 'aprovado').length, 'aprovado', 'aprovados')}</em></div>
       </div>
 
       <details className="card rel-sec" open>
@@ -220,10 +221,10 @@ function TelaEvolucao({ e, maxSem, titulo, crianca }) {
     <div className="tela-ev">
       {titulo && <h3>{titulo}</h3>}
       <div className="kpis k4">
-        <div className="kpi"><small>Dentro do combinado</small><strong>{e.dentro} de {e.comPrev}</strong><em>dias com combinado</em></div>
-        <div className="kpi"><small>Média por dia</small><strong>{fmtMin(e.m)}</strong><em>{e.prevMedio != null ? `combinado ${fmtMin(e.prevMedio)}` : 'sem combinado'}</em></div>
-        {e.tend != null && !crianca && <div className="kpi"><small>Tendência</small><strong style={{ color: e.tend <= 0 ? 'var(--ok)' : 'var(--erro)' }}>{e.tend <= 0 ? '↓' : '↑'} {Math.abs(e.tend)}%</strong><em>{e.tend < 0 ? 'está diminuindo' : e.tend > 0 ? 'aumentou' : 'igual'} em relação ao período anterior</em></div>}
-        {e.totTarefas > 0 && <div className="kpi"><small>Lançou no horário</small><strong>{e.noHorario} de {e.totTarefas}</strong><em>{e.totTarefas - e.noHorario > 0 ? `${e.totTarefas - e.noHorario} com atraso ou sem lançar` : 'todos no horário'}</em></div>}
+        <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="escudo" tam={19} /></span><small>Dentro do combinado</small><strong>{e.dentro} de {e.comPrev}</strong><em>dias com combinado</em></div>
+        <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="tela" tam={19} /></span><small>Média por dia</small><strong>{fmtMin(e.m)}</strong><em>{e.prevMedio != null ? `combinado ${fmtMin(e.prevMedio)}` : 'sem combinado'}</em></div>
+        {e.tend != null && !crianca && <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="grafico" tam={19} /></span><small>Tendência</small><strong style={{ color: e.tend <= 0 ? 'var(--ok)' : 'var(--erro)' }}>{e.tend <= 0 ? '↓' : '↑'} {Math.abs(e.tend)}%</strong><em>{e.tend < 0 ? 'está diminuindo' : e.tend > 0 ? 'aumentou' : 'igual'} em relação ao período anterior</em></div>}
+        {e.totTarefas > 0 && <div className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="relogio" tam={19} /></span><small>Lançou no horário</small><strong>{e.noHorario} de {e.totTarefas}</strong><em>{e.totTarefas - e.noHorario > 0 ? `${e.totTarefas - e.noHorario} com atraso ou sem lançar` : 'todos no horário'}</em></div>}
       </div>
       {e.semanas.length > 0 && (<>
         <div className="grupo-titulo">Média por dia, em cada semana</div>

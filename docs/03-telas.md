@@ -99,5 +99,6 @@ Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. 
 
 - **Vidro na barra de cima e no menu de baixo**: a barra de cima mantém o degradê oficial (#124A9E para #1a6fe0) com um brilho leve; no celular o menu de baixo fica solto, com cantos redondos e fundo translúcido desfocado, e o item escolhido ganha um fundo azul clarinho.
 - **Etiquetas com borda**: `.selo-st` e as `.tg` de cor (vm, vd, mel) têm um contorno fino da cor da letra. No Painel, cada linha atrasada do cartão "Precisa da sua atenção" mostra a etiqueta "Atrasada". Os números na barra dos nomes continuam cheios.
-- **Ícone da categoria num quadradinho**: `components/CatIcone.js`, usado em `components/Tarefa.js` e nas linhas de `components/AtencaoAbas.js` (a categoria vem de `lib/atencao.js`). Os 4 cartões de número do Painel têm um ícone no canto (`.kpi-ic`).
+- **Ícone da categoria num quadradinho**: `components/CatIcone.js`, usado em `components/Tarefa.js` e nas linhas de `components/AtencaoAbas.js` (a categoria vem de `lib/atencao.js`). Os cartões de número do Painel e dos Relatórios têm um ícone no canto (`.kpi-ic`).
+- **Barra de energia no escuro**: as letras usam as cores claras das etiquetas (correção T15 dos testes de 03/12).
 
