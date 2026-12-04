@@ -21,8 +21,7 @@ function Item({ href, icone, titulo, sub, cor = '', mais = null }) {
         <span className={`icone-cad ${cor}`}><Icone nome={icone} tam={22} /></span>
         <span className="corpo"><b>{titulo}</b><small className="peq-cinza">{sub}</small></span>
       </Link>
-      <Link prefetch={false} href={mais.href} className="mais-redondo" aria-label={`Cadastrar ${mais.txt.toLowerCase()}`} title={`Cadastrar ${mais.txt.toLowerCase()}`}><Icone nome="mais" tam={20} /></Link>
-      <span className="seta" aria-hidden="true">›</span>
+      <Link prefetch={false} href={mais.href} className="btn peq"><Icone nome="mais" tam={16} cor="#fff" />{mais.txt}</Link>
     </div>
   );
   return (
@@ -49,7 +48,7 @@ export default async function Config({ searchParams }) {
       <div className="cab"><div><h1 className="titulo">Cadastros</h1></div></div>
       {sp?.nova && <div className="aviso ok" role="status">Família criada. Agora cadastre as pessoas.</div>}
       {superAdmin
-        ? <Item href="/config/familias" icone="familia" titulo="Grupos" sub={`${adm.data?.length ?? 0} grupos · só você vê`} mais={{ href: '/config/familias/nova', txt: 'Grupo' }} />
+        ? <Item href="/config/familias" icone="familia" titulo="Grupos" sub={`${adm.data?.length ?? 0} grupos · só você vê`} />
         : <Item href={`/config/familias/${familia.id}`} icone="familia" titulo="Meu grupo" sub={familia.nome} />}
       <Item href="/config/pessoas" icone="pessoa" cor="vd" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} mais={{ href: '/config/pessoas/nova', txt: 'Pessoa' }} />
       {superAdmin && <Item href="/config/relatos" icone="fala" cor="mel" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}

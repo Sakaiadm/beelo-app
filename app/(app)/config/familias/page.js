@@ -31,6 +31,7 @@ export default async function Familias({ searchParams }) {
       {error && <div className="aviso erro" role="alert">{error.message}</div>}
       {sp?.aviso === 'convite' && <div className="aviso ok" role="status">Grupo criado. Convite enviado por e-mail ao responsável.</div>}
       {sp?.aviso === 'semconvite' && <div className="aviso erro" role="alert">Grupo criado, mas o convite não saiu. Abra o grupo e toque em Enviar convite.</div>}
+      <Link prefetch={false} href="/config/familias/nova" className="btn" style={{ marginBottom: 14 }}><Icone nome="mais" tam={18} cor="#fff" />Grupo</Link>
       {lista.map((f) => {
         const pct = f.oc_30d ? Math.round((100 * f.cumpridas_30d) / f.oc_30d) : null;
         const av = (tam) => <FamiliaAvatar url={urls[f.avatar]} nome={f.nome} tam={tam} cor={corDe[f.id] || undefined} />;
