@@ -1,4 +1,4 @@
--- @arquivo trilha_correcoes_0312.sql: teste das correções dos testes de 03/12 (migrações 0044 em diante). Transação que termina em RAISE com o relatório.
+-- @arquivo trilha_correcoes_0312.sql: teste das correções dos testes de 03/12 (migrações 0044 a 0047). Transação que termina em RAISE com o relatório.
 -- @tipo    teste
 -- @cuidado Não deixa nada no banco: o RAISE do fim desfaz tudo. Os nomes dos casos (T1, T2, D3...) são os do relatório de 03/12.
 -- Uso: depois de bash testes/banco-local.sh, rode: psql -h /var/tmp/pgra -p 5499 -U postgres -d ra -f supabase/testes/trilha_correcoes_0312.sql
@@ -479,6 +479,200 @@ begin
   ok := public.ra_txt_falta(interval '14 minutes 20 seconds') = 'Daqui a 15 min' and public.ra_txt_falta(interval '59 minutes') = 'Daqui a 1 h'
     and public.ra_txt_falta(interval '7 minutes 30 seconds') = 'Daqui a 8 min' and public.ra_txt_falta(interval '50 seconds') = 'Daqui a pouco';
   r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T26b O tempo que falta é arredondado de 5 em 5 minutos (15 min, 1 h, 8 min, daqui a pouco)\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T27 (migração 0046): chegada e tempo de tela não são concluídos como tarefa comum ═══
+  delete from public.ra_notificacoes where familia_id = fam;
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, hora_inicio, especial, criada_por)
+  values (fam, 'Chegar na natação', A, 'pontual', hoje, time '07:30', 'chegada', G) returning id into tk1;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, hora_inicio, status) values (tk1, fam, A, hoje, time '07:30', 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente', concluida_em = null, conferido = null returning id into oc1;
+  update public.ra_tarefas set ativa = false where responsavel_id = A and especial = 'tela';
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, especial, criada_por)
+  values (fam, 'Lançar o tempo de tela', A, 'pontual', hoje, 'tela', G) returning id into tk2;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status) values (tk2, fam, A, hoje, 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente', concluida_em = null, conferido = null returning id into oc2;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin perform public.ra_concluir2(oc1, null, null); exception when others then get stacked diagnostics msg = message_text; ok := msg like 'Esta tarefa é de chegada%'; end;
+  execute 'reset role';
+  ok := ok and (select status from public.ra_ocorrencias where id = oc1) = 'pendente'
+    and not exists (select 1 from public.ra_notificacoes where familia_id = fam and titulo like '%concluiu%');
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T27a Chegada não é concluída como tarefa comum, e ninguém recebe "concluiu" (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin perform public.ra_concluir(oc1, null); exception when others then get stacked diagnostics msg = message_text; ok := msg like 'Esta tarefa é de chegada%'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T27b A função antiga (ra_concluir) também recusa a chegada (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin perform public.ra_concluir2(oc2, null, null); exception when others then get stacked diagnostics msg = message_text; ok := msg like 'Esta tarefa fica pronta quando o tempo de tela%'; end;
+  execute 'reset role';
+  ok := ok and (select status from public.ra_ocorrencias where id = oc2) = 'pendente';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T27c A tarefa de tempo de tela também não é concluída como tarefa comum (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- O caminho certo continua funcionando: o botão de chegada marca, grava a hora e avisa os Responsáveis.
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  perform public.ra_cheguei(oc1);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where familia_id = fam and para_membro = G and titulo like 'Caio chegou na natação, %';
+  ok := (select status from public.ra_ocorrencias where id = oc1) = 'cumprida' and n = 1;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T27d O botão de chegada continua marcando e avisando o Responsável (%s aviso)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- Tarefa comum continua sendo concluída como sempre.
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, criada_por) values (fam, 'Guardar a mochila', A, 'pontual', hoje, G) returning id into tk3;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status) values (tk3, fam, A, hoje, 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente', concluida_em = null, conferido = null returning id into oc2;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  perform public.ra_concluir2(oc2, null, null);
+  execute 'reset role';
+  ok := (select status from public.ra_ocorrencias where id = oc2) = 'cumprida';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T27e Tarefa comum continua sendo concluída normalmente\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T10 e D2 (migração 0047): as regras de lançar o tempo de tela valem também no banco ═══
+  -- Caio (Acompanhado) grava direto na tabela, como quem conhece o caminho técnico. tk2 é a tarefa "Lançar o tempo de tela" dele (do T27).
+  v := fam::text || '/' || A::text || '/print-da-trilha.jpg';
+  update public.ra_tarefas set hora_inicio = null, hora_fim = null where id = tk2;
+  delete from public.ra_tela_real where membro_id in (A, G, vo_id);
+  -- T10a: dia que ainda vem, e o próprio dia de hoje.
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje + 1, 30, 30, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Só dá para lançar o tempo de tela de ontem.'; end;
+  txt := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje, 30, 30, v); ok := false;
+  exception when others then get stacked diagnostics txt = message_text; ok := ok and txt = 'Só dá para lançar o tempo de tela de ontem.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10a O Acompanhado não lança dia que ainda vem nem o dia de hoje (amanhã: %s; hoje: %s)\n', msg, txt);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10b: dia antigo, sem justificativa esperando resposta.
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 10, 30, 30, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Só dá para lançar o tempo de tela de ontem.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10b O Acompanhado não lança um dia de 10 dias atrás (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10c: o dia de ontem, antes da hora combinada. A hora de teste é "daqui a 1 hora" (por isso não roda perto da meia-noite).
+  if agora::time < time '22:55' then
+    update public.ra_tarefas set hora_inicio = (agora::time + interval '1 hour')::time where id = tk2;
+    perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+    ok := false; msg := 'aceitou';
+    begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 1, 30, 30, v);
+    exception when others then get stacked diagnostics msg = message_text;
+      ok := msg = 'Ainda não é a hora de lançar. Volte a partir das ' || to_char((agora::time + interval '1 hour')::time, 'HH24"h"MI') || ', combinado?'; end;
+    execute 'reset role';
+    r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10c O dia de ontem não é lançado antes da hora combinada (%s)\n', msg);
+    if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  else
+    r := r || E'--  T10c não rodou agora (perto da meia-noite). Rode de novo em outro horário.\n';
+  end if;
+  -- D2: com a hora já aberta, falta só a foto. Cada aparelho lançado pede a sua; no formato "Total", uma foto.
+  update public.ra_tarefas set hora_inicio = time '00:00' where id = tk2;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total) values (fam, A, hoje - 1, 30, 30);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Falta a foto do celular. Toque na câmera ou na galeria.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D2a  Sem a foto do celular o lançamento não é aceito (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_computador, min_total, foto_celular) values (fam, A, hoje - 1, 30, 45, 75, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Falta a foto do computador. Toque na câmera ou na galeria.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D2b  Com celular e computador, cada um pede a sua foto (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_total) values (fam, A, hoje - 1, 90);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Falta a foto do tempo de tela. Toque na câmera ou na galeria.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D2c  No formato "Total" também precisa de uma foto (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 1, 30, 30, fam::text || '/' || G::text || '/foto-do-pai.jpg');
+  exception when others then get stacked diagnostics msg = message_text; ok := msg like 'Foto inválida.%'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D2d  Foto de outra pessoa não vale como foto do lançamento (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*) into n from public.ra_tela_real where membro_id = A;
+  ok := n = 0 and (select status from public.ra_ocorrencias where id = oc2) is not null;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10d Nenhuma das tentativas recusadas ficou gravada (%s linha)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10e: o caminho certo continua funcionando. Ontem, depois da hora, com a foto: grava e a tarefa de hoje fica pronta.
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status) values (tk2, fam, A, hoje, 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente', concluida_em = null, conferido = null returning id into oc1;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := true; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 1, 30, 30, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := false; end;
+  execute 'reset role';
+  ok := ok and (select status from public.ra_ocorrencias where id = oc1) = 'cumprida';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10e Ontem, depois da hora e com a foto: grava e a tarefa "Lançar o tempo de tela" de hoje fica pronta (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10f: corrigir o lançamento de ontem no mesmo dia continua valendo (com foto nova); sem foto, não.
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := true; msg := 'aceitou';
+  begin update public.ra_tela_real set min_celular = 45, min_total = 45 where membro_id = A and data = hoje - 1;
+  exception when others then get stacked diagnostics msg = message_text; ok := false; end;
+  txt := 'aceitou';
+  begin update public.ra_tela_real set min_celular = 50, min_total = 50, foto_celular = null where membro_id = A and data = hoje - 1; ok := false;
+  exception when others then get stacked diagnostics txt = message_text; ok := ok and txt = 'Falta a foto do celular. Toque na câmera ou na galeria.'; end;
+  execute 'reset role';
+  ok := ok and (select min_celular from public.ra_tela_real where membro_id = A and data = hoje - 1) = 45;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10f A correção de ontem no mesmo dia continua valendo, e também pede a foto (com foto: %s; sem foto: %s)\n', msg, txt);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10g: dia mais antigo só enquanto a tarefa daquele dia espera a resposta de uma justificativa ("Ficou de outro dia" no Hoje).
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status, justificativa, justificativa_status, justificada_em)
+  values (tk2, fam, A, hoje - 2, 'pendente', 'Esqueci de lançar', 'pendente', now())
+    on conflict (tarefa_id, data) do update set status = 'pendente', justificativa = 'Esqueci de lançar', justificativa_status = 'pendente', concluida_em = null returning id into oc1;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := true; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 3, 40, 40, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := false; end;
+  execute 'reset role';
+  ok := ok and (select status from public.ra_ocorrencias where id = oc1) = 'cumprida';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10g Dia antigo com justificativa esperando resposta ainda pode ser lançado (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- Depois de respondida a justificativa (ou sem ela), o dia antigo fecha.
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status, justificativa, justificativa_status, justificada_em)
+  values (tk2, fam, A, hoje - 4, 'pendente', 'Esqueci de lançar', 'aceita', now())
+    on conflict (tarefa_id, data) do update set status = 'pendente', justificativa = 'Esqueci de lançar', justificativa_status = 'aceita', concluida_em = null;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, A, hoje - 5, 40, 40, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := msg = 'Só dá para lançar o tempo de tela de ontem.'; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10h Com a justificativa já respondida, o dia antigo não é mais lançado (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10i: em nome de outra pessoa continua recusado (já era assim, pela regra de acesso da tabela).
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  ok := false; msg := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total, foto_celular) values (fam, G, hoje - 1, 30, 30, v);
+  exception when others then get stacked diagnostics msg = message_text; ok := true; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T10i O Acompanhado continua sem conseguir lançar em nome de outra pessoa\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- T10j: Responsável e "Outro" continuam como antes: qualquer dia, sem hora e sem foto.
+  update public.ra_tarefas set hora_inicio = time '23:59' where id = tk2;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  ok := true; msg := 'aceitou';
+  begin
+    insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total) values (fam, G, hoje - 10, 30, 30);
+    insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total) values (fam, G, hoje - 1, 30, 30);
+  exception when others then get stacked diagnostics msg = message_text; ok := false; end;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', vovo, true); execute 'set local role authenticated';
+  txt := 'aceitou';
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_total) values (fam, vo_id, hoje - 10, 30, 30);
+  exception when others then get stacked diagnostics txt = message_text; ok := false; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T10j Responsável e "Outro" continuam lançando como antes (Pai: %s; Vovó: %s)\n', msg, txt);
   if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
 
   execute 'reset role';

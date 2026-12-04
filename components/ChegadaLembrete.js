@@ -3,7 +3,8 @@
 // @tipo     componente
 // @usa      ./Form, ./Icone, app/acoes (cheguei), lib/festa
 // @usado-por app/(app)/hoje/page.js
-// @regra    aparece só para a própria pessoa, 15 min depois do horário, se os pais ligaram o lembrete na tarefa.
+// @regra    aparece só para a própria pessoa, de 15 min até 2 horas depois do horário (D8, testes de 03/12), se os pais ligaram o lembrete
+//           na tarefa. Quem decide a hora de mostrar é a tela (app/(app)/hoje/page.js).
 // @cuidado  "Ainda não" só esconde o cartão neste aparelho (a tarefa continua pendente); sem culpa, sem alarme.
 import { useState } from 'react';
 import Form from './Form';

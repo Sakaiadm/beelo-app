@@ -3,6 +3,7 @@
 // @tipo     componente
 // @usa      ./Icone
 // @usado-por components/TelaForms.js
+// @decisao  D1 (testes de 03/12, Thomas): a semana começa na segunda em tudo. O resumo dos dias escolhidos também ("Seg., Qua. e Dom.").
 import { useState } from 'react';
 import Icone from './Icone';
 
@@ -34,7 +35,7 @@ export default function RepetirCampo({ nome, rotulo = 'Repetir', inicial, dataIn
   const setDias = (f) => { const d = typeof f === 'function' ? f(dias) : f; setDiasS(d); aoMudar?.('pers', d); };
   const [dia, setDia] = useState(dataInicial || hoje);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
-  const resumo = opcao === 'pers' ? [...dias].sort().map((d) => DIAS_ABREV[d]).join(', ').replace(/, ([^,]*)$/, ' e $1') : ROTULO[opcao];
+  const resumo = opcao === 'pers' ? [...dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DIAS_ABREV[d]).join(', ').replace(/, ([^,]*)$/, ' e $1') : ROTULO[opcao];
   const escolher = (o) => { setOpcao(o); setFolha(null); };
   const alternarDia = (d) => setDias((x) => (x.includes(d) ? (x.length > 1 ? x.filter((y) => y !== d) : x) : [...x, d]));
   const diasEnviados = opcao === 'semana' ? SEG_SEX : opcao === 'pers' ? dias : [];

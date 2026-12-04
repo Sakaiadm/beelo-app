@@ -1,6 +1,6 @@
 // @arquivo  layout.js: moldura de todas as telas com login: topo, menu de baixo, avisos, lâmpada de dicas e conexão.
 // @tipo     tela
-// @usa      components/ChaveLinha, lib/jeito, lib/sessao, lib/papeis, components/Icone, components/MenuUsuario, components/Menu, components/Avatar, components/Selo, lib/avatar, components/Progresso, components/LembrarInicio, components/AvisosDono, components/Conexao, components/Festa, components/LampadaBtn, lib/util, lib/aceite
+// @usa      components/ChaveLinha, lib/jeito, lib/sessao, lib/papeis, components/Icone, components/MenuUsuario, components/Menu, components/Avatar, components/Selo, lib/avatar, components/Progresso, components/LembrarInicio, components/AvisosDono, components/Conexao, components/Festa, components/LampadaBtn, components/EscFecha, lib/util, lib/aceite
 // @cuidado  toda tela passa por aqui: exigirMembro() (lib/sessao.js) decide quem entra e o que o menu mostra.
 import ChaveLinha from '@/components/ChaveLinha';
 import { visaoCrianca, jeitoDe } from '@/lib/jeito';
@@ -28,6 +28,7 @@ import { publicoDe, jeitoGuia } from '@/lib/guia';
 import ContasGancho from '@/components/ContasGancho';
 import { desafiosLigados } from '@/lib/desafiosDados';
 import { layoutNovo } from '@/lib/layout';
+import EscFecha from '@/components/EscFecha';
 
 export default async function AppLayout({ children }) {
   const { supabase, eu, naoLidas, gestor, superAdmin, familia, membros } = await exigirMembro();
@@ -83,6 +84,8 @@ export default async function AppLayout({ children }) {
       <ContasGancho eu={{ id: eu.id, nome: eu.nome, papel: eu.papel, cor: eu.cor, rotulo: nomeFuncao(eu) }} />
       <Selo n={naoLidas} />
       <Conexao />
+      {/* T37: a tecla Esc fecha a folha aberta (não mostra nada). */}
+      <EscFecha />
       {/* @decisao 03/12 Thomas aprovou as 23 telas: no layout novo (lib/layout.js) as telas ganham o cartão de cabeçalho azul.
           A classe .lay-novo só liga esse desenho no CSS; o div não ocupa espaço (display: contents). */}
       <div className={`lay${novo ? ' lay-novo' : ''}`}>{children}</div>

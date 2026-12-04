@@ -49,7 +49,8 @@ export default async function Hoje({ searchParams }) {
   const lista = await ocorrencias(supabase, { de: addDias(dia, -7), ate: dom, membros: [alvo.id] });
   const comSt = lista.map((o) => ({ o, st: statusExibido(o, hoje) }));
   const prio = (a, b) => (b.o.tarefa?.prioritaria ? 1 : 0) - (a.o.tarefa?.prioritaria ? 1 : 0);
-  const doDia = comSt.filter((x) => x.o.data === dia);
+  // @decisao D10 (testes de 03/12, Thomas): a tarefa adiada some do dia original (ela já aparece no dia novo).
+  const doDia = comSt.filter((x) => x.o.data === dia && x.st !== 'adiada');
   const pendentesAntes = comSt.filter((x) => x.o.data < dia && (x.st === 'atrasada'));
   const fotos = await urlsFotos(supabase, lista.filter((o) => o.data <= dia).map((o) => o.foto_path));
   const feitas = doDia.filter((x) => x.st.startsWith('cumprida')).length;
@@ -93,10 +94,11 @@ export default async function Hoje({ searchParams }) {
   // Lista de criança (Raio-X U7): uma lista só, círculo grande e sem Adiar/Horário.
   const crianca = !gestor && alvo.id === eu.id && visaoCrianca(eu);
   // Chegada: 15 min depois do horário, a própria pessoa vê um cartão suave "Já chegou?" (só se os pais ligaram o lembrete).
+  // @decisao D8 (testes de 03/12, Thomas): o cartão some 2 horas depois do horário esperado (antes ficava o dia todo). A tarefa continua na lista.
   const minutos = (h) => { const [a, b] = String(h || '').split(':').map(Number); return a * 60 + b; };
   const botaoChegada = crianca ? 'Cheguei' : 'Tudo certo';
   const lembretesChegada = dia === hoje && alvo.id === eu.id ? doDia.filter((x) => x.o.membro_id === eu.id && x.o.tarefa?.especial === 'chegada' && x.o.tarefa?.chegada_lembrar && x.st === 'pendente' && x.o.hora_inicio
-    && minutos(agoraHHMM()) >= minutos(hhmm(x.o.hora_inicio)) + 15) : [];
+    && minutos(agoraHHMM()) >= minutos(hhmm(x.o.hora_inicio)) + 15 && minutos(agoraHHMM()) < minutos(hhmm(x.o.hora_inicio)) + 120) : [];
   // Editar direto no Hoje (U11): os pais editam tudo; cada pessoa edita a tarefa que ela mesma criou para si.
   const editar = (o) => o.tarefa?.especial === 'tela' ? (gestor ? `/tela?m=${o.membro_id}` : null) : gestor || (o.tarefa?.criada_por === eu.id && o.membro_id === eu.id) ? `/tarefas/${o.tarefa_id}/editar?${new URLSearchParams({ d: o.data, volta: `/hoje${veTodos ? `?m=${alvo.id}` : ''}` })}` : null;
   const props = (x) => ({ oc: x.o, st: x.st, dono: x.o.membro_id === eu.id, quemMarca: alvo.nome, gestor, confere: a.conferir, familia: eu.familia_id, fotoUrl: fotos[x.o.foto_path], hoje, ultima: dia === hoje && x.o.data === dia && restantes === 1, dia: festaDia, tela: telaDados[x.o.id], crianca, editarHref: editar(x.o) });

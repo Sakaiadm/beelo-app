@@ -15,6 +15,7 @@ export default function HoraIntervalo({ idDe, idAte, inicio: ini0, fim: fim0, ro
   const [inicio, setInicio] = useState(comeco);
   const [fim, setFim] = useState(fim0 && fim0 > comeco ? fim0 : maisUmaHora(comeco));
   const [aberto, setAberto] = useState(null); // null | 'i' | 'f'
+  const [errado, setErrado] = useState(false); // T21: o que está digitado no seletor não é um horário (o "Pronto" fica travado)
   const invalido = fim <= inicio;
   const campo = (id, v, aba) => (
     <button type="button" id={id} className="campo-botao" onClick={() => setAberto(aba)} aria-label={`${aba === 'i' ? 'Lançar de' : 'Até'}: ${v}`}>
@@ -34,10 +35,10 @@ export default function HoraIntervalo({ idDe, idAte, inicio: ini0, fim: fim0, ro
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setAberto(null)}><Icone nome="esq" tam={26} /></button><h2>Horário para lançar</h2></div>
             <div className="card" style={{ margin: 0 }}>
-              <HoraSeletor inicio={inicio} fim={fim} alterna={false} abaInicial={aberto} rotuloInicio="Lançar de" rotuloFim="Até" aoMudar={(i, f) => { setInicio(i); setFim(f); }} />
+              <HoraSeletor inicio={inicio} fim={fim} alterna={false} abaInicial={aberto} rotuloInicio="Lançar de" rotuloFim="Até" aoMudar={(i, f) => { setInicio(i); setFim(f); }} aoErro={setErrado} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}
             </div>
-            <button type="button" className="btn bloco" disabled={invalido} onClick={() => setAberto(null)}>Pronto</button>
+            <button type="button" className="btn bloco" disabled={invalido || errado} onClick={() => setAberto(null)}>Pronto</button>
           </div>
         </div>
       )}

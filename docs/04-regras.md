@@ -75,6 +75,7 @@ Cada um tem cabeçalho `@arquivo` explicando o que faz e quem usa. Por tipo: **r
 - **Cadastro**: cada interruptor tem a bolinha ⓘ (azul com contorno azul, `components/InfoI.js`) que abre o balão padrão com a explicação.
 - Foto/galeria: `components/Foto.js` com `redondo`; no lançamento da criança, 3h 4h 5h e os dois ícones ficam na mesma linha.
 - **Lançar ontem** aceita só celular, só computador ou os dois (`salvarTelaReal`).
+- **03/12**: aviso antes de preencher, foto obrigatória, regras também no banco e "45" valendo 45 minutos: veja "Tempo de tela e relatórios (03/12)" mais abaixo.
 
 ## Tudo feito antes das 19h (28/11)
 Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz "X de X feitas por enquanto" (vale para todos os perfis; o dia ainda pode ganhar tarefas). O resumo da semana diz "Semana: 4 de 6 tarefas".
@@ -100,3 +101,32 @@ Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz
 - **"Avisar tudo"** em Meu perfil (D12): com só alguns avisos desligados, a linha diz "5 de 7 avisos ligados. Toque para ligar todos."
 - Sino: "1 nova" ou "N novas" (T24). Teste do aviso no celular: "Teste enviado. Chega em até 1 minuto, mesmo com o app fechado." (T25).
 - Aparelhos, fila e envio no celular: `docs/05-avisos-offline.md`.
+
+## Pessoas, grupos e entrada (03/12)
+@decisao 03/12 Thomas (testes do layout novo: T17, T18, T19, T32).
+- **Grupo criado pelo administrador geral já manda o convite** (T17): `adminCriarFamilia` cria o grupo e envia o e-mail de convite ao Responsável (`enviarConvite`, o mesmo e-mail do convite de pessoa). Se o e-mail falhar, o grupo fica criado e a lista avisa. Na tela do grupo, o administrador tem "Enviar convite" para o Responsável que ainda não entrou (`conviteDoAdmin`; só passa quem passa em `ra_admin_membros`, ou seja, o administrador geral). Sem mudança no banco.
+- **Meu grupo: salvar o nome mostra "Salvo."** (T19): a tela não recria mais o editor quando o nome muda; o editor se atualiza sozinho (`components/FamiliaEditor.js`).
+- **Lista de pessoas** (T18): o texto "Convite enviado · ainda não entrou" quebra em duas linhas em vez de ser cortado (`.cartao-l .corpo small.st-conv` em `app/globals.css`).
+- Limpeza (T32): saiu a linha repetida do aviso de convite em `app/login/page.js`.
+
+
+## Tarefas e Agenda (03/12, SQL 0046)
+@decisao 03/12 Thomas (testes do layout novo: T13, T21, T22, T23, T27, D1, D4, D8, D10).
+- **A semana começa na segunda em tudo** (D1): `inicioSemana` e `ORDEM_SEMANA` em `lib/util.js`. Valem para o período "Semana" e os gráficos por dia da semana dos Relatórios, a conta "Semana" do Painel e o resumo dos dias de uma tarefa ("Seg., Qua. e Dom.", em `RepetirCampo.js` e `TarefaForm.js`). A Agenda já era assim. Precisa da semana? Use `inicioSemana`, nunca conte a partir do domingo.
+- **Tarefa adiada some do dia original** (D10): em Hoje e na Agenda ela aparece só no dia novo. No banco a marca `adiada` continua (os Relatórios contam os adiamentos).
+- **Criança e "Pode adiar"** (D4): no modo criança, "Adiar" e "Adiar 1 dia" aparecem quando os responsáveis ligaram "Pode adiar" na tarefa; "Horário" aparece nesse mesmo caso e só se o horário não foi definido pelos responsáveis (`podeMexer`, `mostraAdiar`, `mostraHorario` em `components/Tarefa.js`). Os outros perfis seguem como antes.
+- **Desfazer a própria tarefa** (T13): quem marcou a própria tarefa por engano tem o botão "Desfazer" nos detalhes, seja Acompanhado ou Responsável, enquanto ninguém conferiu (`mostraDesfazer`). O banco já aceitava; faltava o botão para o Responsável.
+- **Cartão "Já chegou?"** (D8): aparece de 15 minutos até 2 horas depois do horário esperado e depois some (`app/(app)/hoje/page.js`, `components/ChegadaLembrete.js`). A tarefa de chegada continua na lista do dia.
+- **Chegada e tempo de tela não são concluídos como tarefa comum** (T27, SQL 0046): `ra_concluir2` recusa as duas. A chegada só fica pronta por `ra_cheguei` (botão "Cheguei" ou "Tudo certo") e a de tempo de tela quando o tempo é lançado. As telas nunca usaram esse caminho: nada muda para quem usa o app.
+- **Horário digitado errado** (T21): com um horário impossível (25:99), o seletor avisa e o botão "Pronto" fica travado até corrigir (`HoraSeletor.js`, `HorarioCampo.js`, `HoraIntervalo.js`).
+- **"Lembrado às 16h40"** (T22): a hora do lembrete é escrita do mesmo jeito na Agenda e no Painel (`horaCurtaDe` em `lib/util.js`).
+- **Etiquetas da tarefa com a mesma altura** (T23): a etiqueta amarela ("Adiada", "Justificada", "Aguardando internet") herdava a margem da caixa de aviso e esticava as vizinhas. Corrigido em `.selo-st` (`app/globals.css`); o desenho não muda.
+
+## Tempo de tela e relatórios (03/12, SQL 0047)
+@decisao 03/12 Thomas (testes do layout novo: T8, T10, D2, D11, D13).
+- **Número sozinho no campo de tempo** (T8, `parseMin` em `lib/util.js`): até 12 vale como horas ("2" = 2h); maior que 12 vale como minutos ("45" = 45 minutos, "90" = 1h30). O campo mostra ao lado como entendeu ("= 0h45", `components/TempoCampo.js`). Acima de 24h a resposta é "O máximo é 24h. Escreva, por exemplo, 45min." (`MSG_TEMPO_MAX`), no campo e ao salvar (`lerMinutos` em `app/acoes.js`).
+- **Foto obrigatória para o Acompanhado** (D2): cada aparelho lançado precisa da sua foto ("Falta a foto do celular. Toque na câmera ou na galeria."); no formato "Total", uma foto. Vale em `salvarTelaReal` e no banco. Responsável e "Outro" continuam sem essa exigência.
+- **Aviso antes de preencher** (D11): antes da hora combinada, tocar na tarefa "Lançar tempo de tela" mostra "Ainda não é a hora de lançar. Volte a partir das HHhMM, combinado?" no lugar do formulário (`telaCedo` em `components/Tarefa.js`).
+- **As regras valem também no banco** (T10, gatilho `ra_tg_tela_real`), só para o Acompanhado: lança só o dia de ontem, e só a partir da hora combinada; hoje e dias que vêm, nunca. Dia mais antigo só enquanto a tarefa daquele dia espera a resposta de uma justificativa (é o que o Hoje mostra em "Ficou de outro dia"). Fora disso, a tarefa de um dia que já passou mostra "Esse dia já passou. Justifique o atraso para poder lançar." no lugar do formulário (`telaPassou` em `components/Tarefa.js`). Antes dava para lançar qualquer dia antigo pela Agenda.
+- @cuidado a regra está em três lugares e precisa andar junto: `components/Tarefa.js` (avisa antes), `app/acoes.js` `salvarTelaReal` (responde com a frase certa) e o SQL 0047 (garante). A hora da foto (até 1 hora antes) continua só na tela: o banco não guarda essa hora.
+- **Relatórios, período "Outro" com fim no futuro** (D13): a conta vai só até hoje e o título diz "De 02/12/2026 até hoje" (`app/(app)/relatorios/page.js`).

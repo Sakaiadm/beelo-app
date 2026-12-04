@@ -6,7 +6,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { parseMin, hojeISO, addDias, agoraHHMM } from '@/lib/util';
+import { parseMin, hojeISO, addDias, agoraHHMM, TEMPO_MAX_MIN, MSG_TEMPO_MAX } from '@/lib/util';
 import { validarEmail } from '@/lib/email';
 import { ehAcompanhado, lancaCombinado, funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
 import { emailConfigurado, enviarEmailConvite } from '@/lib/convite';
@@ -373,13 +373,13 @@ async function convidarExistente(supabase, eu, ja) {
   redirect('/config/pessoas?aviso=' + encodeURIComponent((ja.user_id ? 'acesso:' : 'reconvite:') + ja.nome));
 }
 
-// Manda (ou manda de novo) o e-mail do convite.
-async function mandarConvite(supabase, eu, m) {
-  if (!m.email) return { erro: 'Esta pessoa não tem e-mail.' };
+// Envia o e-mail do convite e explica em português quando o servidor de e-mail falha.
+// - ja: a pessoa já entrou alguma vez (o e-mail só lembra de entrar).
+async function enviarConvite({ email, nome, grupo, quem, ja, papel }) {
+  if (!email) return { erro: 'Esta pessoa não tem e-mail.' };
   if (!emailConfigurado()) return { erro: 'O e-mail de envio ainda não foi configurado no servidor.' };
-  const { data: fam } = await supabase.from('ra_familias').select('nome').eq('id', eu.familia_id).maybeSingle();
   try {
-    await enviarEmailConvite({ para: m.email, nomePessoa: m.nome, nomeFamilia: fam?.nome || 'do grupo', quemConvida: eu.nome, ja: !!m.user_id, papel: nomeFuncao(m) });
+    await enviarEmailConvite({ para: email, nomePessoa: nome, nomeFamilia: grupo || 'do grupo', quemConvida: quem, ja: !!ja, papel });
   } catch (e) {
     console.error('convite: falha ao enviar e-mail', e);
     const m = String(e?.message || e);
@@ -388,15 +388,38 @@ async function mandarConvite(supabase, eu, m) {
     if (/recipient|address|550|553/i.test(m)) return { erro: 'O e-mail desta pessoa foi recusado. Confira se ele está escrito certo.' };
     return { erro: 'Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.' };
   }
+  return { ok: true };
+}
+
+// Manda (ou manda de novo) o e-mail do convite para uma pessoa do meu grupo.
+async function mandarConvite(supabase, eu, m) {
+  if (!m.email) return { erro: 'Esta pessoa não tem e-mail.' };
+  if (!emailConfigurado()) return { erro: 'O e-mail de envio ainda não foi configurado no servidor.' };
+  const { data: fam } = await supabase.from('ra_familias').select('nome').eq('id', eu.familia_id).maybeSingle();
+  const r = await enviarConvite({ email: m.email, nome: m.nome, grupo: fam?.nome, quem: eu.nome, ja: !!m.user_id, papel: nomeFuncao(m) });
+  if (!r.ok) return r;
   if (!m.user_id) await supabase.from('ra_membros').update({ convidado_em: new Date().toISOString() }).eq('id', m.id);
   revalidar();
   return { ok: true };
+}
+
+// @regra T17 (testes de 03/12): o administrador geral manda o convite do Responsável de um grupo que não é o dele
+// (tela do grupo, botão "Enviar convite"). @rpc ra_admin_membros e ra_admin_familias: só o administrador geral passa por elas.
+async function conviteDoAdmin(supabase, eu, familiaId, membroId) {
+  const [{ data: pessoas, error }, { data: grupos }] = await Promise.all([supabase.rpc('ra_admin_membros', { p_familia: familiaId }), supabase.rpc('ra_admin_familias')]);
+  if (error) return traduzirErro(error);
+  const p = (pessoas || []).find((x) => x.id === membroId), g = (grupos || []).find((x) => x.id === familiaId);
+  if (!p || !g) return { erro: 'Pessoa não encontrada' };
+  const r = await enviarConvite({ email: p.email, nome: p.nome, grupo: g.nome, quem: eu.nome, ja: p.entrou, papel: nomeFuncao(p) });
+  return r.ok ? { ok: true, msg: p.entrou ? 'E-mail enviado.' : 'Convite enviado.' } : r;
 }
 
 export async function reenviarConvite(_, fd) {
   const supabase = await supabaseServer();
   const { data: eu } = await supabase.rpc('ra_eu');
   if (eu?.papel !== 'gestor') return { erro: 'Só os responsáveis podem fazer isso' };
+  const outroGrupo = uuid(fd.get('familia'));
+  if (outroGrupo && outroGrupo !== eu.familia_id) return conviteDoAdmin(supabase, eu, outroGrupo, uuid(fd.get('id')));
   const { data: p } = await supabase.from('ra_membros').select('id, nome, user_id, funcao, papel').eq('id', uuid(fd.get('id'))).eq('familia_id', eu.familia_id).maybeSingle();
   if (!p) return { erro: 'Pessoa não encontrada' };
   const m = { ...p, email: (await emailsDoGrupo(supabase)).find((x) => x.id === p.id)?.email || null };
@@ -512,13 +535,18 @@ export async function trocarResponsavel(_, fd) {
 
 
 // ===== Tempo de tela =====
+// @regra T8 (testes de 03/12, Thomas): passando de 24h num campo, a resposta explica o que fazer (antes o banco recusava e a tela
+//        dizia só "Não foi possível salvar agora"). Número sozinho maior que 12 vale como minutos: ver parseMin em lib/util.js.
 function lerMinutos(fd, formato, prefixo = '') {
   if (formato === 'total') {
     const t = parseMin(fd.get(prefixo + 'total'));
-    return Number.isNaN(t) ? { erro: 'Tempo inválido. Use por exemplo 2h30, 2:30 ou 90min' } : { min_total: t, min_celular: null, min_computador: null };
+    if (Number.isNaN(t)) return { erro: 'Tempo inválido. Use por exemplo 2h30, 2:30 ou 90min' };
+    if (t > TEMPO_MAX_MIN) return { erro: MSG_TEMPO_MAX };
+    return { min_total: t, min_celular: null, min_computador: null };
   }
   const c = parseMin(fd.get(prefixo + 'celular')), p = parseMin(fd.get(prefixo + 'computador'));
   if (Number.isNaN(c) || Number.isNaN(p)) return { erro: 'Tempo inválido. Use por exemplo 2h30, 2:30 ou 90min' };
+  if (c > TEMPO_MAX_MIN || p > TEMPO_MAX_MIN) return { erro: MSG_TEMPO_MAX };
   return { min_celular: c, min_computador: p, min_total: null };
 }
 
@@ -683,7 +711,10 @@ export async function salvarTelaReal(_, fd) {
   const membro = eu.papel === 'gestor' ? uuid(fd.get('membro')) : eu.id;
   // @regra 30/11 Thomas (só Acompanhado): 1) só lança de hora_inicio em diante ("Lançar de" e "Até"; depois de hora_fim
   // o lançamento vale, mas fica como atrasado pela hora_fim da tarefa); 2) print/foto feito até 1 hora antes. Tom positivo, sem culpa.
-  // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude. Sem SQL.
+  // @cuidado a hora do print vem do aparelho (EXIF ou data do arquivo); a regra desencoraja, não é à prova de fraude.
+  // @regra T10 (testes de 03/12): o banco repete estas regras (gatilho ra_tg_tela_real, SQL 0047) e ainda fecha os dias antigos:
+  //        só o dia de ontem e só depois da hora combinada; dia mais antigo só com justificativa esperando resposta.
+  //        Mudou aqui, mude lá. A tela confere antes só para responder com a frase certa (components/Tarefa.js avisa antes de preencher).
   if (ehAcompanhado(eu)) {
     const { data: t } = await supabase.from('ra_tarefas').select('hora_inicio').eq('responsavel_id', eu.id).eq('especial', 'tela').eq('ativa', true).maybeSingle();
     const h = t?.hora_inicio?.slice(0, 5);
@@ -695,6 +726,13 @@ export async function salvarTelaReal(_, fd) {
         return { erro: `Ainda não é a hora de lançar. Volte a partir das ${f}, combinado?` };
       }
     }
+    // @decisao D2 (testes de 03/12, Thomas): para o Acompanhado a foto é obrigatória em cada aparelho lançado
+    //          (antes dava para lançar sem foto, e quem tinha a foto recusada por ser antiga salvava sem nenhuma). O banco repete (SQL 0047).
+    const semFoto = (campo) => !caminhoFoto(fd.get(campo));
+    const falta = formato === 'total' ? (semFoto('foto_celular') && semFoto('foto_computador') ? 'do tempo de tela' : null)
+      : m.min_celular != null && semFoto('foto_celular') ? 'do celular'
+      : m.min_computador != null && semFoto('foto_computador') ? 'do computador' : null;
+    if (falta) return { erro: `Falta a foto ${falta}. Toque na câmera ou na galeria.` };
     for (const campo of ['foto_celular', 'foto_computador']) {
       if (!caminhoFoto(fd.get(campo))) continue;
       const em = new Date(String(fd.get(`${campo}_em`) || ''));
@@ -836,12 +874,19 @@ export async function criarFamilia(_, fd) {
   redirect('/config?nova=1');
 }
 
+// @regra T17 (testes de 03/12): ao criar o grupo, o convite do Responsável sai sozinho por e-mail.
+// @cuidado o grupo fica criado mesmo se o e-mail falhar: a lista avisa e a tela do grupo tem o botão "Enviar convite".
 export async function adminCriarFamilia(_, fd) {
   const v = validarEmail(txt(fd, 'email', 120));
   if (!v.ok) return { erro: v.msg || 'Informe o e-mail do responsável' };
-  const r = await rpc('ra_admin_criar_familia', { p_nome: txt(fd, 'familia', 60), p_gestor_nome: txt(fd, 'nome', 60), p_gestor_email: v.email });
-  if (r?.ok) redirect('/config/familias');
-  return r;
+  const grupo = txt(fd, 'familia', 60), nome = txt(fd, 'nome', 60);
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('ra_admin_criar_familia', { p_nome: grupo, p_gestor_nome: nome, p_gestor_email: v.email });
+  if (error) return traduzirErro(error);
+  revalidar();
+  const { data: eu } = await supabase.rpc('ra_eu');
+  const c = await enviarConvite({ email: v.email, nome: nome || 'Responsável', grupo, quem: eu?.nome || 'A equipe do beelo', ja: false, papel: 'Responsável' });
+  redirect(`/config/familias?aviso=${c.ok ? 'convite' : 'semconvite'}`);
 }
 
 export async function adminAtivarFamilia(fd) {

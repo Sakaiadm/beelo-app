@@ -41,7 +41,6 @@ export default function Login() {
     if (conv && (q.get('ja') || q.get('convite'))) document.cookie = `convite_email=${encodeURIComponent(conv)}; path=/; max-age=${7 * 86400}; samesite=lax`;
     const gmail = /@(gmail|googlemail)\.com$/.test(conv);
     if (q.get('ja')) setAviso(conv ? `Você já tem cadastro com ${conv}. Entre com esse mesmo e-mail.` : 'Você já tem cadastro. Entre com sua conta.');
-    else if (q.get('convite') && q.get('de') && q.get('grupo')) setAviso(`${q.get('de').slice(0, 60)} convidou você para o grupo ${q.get('grupo').slice(0, 60)}. ${conv ? `Entre com o e-mail ${conv}: ` : ''}toque em Receber link de entrada por e-mail${gmail ? ' ou em Entrar com Google' : ''}.`);
     else if (q.get('convite') && q.get('de') && q.get('grupo')) setAviso(`${q.get('de').slice(0, 60)} convidou você para o grupo ${q.get('grupo').slice(0, 60)}. ${conv ? `Entre com o e-mail ${conv}: t` : 'T'}oque em Receber link de entrada por e-mail${gmail ? ' ou em Entrar com Google' : ''}.`);
     else if (q.get('convite')) setAviso(conv ? `Seu convite é para ${conv}. Entre com esse mesmo e-mail: toque em Receber link de entrada por e-mail${gmail ? ' ou em Entrar com Google' : ''}.` : 'Você foi convidado. Confirme seu e-mail e toque em Receber link de entrada por e-mail.');
   }, []);

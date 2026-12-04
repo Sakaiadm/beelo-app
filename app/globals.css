@@ -176,7 +176,9 @@ dialog::backdrop { background: rgba(10, 20, 40, .6); }
   .navbaixo { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; background: var(--cartao); border-top: 1px solid var(--borda); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); z-index: 20; }
   .navbaixo a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: min(var(--f-etq), 13px); font-weight: 600; color: var(--cinza); text-decoration: none; padding: 4px 0; }
   .navbaixo a.ativo { color: var(--azul); font-weight: 800; }
-  @media (max-width: 359px) { .navbaixo { padding-left: 0; padding-right: 0; } .navbaixo a { font-size: 10px; letter-spacing: -.02em; } }
+  /* @decisao 03/12 Thomas (testes T36): em tela estreita (320) a letra do menu não desce mais para 10: fica no mínimo do app (etiqueta, 12,5).
+     As colunas se ajustam sozinhas ao tamanho de cada palavra (1fr cresce até caber), então "Relatórios" e "Cadastros" continuam inteiros. */
+  @media (max-width: 359px) { .navbaixo { padding-left: 0; padding-right: 0; } .navbaixo a { letter-spacing: -.02em; } }
   main { padding: 16px 14px 96px; }
   h1.titulo { font-size: var(--f-tela); }
   .topo-in { padding: 10px 14px 12px; }
@@ -403,8 +405,11 @@ body:has(.progresso.on) main { opacity: .6; transition: opacity .15s .25s; }
 .link-teste:disabled { opacity: .5; cursor: default; }
 
 /* Cartão da tarefa (opção 48 A): resumo com selo e detalhes ao tocar na setinha */
-.tarefa .selos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.selo-st { display: inline-flex; align-items: center; line-height: 1.2; font-size: var(--f-etq); font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+/* T23 (testes de 03/12): a etiqueta de estado "aviso" (Adiada, Justificada, Aguardando internet) herdava a margem de baixo da
+   caixa de aviso (.aviso) e esticava as etiquetas vizinhas (37 contra 23 pontos). Sem margem e alinhadas pelo meio, todas ficam
+   da mesma altura. O desenho das etiquetas não muda. */
+.tarefa .selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.selo-st { display: inline-flex; align-items: center; margin: 0; line-height: 1.2; font-size: var(--f-etq); font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .selo-st.erro { background: color-mix(in srgb, var(--erro) 14%, transparent); color: var(--erro); }
 .selo-st.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .selo-st.conf { background: color-mix(in srgb, var(--azul) 14%, transparent); color: var(--azul); }
@@ -1003,6 +1008,12 @@ a.tarefa-ir > svg { color: var(--cinza); flex: none; }
 .linha-abre { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; padding: 12px 14px; color: inherit; text-decoration: none; min-height: 44px; }
 .linha-abre > svg { color: var(--cinza); flex: none; margin-left: auto; }
 .st-conv.espera { color: var(--aviso); font-weight: 600; }
+/* T18 (testes de 03/12): com o botão "Reenviar" ao lado, a frase "Convite enviado · ainda não entrou" ficava cortada. Agora quebra em duas linhas. */
+.cartao-l .corpo small.st-conv { white-space: normal; }
+/* T17 (testes de 03/12): na tela do grupo, o botão "Enviar convite" do administrador geral fica na linha de baixo,
+   para não cortar o nome da pessoa. */
+.cartao-l.com-convite { flex-wrap: wrap; }
+.cartao-l.com-convite > form { flex: 1 0 100%; }
 .convite-ok { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
 .btn.whats { background: #1f8f4e; border-color: #1f8f4e; color: #fff; }
 /* U57, U58 e U60: pessoa em três blocos, Salvar sempre à vista */
@@ -1307,6 +1318,9 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .tempo-real .tempo-linha .chips button.on { background: var(--azul); color: #fff; }
 .tempo-real .tempo-campo.grande .tempo-linha input { font-size: 34px; }
 .tempo-acoes { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* T8 (testes de 03/12): como o app entendeu o tempo digitado ("= 0h45"), numa linha só logo abaixo do número. */
+.tempo-entende { flex: 1 1 100%; text-align: center; font-size: var(--f-apoio); font-weight: 700; color: var(--cinza); line-height: 1.3; }
+.tempo-entende.erro { color: var(--erro); }
 .tempo-acoes .chips { flex: none; flex-wrap: nowrap; }
 .foto-redonda { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 96px; min-width: 96px; margin-left: auto; } /* os 2 ícones sempre lado a lado */
 .btn.icone.redondo { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
@@ -1683,7 +1697,9 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* Sanfona: uma pessoa aberta por vez. Número numa coluna à direita, junto da setinha (pedido do Thomas 02/12). */
 .atn2 .pes2 { margin-top: 8px; }
 .atn2 .acc2 { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: 14px; background: var(--fundo); color: var(--texto); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
-.atn2 .acc2 b { flex: 1; min-width: 0; font-size: var(--f-texto); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* @decisao 03/12 Thomas (testes T36): o nome da pessoa não é mais cortado com reticências em tela estreita ("Vovó ..."): ele quebra de linha.
+   A linha é mais apertada (1.2) para dois pedaços do nome caberem na mesma altura da faixa. Vale no Painel, na Agenda e em Tarefas. */
+.atn2 .acc2 b { flex: 1; min-width: 0; font-size: var(--f-texto); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
 .atn2 .pes2.on .acc2 { background: var(--azul-claro); }
 .atn2 .acc2 .nn { flex: none; width: 34px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; color: #fff; }
 .atn2 .acc2 .nn.verm { background: var(--n2-verm); }
@@ -1780,7 +1796,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .semana .dia { display: block; color: var(--texto); text-decoration: none; background: var(--cartao); border: 0; box-shadow: inset 0 0 0 1.5px var(--borda); border-radius: 18px; padding: 0 0 8px; overflow: hidden; min-height: 140px; }
 .agn .semana .dia.sel { box-shadow: inset 0 0 0 2px var(--azul); }
 .agn .semana .dia h3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 9px 10px; font-size: var(--f-apoio); font-weight: 800; text-transform: capitalize; }
-.agn .semana .dia h3 small { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--fundo); color: var(--cinza); text-transform: none; white-space: nowrap; }
+.agn .semana .dia h3 small { font-size: 12.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--fundo); color: var(--cinza); text-transform: none; white-space: nowrap; }
 .agn .semana .dia.sel h3 { background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
 .agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); color: #fff; }
 .agn .semana .livre { padding: 6px 10px; font-size: var(--f-etq); color: var(--cinza); }
@@ -1791,12 +1807,12 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .mini2.atr::before { background: var(--n2-verm); }
 .agn .mini2 + .mini2 { margin-top: 12px; }
 .agn .mini2 + .mini2::after { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 2px; border-radius: 2px; background: var(--n2-sep); }
-.agn .mini2 strong { display: block; font-weight: 800; font-size: 12px; }
+.agn .mini2 strong { display: block; font-weight: 800; font-size: 12.5px; }
 .agn .mini2.atr strong { color: var(--n2-verm); }
 .agn .mini2 .t { display: block; }
 .agn .mini2 .t svg { vertical-align: -1px; margin-right: 3px; }
 .agn .mini2.ok .t { text-decoration: line-through; color: var(--cinza); }
-.agn .mini2 small { display: block; color: var(--cinza); font-size: 11.5px; }
+.agn .mini2 small { display: block; color: var(--cinza); font-size: 12.5px; }
 /* Mês: as setas e o nome do mês ficam no cabeçalho azul; só verde (tudo feito), vermelho claro (falta) e contorno azul (hoje). */
 .agn .cal-cab, .agn .cal + .legenda, .agn .legenda { display: none; }
 .agn .cal { gap: 5px; }
@@ -1999,3 +2015,20 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .recados .q.vd { background: var(--tg-vd-f); color: var(--tg-vd-t); }
 .recados .q.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
 .recados .q.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ═══ SEÇÃO: Área de toque maior, desenho igual (testes de 03/12: T35) ═══
+   @decisao 03/12 Thomas (relatório dos testes): "Aumentar só a área de toque. O desenho fica igual."
+   @regra   O bom para o dedo é 44 por 44. O que é pequeno no desenho ganha uma área invisível por cima (::after), centralizada,
+            de 44 no mínimo: "dia de estrela" e "Dia coringa" (.termo), "Ver o dia de Fulano" (.dia2), os links do rodapé da
+            entrada e as opções de marcar pequenas (.toque44). É a mesma ideia dos selos de foto (.x-badge::before).
+   @cuidado Em grupo (.toque-grupo e o rodapé da entrada) a área invisível fica ATRÁS dos vizinhos (z-index -1 dentro de um
+            bloco com isolation): tocar em cima de um texto abre sempre aquele texto, nunca o vizinho. Onde dois alvos ficam a
+            menos de 44 um do outro (duas linhas de links, duas opções seguidas), eles dividem o espaço livre entre os dois:
+            para chegar a 44 ali seria preciso afastar as linhas, e isso muda o desenho (precisa de prévia). */
+.termo, .atn2 .dia2, .entrada-beta nav a, .toque44 { position: relative; }
+.termo::after, .atn2 .dia2::after, .entrada-beta nav a::after, .toque44::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.entrada-beta nav, .toque-grupo { isolation: isolate; }
+.entrada-beta nav a::after, .toque-grupo .toque44::after { z-index: -1; }
+/* Opções uma embaixo da outra: a primeira cresce para cima e a última para baixo (as duas chegam a 44 sem uma invadir a outra). */
+.toque-grupo > .toque44:first-child:not(:only-child)::after { top: auto; bottom: 0; transform: translateX(-50%); }
+.toque-grupo > .toque44:last-child:not(:only-child)::after { top: 0; transform: translateX(-50%); }

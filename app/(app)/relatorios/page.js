@@ -10,7 +10,7 @@ import { lerFiltros, dadosRelatorio } from '@/lib/relatorio';
 import { telaResumo, totalReal, telaSemana } from '@/lib/tela';
 import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
-import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, DIAS, hhmm, addDias } from '@/lib/util';
+import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, ORDEM_SEMANA, DIAS, hhmm, addDias } from '@/lib/util';
 import Imprimir from '@/components/Imprimir';
 import SegRola from '@/components/SegRola';
 
@@ -24,6 +24,7 @@ export default async function Relatorios({ searchParams }) {
   const s = { ...s0, gestor: acesso(s0.eu).relatorios };
   const { supabase, gestor, eu, membros } = s;
   const f = lerFiltros(sp);
+  const hoje = hojeISO(); // usado no título do período (D13: "até hoje")
   const { lista, ids } = await dadosRelatorio(supabase, f, s);
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
   const nome = Object.fromEntries(membros.map((m) => [m.id, m.nome]));
@@ -44,7 +45,8 @@ export default async function Relatorios({ searchParams }) {
   }).filter((x) => x.total);
   const semanas = [...new Set(validas.map((x) => inicioSemana(x.o.data)))].sort();
   const porSemana = semanas.map((w) => ({ w, por: ids.map((id) => { const l = validas.filter((x) => x.o.membro_id === id && inicioSemana(x.o.data) === w); return { id, p: pct(l.filter((x) => x.st.startsWith('cumprida')).length, l.length), n: l.length }; }) }));
-  const porDiaSem = DIAS.map((d, i) => ({ d, n: atrasos.filter((x) => new Date(x.o.data + 'T12:00:00Z').getUTCDay() === i).length }));
+  // @decisao D1 (testes de 03/12): a lista começa na segunda, como a semana do resto do app.
+  const porDiaSem = ORDEM_SEMANA.map((i) => ({ d: DIAS[i], n: atrasos.filter((x) => new Date(x.o.data + 'T12:00:00Z').getUTCDay() === i).length }));
   const maxDS = Math.max(1, ...porDiaSem.map((x) => x.n));
 
   const linhas = ids.map((id) => {
@@ -135,7 +137,8 @@ export default async function Relatorios({ searchParams }) {
           </form>
         </details>
       </div>
-      <p className="leg-rel">De <b>{dataComAno(f.de)}</b> a <b>{dataComAno(f.ate)}</b> · {f.m ? nome[f.m] : 'todas as pessoas'}</p>
+      {/* @decisao D13 (testes de 03/12, Thomas): com o fim do período no futuro, a conta vai só até hoje, e o título diz isso. */}
+      <p className="leg-rel">De <b>{dataComAno(f.de)}</b> {f.ate > hoje && f.de <= hoje ? <>até <b>hoje</b></> : <>a <b>{dataComAno(f.ate)}</b></>} · {f.m ? nome[f.m] : 'todas as pessoas'}</p>
 
       {/* U45 e U47: resumo numa tela, com palavras simples. */}
       <div className="kpis k4">
@@ -247,7 +250,7 @@ function Evolucao({ eu, f, lista, validas, feitas, noPrazo, linhas, porSemana, e
   const crianca = visaoCrianca(eu);
   const seq = linhas[0]?.seq || 0;
   // Melhor dia da semana: o que teve mais tarefas feitas no período.
-  const porDS = DIAS.map((d, i) => ({ d, n: feitas.filter((x) => new Date(x.o.data + 'T12:00:00Z').getUTCDay() === i).length }));
+  const porDS = ORDEM_SEMANA.map((i) => ({ d: DIAS[i], n: feitas.filter((x) => new Date(x.o.data + 'T12:00:00Z').getUTCDay() === i).length }));
   const melhor = porDS.reduce((a, b) => (b.n > a.n ? b : a), { n: 0 });
   // Estrelas de cada dia desta semana (segunda a domingo), como no Hoje.
   const hoje = hojeISO();

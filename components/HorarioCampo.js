@@ -3,6 +3,7 @@
 // @tipo     componente
 // @usa      ./Icone, ./HoraSeletor
 // @usado-por components/Tarefa.js, components/TarefaForm.js, components/AutomacoesGestor.js
+// @regra    T21 (testes de 03/12): com horário digitado errado na tela, o "Pronto" fica travado (antes gravava 08:00 sem a pessoa escolher).
 import { useState } from 'react';
 import Icone from './Icone';
 import HoraSeletor from './HoraSeletor';
@@ -18,6 +19,7 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
   // @cuidado tocar no campo vazio já põe 08:00 para o seletor abrir; se a pessoa sai pela setinha (sem tocar em Pronto),
   //          volta a "Sem horário" se nada foi mexido. Sem isso, "Sem horário" virava 08:00 gravado sem ninguém escolher.
   const [antes, setAntes] = useState({ i: '', f: '' });
+  const [errado, setErrado] = useState(false); // o que está digitado no seletor não é um horário
   const mudar = (i, f) => { setInicio(i); setFim(f); aoMudar?.(i, f); };
   const txt = inicio ? `${inicio}${fim ? '–' + fim : ''}` : textoVazio;
   const invalido = !!fim && fim <= inicio;
@@ -35,10 +37,10 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => { if (!antes.i && inicio === '08:00' && !fim) mudar('', ''); setAberto(false); }}><Icone nome="esq" tam={26} /></button><h2>{titulo}</h2></div>
             <div className="card" style={{ margin: 0 }}>
-              <HoraSeletor inicio={inicio || '08:00'} fim={fim} comFim={!!nomes.fim} aoMudar={mudar} />
+              <HoraSeletor inicio={inicio || '08:00'} fim={fim} comFim={!!nomes.fim} aoMudar={mudar} aoErro={setErrado} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}
             </div>
-            <button type="button" className="btn bloco" disabled={invalido} onClick={() => { setAberto(false); aoConcluir?.(inicio, fim); }}>Pronto</button>
+            <button type="button" className="btn bloco" disabled={invalido || errado} onClick={() => { setAberto(false); aoConcluir?.(inicio, fim); }}>Pronto</button>
             <button type="button" className="btn texto" onClick={() => { mudar('', ''); setAberto(false); aoConcluir?.('', ''); }}>{textoVazio}</button>
           </div>
         </div>

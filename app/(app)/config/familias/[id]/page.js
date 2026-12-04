@@ -1,6 +1,6 @@
 // @arquivo  page.js: editar um grupo/família: nome, avatar, cor, responsável, apagar.
 // @tipo     tela
-// @usa      rpc ra_admin_familias, rpc ra_admin_membros, rpc ra_admin_cores, components/ConfirmarBotao, components/Form, lib/sessao, components/Voltar, components/Avatar, components/FamiliaEditor, app/acoes, lib/avatar, lib/papeis
+// @usa      rpc ra_admin_familias, rpc ra_admin_membros, rpc ra_admin_cores, components/ConfirmarBotao, components/Form, lib/sessao, components/Voltar, components/Avatar, components/FamiliaEditor, components/ReenviarConvite, app/acoes, lib/avatar, lib/papeis
 // @usado-por Next.js (rota /config/familias/[id])
 import ConfirmarBotao from '@/components/ConfirmarBotao';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import { adminAtivarFamilia } from '@/app/acoes';
 import { urlsAvatares } from '@/lib/avatar';
 import { nomeFuncao } from '@/lib/papeis';
 import GuiaChave from '@/components/GuiaChave';
+import ReenviarConvite from '@/components/ReenviarConvite';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,8 @@ export default async function Familia({ params }) {
   return (
     <main className="estreito">
       <Voltar href={superAdmin ? '/config/familias' : '/config'} titulo={fam.nome} />
-      <FamiliaEditor key={fam.nome + (fam.avatar || '') + (fam.cor || '')} familia={{ id: fam.id, nome: fam.nome, cor: fam.cor }} url={urls[fam.avatar]} resp={resp} gestores={gestores} resumo={resumo} />
+      {/* @cuidado sem `key` que mude ao salvar: ela montava o cartão de novo e apagava o aviso "Salvo." (T19, testes de 03/12). */}
+      <FamiliaEditor familia={{ id: fam.id, nome: fam.nome, cor: fam.cor }} url={urls[fam.avatar]} resp={resp} gestores={gestores} resumo={resumo} />
       {superAdmin && !propria && (fam.ativa ? (
         <div className="lin-chave" style={{ border: 0 }}>
           <span>Grupo ativo<small>Desativar bloqueia o acesso sem apagar nada</small></span>
@@ -70,9 +72,12 @@ export default async function Familia({ params }) {
             <span className="corpo"><b>{p.nome}</b><small className="peq-cinza">{nomeFuncao(p)}{p.responsavel ? ' · responsável' : ''}</small></span>
           </>
         );
+        // @regra T17 (testes de 03/12): no grupo de outra família, o administrador geral manda (de novo) o convite do Responsável
+        // que ainda não entrou. No próprio grupo, isso já existe em Cadastros > Pessoas.
+        const convidar = !propria && superAdmin && p.papel === 'gestor' && !p.entrou && p.email && p.ativo;
         return propria
           ? <Link prefetch={false} key={p.id} href={`/config/pessoas/${p.id}`} className="cartao-l">{dentro}<span className="seta" aria-hidden="true">›</span></Link>
-          : <div key={p.id} className="cartao-l">{dentro}</div>;
+          : <div key={p.id} className={`cartao-l${convidar ? ' com-convite' : ''}`}>{dentro}{convidar && <ReenviarConvite id={p.id} familia={fam.id} rotulo="Enviar convite" />}</div>;
       })}
     </main>
   );

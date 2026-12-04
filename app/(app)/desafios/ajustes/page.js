@@ -22,8 +22,11 @@ export default async function AjustesDesafios() {
       <Voltar href="/desafios" titulo="Ajustes dos desafios" />
       <Form acao={salvarAjustesDesafios} className="card">
         <h2>Mural de conquistas</h2>
-        <label className="check" style={{ margin: '0 0 8px' }}><input type="radio" name="mural" value="todos" defaultChecked={familia.mural_visivel !== 'pais'} style={{ width: 20, height: 20 }} /> A família toda vê</label>
-        <label className="check" style={{ margin: 0 }}><input type="radio" name="mural" value="pais" defaultChecked={familia.mural_visivel === 'pais'} style={{ width: 20, height: 20 }} /> Só os pais e a própria pessoa</label>
+        {/* @decisao 03/12 Thomas (testes T35): área de toque maior, desenho igual (.toque-grupo e .toque44 em globals.css). */}
+        <div className="toque-grupo">
+          <label className="check toque44" style={{ margin: '0 0 8px' }}><input type="radio" name="mural" value="todos" defaultChecked={familia.mural_visivel !== 'pais'} style={{ width: 20, height: 20 }} /> A família toda vê</label>
+          <label className="check toque44" style={{ margin: 0 }}><input type="radio" name="mural" value="pais" defaultChecked={familia.mural_visivel === 'pais'} style={{ width: 20, height: 20 }} /> Só os pais e a própria pessoa</label>
+        </div>
         {criancas.length > 0 && <>
           <h2 style={{ marginTop: 20 }}>Prêmios até 8 anos</h2>
           <p className="sub" style={{ fontSize: 'var(--f-apoio)', margin: '0 0 6px' }}>Ligado: a vitrine mostra os prêmios mais infantis (adesivos, massinha, história extra). Desligado: prêmios para 9 anos ou mais.</p>

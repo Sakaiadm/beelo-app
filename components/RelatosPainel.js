@@ -61,7 +61,7 @@ export default function RelatosPainel({ lista, fotos }) {
       {!lista.length && <p className="peq-cinza">Nada por aqui.</p>}
       {lista.map((r) => (
         <article key={r.id} className="card" style={{ marginBottom: 12 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, marginBottom: 10 }}>
+          <label className="toque44" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, marginBottom: 10 }}>{/* T35: área de toque de 44, desenho igual */}
             <input type="checkbox" checked={marcados.includes(r.id)} onChange={() => alternar(r.id)} />Incluir no prompt
           </label>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
