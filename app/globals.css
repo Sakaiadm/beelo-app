@@ -1926,3 +1926,28 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
   :root:not([data-theme="claro"]) .en-bonus { border-color: rgba(245,184,46,.4); }
   :root:not([data-theme="claro"]) .en-msg.anda { color: var(--tg-az-t); }
 }
+
+/* ═══ SEÇÃO: Layout novo, etapa 4 (03/12 Thomas aprovou as 23 telas): Dia da pessoa e Hoje (app/(app)/hoje/page.js) ═══
+   @decisao tela 3 e tela 12 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : cartão com cabeçalho azul (título,
+   data, "+ Tarefa" e a conta do dia), tarefas em linhas com filete e os grupos separados por uma linha.
+   @cuidado só vale com .dia3 (layout novo). As tarefas reaproveitam o desenho da Agenda (.agn .tarefa). */
+.so-conteudo { display: contents; }
+.dia3 .hoje-tarefas.card { margin-bottom: 16px; }
+.dia3 .hd2 { padding: 14px 14px 14px; }
+.dia3 .l3 { display: flex; align-items: center; gap: 10px; }
+.dia3 .st3 { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; }
+.dia3 .tt3 { flex: 1; min-width: 0; }
+.dia3 .tt3 h1 { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia3 .tt3 p { margin: 2px 0 0; font-size: var(--f-apoio); color: #e6f0fe; }
+.dia3 .tt3 p::first-letter { text-transform: uppercase; }
+.dia3 .mais3 { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #fff; color: #1a6fe0; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.dia3 .hd2 .faixa-dia { margin: 12px 0 0; padding: 10px 12px; background: rgba(255,255,255,.14); }
+.dia3 .grupo-titulo { display: flex; align-items: center; gap: 10px; margin: 14px 2px 2px; }
+.dia3 .grupo-titulo:first-child { margin-top: 2px; }
+.dia3 .grupo-titulo::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--n2-sep); }
+.dia3 .tarefa + .grupo-titulo { margin-top: 16px; }
+
+/* ── Ícones dos Desafios no padrão (pedido do Thomas na tela 4, 03/12): mesmo quadradinho dos ícones de categoria e dos
+   cartões de número: canto de 10px e as cores translúcidas das etiquetas (azul e mel), que já mudam no escuro. */
+.des-ic { border-radius: 10px; background: var(--tg-az-f); color: var(--tg-az-t); }
+.des-ic.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
