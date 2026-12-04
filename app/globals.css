@@ -1990,3 +1990,12 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > form > .btn { min-height: 40px; border-radius: 12px; background: #fff; color: #1a6fe0; border-color: #fff; font-weight: 800; }
 .lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > .btn svg { stroke: currentColor; }
 @media print { .lay-novo main { box-shadow: none !important; } }
+
+/* ── "Antes de continuar" da criança (tela 15 da prévia das 23 telas): recados em linhas com ícone em quadradinho colorido. */
+.recados { padding: 6px 16px; }
+.recados .pt2 { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--n2-sep); font-size: var(--f-apoio); line-height: 1.45; }
+.recados .pt2:last-child { border-bottom: 0; }
+.recados .q { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tg-az-f); color: var(--tg-az-t); }
+.recados .q.vd { background: var(--tg-vd-f); color: var(--tg-vd-t); }
+.recados .q.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
+.recados .q.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
