@@ -1951,3 +1951,21 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
    cartões de número: canto de 10px e as cores translúcidas das etiquetas (azul e mel), que já mudam no escuro. */
 .des-ic { border-radius: 10px; background: var(--tg-az-f); color: var(--tg-az-t); }
 .des-ic.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ═══ SEÇÃO: Layout novo, etapa 5 (03/12 Thomas aprovou as 23 telas): Desafios, Mural, Desejos/Vitrine e Cofrinho ═══
+   @decisao tela 4 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : as abas viram pastas num cabeçalho azul.
+   O cabeçalho é components/DesafiosTopo.js (.hd4). O <main> que tem esse cabeçalho vira o cartão branco de cantos
+   redondos, sem mexer no conteúdo de cada tela.
+   @cuidado main:has(> .hd4): se o cabeçalho sair de dentro do <main>, a tela volta ao desenho sem cartão. */
+main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 110px; padding: 0 14px 16px; background: var(--cartao); border-radius: 24px; overflow: clip; box-shadow: var(--n2-sombra); }
+.hd4 { margin: 0 -14px 14px; }
+.hd4 .hd2 { padding: 14px 14px 0; }
+.hd4 .hd2:not(:has(.tabs2)) { padding-bottom: 14px; }
+.hd4 .l3 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.hd4 .hd2:not(:has(.tabs2)) .l3 { margin-bottom: 0; }
+.hd4 .l3 h1 { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.hd4 .l3 .selo-beta { margin-right: auto; padding: 2px 9px; }
+.hd4 .l3 > .btn { flex: none; min-height: 40px; padding: 0 14px; gap: 6px; border-radius: 12px; background: #fff; color: #1a6fe0; font-weight: 800; white-space: nowrap; box-shadow: none; }
+.hd4 .l3 > .btn svg { stroke: currentColor; }
+.hd4 .l3 > .btn:disabled { opacity: .6; }
+@media print { main:has(> .hd4) { box-shadow: none; } }
