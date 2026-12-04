@@ -92,7 +92,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
     const x = dados(s0);
     setSugOculta(true);
     setTitulo(x.nome); setOpcao(x.rec); setDias(x.dias || SEG_SEX); setFoto(!!x.foto);
-    setCat(x.cat ? (categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '') : (cat || ''));
+    // N3: tarefa com nome próprio traz a categoria da última vez (a categoria é obrigatória).
+    setCat(x.cat ? (categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '') : (ultimasPessoa?.[para]?.[x.nome]?.categoria_id || ultimas?.[x.nome]?.categoria_id || cat || ''));
     setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
   };
   // @regra Chegada também lembra a última gravação do grupo (horário, frequência e dias) para aquele destino.

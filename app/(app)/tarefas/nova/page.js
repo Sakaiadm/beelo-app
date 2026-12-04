@@ -18,7 +18,7 @@ export default async function Nova({ searchParams }) {
   const { supabase, membros, gestor, eu } = await exigirMembro();
   const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
   // @decisao 01/12 Thomas: as sugestões mais usadas pela família sobem sozinhas na lista (sem botão nem marca). Conta tarefas com o mesmo nome (RLS já limita ao grupo).
-  const { data: ja } = await supabase.from('ra_tarefas').select('titulo, hora_inicio, tipo, recorrencia, dias_semana, responsavel_id, especial').order('criado_em', { ascending: false }).limit(1500);
+  const { data: ja } = await supabase.from('ra_tarefas').select('titulo, hora_inicio, tipo, recorrencia, dias_semana, responsavel_id, especial, categoria_id').order('criado_em', { ascending: false }).limit(1500);
   const usos = {};
   const ultimas = {}; // @decisao 01/12 Thomas: a sugestão vem com a ÚLTIMA gravação do grupo (horário, frequência e dias). A lista vem da mais nova para a mais antiga: vale a primeira de cada nome.
   const ultimasPessoa = {}; // @decisao 04/12 Thomas (N7): primeiro vale a última gravação DAQUELA pessoa; sem histórico dela, a do grupo. Forma: { pessoaId: { titulo: gravação } }.
@@ -29,7 +29,7 @@ export default async function Nova({ searchParams }) {
   const catConta = {};
   for (const x of ja || []) {
     usos[x.titulo] = (usos[x.titulo] || 0) + 1;
-    const g = { tipo: x.tipo, recorrencia: x.recorrencia, dias_semana: x.dias_semana || [], hora: hhmm(x.hora_inicio) || '' };
+    const g = { tipo: x.tipo, recorrencia: x.recorrencia, dias_semana: x.dias_semana || [], hora: hhmm(x.hora_inicio) || '', categoria_id: x.categoria_id || '' };
     if (!(x.titulo in ultimas)) ultimas[x.titulo] = g;
     if (x.responsavel_id) { const m = (ultimasPessoa[x.responsavel_id] ||= {}); if (!(x.titulo in m)) m[x.titulo] = g; }
     if (g.hora && !x.especial) horas[g.hora] = (horas[g.hora] || 0) + 1;
