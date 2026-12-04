@@ -2133,3 +2133,17 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .hs-mais span { font-size: var(--f-apoio); color: var(--cinza); font-weight: 700; margin-right: 2px; }
 .hs-mais button { flex: 1; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--azul); background: var(--cartao); color: var(--azul); font: inherit; font-size: var(--f-apoio); font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
 .hs-mais button.on { background: var(--azul); color: #fff; }
+
+/* ═══ SEÇÃO: Painel 04/12 (N14, N15, N16) ═══ */
+/* N14: faixa de 1 linha com as tarefas do próprio Responsável. */
+.faixa-minhas { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; margin-bottom: 12px; border-radius: 14px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); text-decoration: none; }
+.faixa-minhas b { flex: 1; font-size: var(--f-texto); font-weight: 800; }
+.faixa-minhas span { color: var(--azul); font-weight: 800; }
+/* N16: dois números lado a lado. */
+.kpis.k2 { grid-template-columns: 1fr 1fr; }
+/* N15: andamento de cada pessoa na aba Pessoas. */
+.atn2 .pes-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.atn2 .pes-tx small { color: var(--cinza); font-size: var(--f-apoio); line-height: 1.25; }
+.atn2 .pes-n { flex: none; color: var(--azul); font-weight: 800; font-size: var(--f-texto); }
+.atn2 .pes-lin { margin-bottom: 6px; }
+.atn2 .pes-lembrar { padding: 6px 10px 0 54px; }
