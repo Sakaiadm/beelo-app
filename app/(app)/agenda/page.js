@@ -2,6 +2,7 @@
 // @tipo     tela
 // @usa      lib/sessao, lib/papeis, lib/jeito, lib/dados, lib/util, lib/layout, lib/avatar, components/Icone, components/Calendario, components/Tarefa, components/RolagemSemana, components/AgendaNova
 // @decisao  03/12: com o seletor "Layout do app (teste)" em Novo (só administrador geral), a mesma Agenda é desenhada por components/AgendaNova.js.
+// @decisao  04/12 Thomas (N9): a Agenda abre na última visão (Dia/Semana/Mês) e na última pessoa deste aparelho (cookie, sem banco). Só vale ao entrar sem escolher; o botão Hoje continua trazendo para hoje.
 // @usado-por Next.js (rota /agenda)
 import { exigirMembro } from '@/lib/sessao';
 import { acesso, ehAcompanhado } from '@/lib/papeis';
@@ -17,6 +18,8 @@ import SegRola from '@/components/SegRola';
 import AgendaNova from '@/components/AgendaNova';
 import { layoutNovo } from '@/lib/layout';
 import { urlsAvatares } from '@/lib/avatar';
+import { lembrado } from '@/lib/lembrar';
+import Lembrar from '@/components/Lembrar';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +29,9 @@ export default async function Agenda({ searchParams }) {
   const { supabase, eu, membros, gestor, familia: fam, superAdmin } = await exigirMembro();
   const novo = await layoutNovo(superAdmin);
   const hoje = hojeISO();
-  const v = ['dia', 'semana', 'mes'].includes(sp.v) ? sp.v : 'semana';
+  // N9: ao entrar sem escolha (menu, aviso), vale o que ficou da última vez. Dentro da Agenda todo link já leva a visão, então a escolha manda.
+  const [lv, lm] = sp.v === undefined && sp.m === undefined ? (await lembrado('agenda')).split('.') : [];
+  const v = ['dia', 'semana', 'mes'].includes(sp.v) ? sp.v : ['dia', 'semana', 'mes'].includes(lv) ? lv : 'semana';
   const d = /^\d{4}-\d{2}-\d{2}$/.test(sp.d || '') ? sp.d : hoje;
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
   // O pai/mãe também pode ter tarefas próprias: "Eu" entra junto com as pessoas.
@@ -34,9 +39,10 @@ export default async function Agenda({ searchParams }) {
   const a = acesso(eu);
   const veTodos = gestor || a.painel;
   const pessoas = veTodos ? [eu, ...filhos.filter((f) => f.id !== eu.id)] : [eu];
-  const filtroM = veTodos ? (pessoas.find((f) => f.id === sp.m)?.id || '') : eu.id;
+  const filtroM = veTodos ? (pessoas.find((f) => f.id === (sp.m ?? lm))?.id || '') : eu.id;
   const alvo = filtroM ? [filtroM] : pessoas.map((f) => f.id);
   const nome = Object.fromEntries(membros.map((m) => [m.id, m.nome]));
+  const lembra = <Lembrar nome="agenda" valor={`${v}.${filtroM && veTodos ? filtroM : ''}`} />;
 
   // Semana sempre de segunda a domingo (U15).
   const seg = addDias(d, -((diaSemana(d) + 6) % 7));
@@ -86,15 +92,17 @@ export default async function Agenda({ searchParams }) {
       const urls = await urlsAvatares(supabase, pessoas.map((m) => m.avatar));
       avatares = Object.fromEntries(pessoas.map((m) => [m.id, { cor: m.cor || '#1a6fe0', avatar: m.avatar || null, url: urls[m.avatar] || null }]));
     }
-    return (
+    return (<>
+      {lembra}
       <AgendaNova v={v} d={d} hoje={hoje} emHoje={emHoje} passo={passo} de={de} ate={ate} qs={qs} lista={lista} pessoas={pessoas} eu={eu}
         filtroM={filtroM} veTodos={veTodos} nome={nome} porDia={porDia} cartao={cartao} novaHref={novaHref} ordem={ordem} avatares={avatares}
         aviso={sp.aviso === 'amanha' ? 'Tarefa salva. Como o horário de hoje já passou, ela começa amanhã.' : ''} />
-    );
+    </>);
   }
 
   return (
     <main className="agenda-tela">
+      {lembra}
       <div className="cab-agenda">
         <div className="tit"><h1 className="titulo">Agenda</h1>{emHoje
           ? <span className="hoje-peq on" aria-current="date" title="Você está vendo hoje">Hoje</span>

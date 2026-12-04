@@ -127,3 +127,7 @@ Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. 
 - **Alvos pequenos** ("dia de estrela", "Ver o dia de Fulano", links do rodapé da entrada, opções de marcar pequenas) têm uma área de toque invisível de 44: o desenho não muda. Classes `.toque44` e `.toque-grupo` em `app/globals.css`.
 - **Menor letra do app**: etiqueta (12,5), também em tela de 320 de largura (menu de baixo e Agenda Semana). O nome da pessoa nas faixas quebra de linha em vez de ser cortado.
 - **No computador, Esc fecha a folha aberta** (`components/EscFecha.js`). As regras estão em `docs/04-regras.md`, seção "Toque, letras e teclado".
+
+## O app lembra onde você parou (04/12, N9 a N12)
+
+Agenda (visão Dia/Semana/Mês e pessoa), Relatórios (Semana ou Mês e pessoa), Hoje do Responsável (último filho visto; a faixa de nomes põe primeiro quem mais se abre) e Vitrine (aba Criança ou Adolescente) abrem do jeito que ficaram da última vez, **neste aparelho**: cookies `lembra_*` gravados por `components/Lembrar.js` e lidos por `lib/lembrar.js`. Só valem ao entrar na tela sem escolher nada; a escolha feita dentro da tela sempre manda, e o botão Hoje da Agenda continua levando para hoje. Pessoa que saiu do grupo é ignorada. Sem banco e sem SQL.

@@ -1,6 +1,7 @@
 // @arquivo  page.js: vitrine de prêmios (banco de prêmios, preços e lista de desejos).
 // @tipo     tela
 // @usa      banco ra_premios, lib/sessao, lib/desafiosDados, lib/desafios, components/PremioLinha, components/NovoPremio
+// @decisao  04/12 Thomas (N12): a Vitrine abre na última aba usada (Criança ou Adolescente) neste aparelho; o link da aba Criança agora leva ?a=crianca para a escolha mandar.
 // @usado-por Next.js (rota /desafios/premios)
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -11,6 +12,8 @@ import DesafiosTopo from '@/components/DesafiosTopo';
 import PremioLinha from '@/components/PremioLinha';
 import NovoPremio from '@/components/NovoPremio';
 import MoedaValor from '@/components/MoedaValor';
+import { lembrado } from '@/lib/lembrar';
+import Lembrar from '@/components/Lembrar';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +24,8 @@ export default async function Premios({ searchParams }) {
   const sp = await searchParams;
   const { supabase, familia, membros } = await exigirGestor();
   if (!desafiosLigados(familia)) redirect('/desafios');
-  const aba = sp?.a === 'teen' ? 'teen' : 'crianca';
+  const pedida = sp?.a ?? (await lembrado('vitrine'));
+  const aba = pedida === 'teen' ? 'teen' : 'crianca';
   const { data: todos } = await supabase.from('ra_premios').select('*').order('custo');
   const naAba = (f) => (aba === 'teen' ? f === 'teen' : f !== 'teen');
   // Desejos ainda sem resposta (ou com "agora não") ficam fora da vitrine.
@@ -34,13 +38,14 @@ export default async function Premios({ searchParams }) {
   return (
     <main className="estreito">
       {/* @decisao 25/11 Thomas (opção A): Vitrine é uma aba da tela Desafios. */}
+      <Lembrar nome="vitrine" valor={aba} />
       <DesafiosTopo gestor ativo={2} />
       <div className="vit-cabeca">
         <p className="sub">Combine com cada um o que vale a pena juntar.</p>
         <NovoPremio itens={banco.map((p) => ({ id: p.id, nome: p.nome, custo: p.custo, faixa: p.faixa }))} teen={aba === 'teen'} centavos={centavos} />
       </div>
       <div className="seg">
-        <Link prefetch={false} href="/desafios/premios" className={aba === 'crianca' ? 'on' : ''}>Criança</Link>
+        <Link prefetch={false} href="/desafios/premios?a=crianca" className={aba === 'crianca' ? 'on' : ''}>Criança</Link>
         <Link prefetch={false} href="/desafios/premios?a=teen" className={aba === 'teen' ? 'on' : ''}>Adolescente</Link>
       </div>
       <MoedaValor centavos={centavos} />

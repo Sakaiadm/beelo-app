@@ -1,6 +1,7 @@
 // @arquivo  page.js: relatórios por período, pessoa, categoria e situação, com gráfico e impressão.
 // @tipo     tela
 // @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, lib/layout, components/Imprimir, components/Icone
+// @decisao  04/12 Thomas (N10): os Relatórios abrem no último período (Semana ou Mês) e na última pessoa deste aparelho; só ao entrar sem filtros.
 // @usado-por Next.js (rota /relatorios)
 import Icone from '@/components/Icone';
 import { exigirMembro } from '@/lib/sessao';
@@ -14,17 +15,23 @@ import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicio
 import Imprimir from '@/components/Imprimir';
 import { layoutNovo } from '@/lib/layout';
 import SegRola from '@/components/SegRola';
+import { lembrado } from '@/lib/lembrar';
+import Lembrar from '@/components/Lembrar';
 
 export const dynamic = 'force-dynamic';
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
 export default async function Relatorios({ searchParams }) {
-  const sp = await searchParams;
+  const sp0 = await searchParams;
   const s0 = await exigirMembro();
+  // N10: sem filtro na rota (menu, aviso), vale o que ficou da última vez; pessoa que não está mais no grupo é ignorada.
+  const [lp, lm] = Object.keys(sp0).length === 0 ? (await lembrado('relatorios')).split('.') : [];
+  const sp = Object.keys(sp0).length === 0 ? { ...(['semana', 'mes'].includes(lp) ? { per: lp } : {}), ...(lm && s0.membros.some((x) => x.id === lm) ? { m: lm } : {}) } : sp0;
   // "gestor" aqui quer dizer "vê o grupo todo": Pai e Mãe, e a supervisora com a chave Ver relatórios.
   const s = { ...s0, gestor: acesso(s0.eu).relatorios };
   const { supabase, gestor, eu, membros } = s;
   const f = lerFiltros(sp);
+  const lembra = <Lembrar nome="relatorios" valor={`${['semana', 'mes'].includes(f.per) ? f.per : 'mes'}.${gestor ? f.m : ''}`} />;
   const hoje = hojeISO(); // usado no título do período (D13: "até hoje")
   // As categorias não dependem das tarefas: as duas buscas vão juntas.
   const [{ lista, ids }, { data: categorias }] = await Promise.all([dadosRelatorio(supabase, f, s), supabase.from('ra_categorias').select('*').order('ordem')]);
@@ -122,6 +129,7 @@ export default async function Relatorios({ searchParams }) {
 
   return (
     <main>
+      {lembra}
       {novo ? (
         <div className="hd4 atn2 agn">
           <div className="hd2">
