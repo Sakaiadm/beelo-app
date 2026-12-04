@@ -7,7 +7,7 @@ import { exigirMembro } from '@/lib/sessao';
 import { visaoCrianca } from '@/lib/jeito';
 import { acesso } from '@/lib/papeis';
 import { lerFiltros, dadosRelatorio } from '@/lib/relatorio';
-import { telaResumo, totalReal, telaSemana } from '@/lib/tela';
+import { telaResumo, telaResumoVarios, totalReal, telaSemana } from '@/lib/tela';
 import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
 import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, DIAS, hhmm, addDias } from '@/lib/util';
@@ -25,8 +25,8 @@ export default async function Relatorios({ searchParams }) {
   const s = { ...s0, gestor: acesso(s0.eu).relatorios };
   const { supabase, gestor, eu, membros } = s;
   const f = lerFiltros(sp);
-  const { lista, ids } = await dadosRelatorio(supabase, f, s);
-  const { data: categorias } = await supabase.from('ra_categorias').select('*').order('ordem');
+  // As categorias não dependem das tarefas: as duas buscas vão juntas.
+  const [{ lista, ids }, { data: categorias }] = await Promise.all([dadosRelatorio(supabase, f, s), supabase.from('ra_categorias').select('*').order('ordem')]);
   const nome = Object.fromEntries(membros.map((m) => [m.id, m.nome]));
   const filhos = membros.filter((m) => m.ativo || m.papel === 'filho');
 
@@ -36,8 +36,13 @@ export default async function Relatorios({ searchParams }) {
   const atrasos = lista.filter((x) => ['atrasada', 'nao_cumprida', 'cumprida_atraso', 'justificada'].includes(x.st));
   const comHora = validas.filter((x) => x.o.hora_inicio);
   const disciplina = pct(comHora.filter((x) => x.st === 'cumprida').length, comHora.length);
-  const { data: adis } = await supabase.from('ra_adiamentos').select('status, membro_id, criado_em').in('membro_id', ids)
-    .gte('criado_em', f.de + 'T00:00:00-03:00').lte('criado_em', f.ate + 'T23:59:59-03:00');
+  // Adiamentos e tempo de tela ao mesmo tempo (uma busca de tela para todas as pessoas; antes era uma por pessoa, em fila).
+  const comTela = ids.filter((id) => membros.find((x) => x.id === id)?.tela_ativo);
+  const [{ data: adis }, telas] = await Promise.all([
+    supabase.from('ra_adiamentos').select('status, membro_id, criado_em').in('membro_id', ids)
+      .gte('criado_em', f.de + 'T00:00:00-03:00').lte('criado_em', f.ate + 'T23:59:59-03:00'),
+    comTela.length ? telaResumoVarios(supabase, comTela, f.de, f.ate) : {},
+  ]);
 
   const porCat = (categorias || []).map((c) => {
     const l = validas.filter((x) => x.o.tarefa?.categoria?.id === c.id);
@@ -59,8 +64,6 @@ export default async function Relatorios({ searchParams }) {
       adiOk: (adis || []).filter((a) => a.membro_id === id && a.status === 'aprovado').length,
       proprias: l.filter((x) => x.o.tarefa?.criada_por === id).length, seq };
   });
-  const telas = {};
-  for (const id of ids) { const m = membros.find((x) => x.id === id); if (m?.tela_ativo) telas[id] = await telaResumo(supabase, id, f.de, f.ate); }
   // Tempo de tela: evolução (seção 64). Dentro do previsto, média, tendência contra o período anterior,
   // lançou no horário (tarefa "Lançar tempo de tela") e média por dia em cada semana.
   const diasPer = Math.round((new Date(f.ate) - new Date(f.de)) / 86400000) + 1;
@@ -68,7 +71,8 @@ export default async function Relatorios({ searchParams }) {
   const evolucao = await Promise.all(Object.entries(telas).filter(([, rs]) => rs.length).map(async ([id, rs]) => {
     const comPrev = rs.filter((r) => r.previsto?.min_total != null);
     const dentro = comPrev.filter((r) => totalReal(r) <= r.previsto.min_total).length;
-    const antes = await telaResumo(supabase, id, addDias(f.de, -diasPer), addDias(f.de, -1));
+    // período anterior e últimos 7 dias ao mesmo tempo
+    const [antes, sem7] = await Promise.all([telaResumo(supabase, id, addDias(f.de, -diasPer), addDias(f.de, -1)), telaSemana(supabase, id, addDias(hojeISO(), -1), addDias)]);
     const m = media(rs), ma = media(antes);
     const tend = ma ? Math.round(((m - ma) / ma) * 100) : null;
     const tarefasTela = lista.filter((x) => x.o.membro_id === id && x.o.tarefa?.especial === 'tela' && !['pendente', 'adiada', 'cancelada'].includes(x.st));
@@ -76,7 +80,6 @@ export default async function Relatorios({ searchParams }) {
       const daSem = rs.filter((r) => inicioSemana(r.data) === w), pv = daSem.filter((r) => r.previsto?.min_total != null);
       return { w, real: media(daSem), prev: pv.length ? Math.round(pv.reduce((a, r) => a + r.previsto.min_total, 0) / pv.length) : null };
     });
-    const sem7 = await telaSemana(supabase, id, addDias(hojeISO(), -1), addDias);
     return { id, sem7, n: rs.length, comPrev: comPrev.length, dentro, m, prevMedio: comPrev.length ? Math.round(comPrev.reduce((a, r) => a + r.previsto.min_total, 0) / comPrev.length) : null,
       tend, noHorario: tarefasTela.filter((x) => x.st === 'cumprida').length, totTarefas: tarefasTela.length, semanas };
   }));
