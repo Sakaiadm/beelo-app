@@ -36,6 +36,7 @@ export default async function Relatorios({ searchParams }) {
   // As categorias não dependem das tarefas: as duas buscas vão juntas.
   const [{ lista, ids }, { data: categorias }] = await Promise.all([dadosRelatorio(supabase, f, s), supabase.from('ra_categorias').select('*').order('ordem')]);
   const nome = Object.fromEntries(membros.map((m) => [m.id, m.nome]));
+  const corDe = Object.fromEntries(membros.map((m) => [m.id, m.cor || '#1a6fe0'])); // 04/12: cor da pessoa na faixa de datas
   const filhos = membros.filter((m) => m.ativo || m.papel === 'filho');
 
   const validas = lista.filter((x) => !['adiada', 'adiamento_pedido', 'pendente'].includes(x.st));
@@ -159,7 +160,8 @@ export default async function Relatorios({ searchParams }) {
         </details>
       </div>
       {/* @decisao D13 (testes de 03/12, Thomas): com o fim do período no futuro, a conta vai só até hoje, e o título diz isso. */}
-      <p className="leg-rel">De <b>{dataComAno(f.de)}</b> {f.ate > hoje && f.de <= hoje ? <>até <b>hoje</b></> : <>a <b>{dataComAno(f.ate)}</b></>} · {f.m ? nome[f.m] : 'todas as pessoas'}</p>
+      {/* 04/12 (Thomas, prévia A): nome da pessoa à esquerda, na cor dela; datas à direita, abreviadas. Ano só se o período cruza dois anos. */}
+      <p className="faixa-rel"><b style={{ color: corDe[f.m] || 'var(--azul)' }}>{f.m ? nome[f.m] : 'Todas as pessoas'}</b><span>{f.de.slice(0, 4) !== f.ate.slice(0, 4) ? dataComAno(f.de) : dataCurta(f.de)} a {f.ate > hoje && f.de <= hoje ? 'hoje' : (f.de.slice(0, 4) !== f.ate.slice(0, 4) ? dataComAno(f.ate) : dataCurta(f.ate))}</span></p>
 
       {/* U45 e U47: resumo numa tela, com palavras simples. */}
       <div className="kpis k4">

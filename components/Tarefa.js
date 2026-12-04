@@ -125,7 +125,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
         ) : podeConcluir ? (
           <button className={`circulo${crianca ? ' grande' : ''}`} onClick={() => alternar('concluir')} aria-label={`Concluir ${oc.tarefa?.titulo} com foto`} title="Esta tarefa pede foto"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></button>
         ) : outraPessoa && !feita && (st === 'pendente' || st === 'atrasada') ? (
-          <button type="button" className={`circulo${crianca ? ' grande' : ''}`} onClick={() => setAviso(chegada ? `A chegada é avisada pela própria pessoa, com um toque.` : `Quem marca é ${quemMarca || 'a própria pessoa'}. Você confere depois que a tarefa for marcada.`)} aria-label={`Quem marca ${oc.tarefa?.titulo}`} title="Só a própria pessoa marca"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></button>
+          <span className={`circulo${crianca ? ' grande' : ''}`} title="Só a própria pessoa marca"><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} /></span>
         ) : (
           <span className={`circulo${crianca ? ' grande' : ''}`}><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} rotulo={STATUS_TXT[st]} /></span>
         )}
