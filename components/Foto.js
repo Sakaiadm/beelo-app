@@ -3,7 +3,7 @@
 // @tipo     componente
 // @usa      lib/supabase/client, lib/rede, lib/exif, ./Icone (modo `redondo`: 2 ícones azuis, usado no tempo de tela)
 // @usado-por components/Reportar.js, components/SugerirDesejo.js, components/Tarefa.js, components/TelaForms.js
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { MSG, semRede, falhaDeRede, comLimite, avisarFalhaDeRede } from '@/lib/rede';
 import { dataDaFoto } from '@/lib/exif';
@@ -29,8 +29,10 @@ function fotoDeHoje(d) {
 // redondo: só dois ícones redondos azuis (câmera e galeria) para o tempo de tela, em todo lugar onde se lança (Thomas 27/11).
 // semCamera: só o botão da galeria (relato de problema, Thomas 27/11). grande: prévia grande com "Tirar outra" / "Da galeria" (seção 42). aoMudar(caminho): avisa quando a foto fica pronta ou é refeita.
 // idadeMax (minutos): só vale foto/print feito até esse tempo antes de agora (tempo de tela do Acompanhado: 60, Thomas 30/11). A hora vem do EXIF ou da data do arquivo.
-export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHoje, grande, redondo, semCamera, rotuloGaleria, idadeMax, aoMudar }) {
+export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHoje, grande, redondo, semCamera, rotuloGaleria, idadeMax, aoMudar, abrirCamera }) {
   const cam = useRef(null), gal = useRef(null);
+  // @decisao 04/12 Thomas (N17): com `abrirCamera`, a câmera abre sozinha ao mostrar o campo (a pessoa acabou de tocar na bolinha). Se o aparelho não deixar, o botão "Tirar foto" continua ali.
+  useEffect(() => { if (abrirCamera) { try { cam.current?.click(); } catch {} } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [estado, setEstado] = useState({ caminho: '', previa: '', msg: '', em: '' });
 
   // @decisao a foto que foi trocada antes de concluir é apagada do armazenamento (a política 0029 só deixa apagar foto sem uso).

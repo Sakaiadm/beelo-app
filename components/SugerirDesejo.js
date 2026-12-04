@@ -5,8 +5,9 @@
 // @usado-por app/(app)/desafios/desejos/page.js
 // @decisao  28/11 Thomas: mesmo padrão da Nova tarefa: botão azul "+ Desejo" no alto, rótulo + botão Sugestões (lâmpada) acima do campo,
 //           folha de Sugestões em categorias (grade com ícones). Tocar numa ideia só preenche o nome; quem confirma é a pessoa.
+// @decisao  04/12 Thomas (N22): tocar numa ideia da lista já envia o desejo, com "Desfazer" por 5 segundos (o mesmo das respostas do Painel). Digitar o nome continua pedindo o botão Enviar.
 // @cuidado  os preços não são escolhidos aqui: os responsáveis combinam o valor ao responder.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Form from './Form';
 import Foto from './Foto';
 import Icone from './Icone';
@@ -18,9 +19,14 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
   const [folha, setFolha] = useState(false);
   const [nome, setNome] = useState('');
   const [cat, setCat] = useState(0);
+  const [indo, setIndo] = useState(false); // dentro dos 5 s de "Desfazer"
+  const timer = useRef(null), enviar = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const cheio = esperando >= MAX_DESEJOS;
   const cats = ideiasDesejo(faixa);
-  const fechar = () => { setAberto(false); setFolha(false); setNome(''); };
+  const fechar = () => { clearTimeout(timer.current); setIndo(false); setAberto(false); setFolha(false); setNome(''); };
+  const desfazer = () => { clearTimeout(timer.current); setIndo(false); };
+  const tocouIdeia = (n) => { setNome(n); setFolha(false); setIndo(true); timer.current = setTimeout(() => { setIndo(false); enviar.current?.click(); }, 5000); };
   return (
     <>
       <button type="button" className="btn" disabled={cheio} onClick={() => setAberto(true)}><Icone nome="mais" tam={18} cor="#fff" />Desejo</button>
@@ -35,10 +41,11 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
                 <label htmlFor="desejo-nome" style={{ marginTop: 0 }}>O que você quer?</label>
                 <button type="button" className="btn peq sugestao-btn" onClick={() => setFolha(true)}><Icone nome="lampada" tam={18} cor="#fff" />Sugestões</button>
               </div>
-              <input id="desejo-nome" name="nome" maxLength={80} placeholder="Ex.: patins" autoComplete="off" required value={nome} onChange={(e) => setNome(e.target.value)} />
+              <input id="desejo-nome" name="nome" maxLength={80} placeholder="Ex.: patins" autoComplete="off" required value={nome} onChange={(e) => setNome(e.target.value)} readOnly={indo} />
+              {indo && <div className="desfazer" role="status" style={{ marginTop: 10 }}><span>Enviando: {nome}.</span><button type="button" className="link-btn" onClick={desfazer}>Desfazer</button></div>}
               <div style={{ marginTop: 10 }}><Foto nome="foto" familia={familia} membro={membro} /></div>
               <div className="balao-bts" style={{ marginTop: 14 }}>
-                <button className="btn">Enviar</button>
+                <button ref={enviar} className="btn">Enviar</button>
                 <button type="button" className="btn sec" onClick={fechar}>Cancelar</button>
               </div>
             </Form>
@@ -54,7 +61,7 @@ export default function SugerirDesejo({ familia, membro, esperando, moeda = 'est
             </div>
             <div className="folha-lista">
               {(cats[cat]?.itens || []).map((n) => (
-                <button key={n} type="button" onClick={() => { setNome(n); setFolha(false); }}><span>{n}</span><span aria-hidden="true">›</span></button>
+                <button key={n} type="button" onClick={() => tocouIdeia(n)}><span>{n}</span><span aria-hidden="true">›</span></button>
               ))}
             </div>
           </div>

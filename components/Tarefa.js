@@ -4,6 +4,7 @@
 // @decisao  Tarefa de chegada (especial = 'chegada', migração 0027): em vez da bolinha, um botão grande "Cheguei" (criança) ou "Tudo certo" (adolescente e adultos).
 // @usa      ./HorarioCampo, ./Icone, ./CatIcone, ./Form, ./Foto, app/acoes, lib/util, ./Motivos, ./Responder, lib/respostas, lib/fila, lib/festa, ./TelaForms
 // @usado-por app/(app)/agenda/page.js, app/(app)/hoje/page.js
+// @decisao  04/12 Thomas (N17 a N21): bolinha de tarefa com foto abre a câmera direto; justificar e adiar enviam ao tocar no motivo (desfazer 5 s); Adiar já vem em "Amanhã"; para a criança a tarefa que passou do horário não fica vermelha e não mostra "Justificar" (exceto quando a tarefa EXIGE justificativa).
 // @cuidado  é a peça mais usada do app; mexer aqui afeta Hoje, Agenda e Painel.
 // @decisao  03/12 Thomas (Agenda nova): com a prop `lembrar`, a tarefa atrasada de outra pessoa ganha o sininho laranja do Painel;
 //           depois de lembrar, a própria tarefa mostra a etiqueta "Lembrado às 16h40". Sem a prop, nada muda.
@@ -52,7 +53,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   };
   const [aviso, setAviso] = useState('');
   const [aberto, setAberto] = useState(false);
-  const [quando, setQuando] = useState(null);
+  const [quando, setQuando] = useState(hoje ? addDias(hoje, 1) : null); // N20: Adiar já vem em "Amanhã"
   // Sininho (só na Agenda nova): hora do último lembrete, vinda do banco ou do toque agora.
   const [lembradoEm, setLembradoEm] = useState(lembrar?.em || null);
   const [lembrando, setLembrando] = useState(false);
@@ -70,7 +71,9 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const [fundo, letra] = CORES_CAT[cat?.cor] || CORES_CAT.cinza;
   const feita = st === 'cumprida' || st === 'cumprida_atraso';
   const atrasada = st === 'atrasada' || st === 'nao_cumprida';
-  const [ic, cor] = ICONE_STATUS[st] || ICONE_STATUS.pendente;
+  // N21: para a criança o atraso é leve (relógio cinza e "Passou do horário"), sem triângulo vermelho. Adolescentes e adultos seguem como antes.
+  const suave = !!crianca && atrasada;
+  const [ic, cor] = suave ? ['relogio', 'var(--cinza)'] : (ICONE_STATUS[st] || ICONE_STATUS.pendente);
   const futura = oc.data > hoje;
   const chegada = oc.tarefa?.especial === 'chegada';
   const rotuloChegada = crianca ? 'Cheguei' : 'Tudo certo';
@@ -97,6 +100,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const telaPassou = aba === 'tela' && !!tela?.restrito && oc.data < hoje && oc.justificativa_status !== 'pendente';
   const selo = guardados.length ? ['Vai enviar', 'mel']
     : chegada && feita ? [`Chegou às ${chegouAs}`, 'ok']
+    : suave ? ['Passou do horário', 'aviso']
     : atrasada ? [STATUS_TXT[st], 'erro']
     : feita && oc.conferido === 'conferido' ? ['Conferido', 'conf']
     : paraConferir ? ['Para conferir', 'ok']
@@ -104,7 +108,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
     : st !== 'pendente' ? [STATUS_TXT[st], 'aviso'] : null;
 
   return (
-    <div ref={ref} id={`t-${oc.id}`} className={`tarefa ${feita ? 'feita' : ''} ${atrasada ? 'atrasada' : ''} ${oc.tarefa?.prioritaria ? 'prio' : ''} ${festa ? 'festa' : ''}`}>
+    <div ref={ref} id={`t-${oc.id}`} className={`tarefa ${feita ? 'feita' : ''} ${atrasada && !suave ? 'atrasada' : ''} ${oc.tarefa?.prioritaria ? 'prio' : ''} ${festa ? 'festa' : ''}`}>
       <div className="topo-t" onClick={(e) => { if (!e.target.closest('button, a, form, input, textarea, label')) setAberto(!aberto); }}>
         {mostraCheguei ? (
           <span className={`circulo${crianca ? ' grande' : ''}`}><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} rotulo="Ainda não chegou" /></span>
@@ -139,7 +143,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
               {cat && <span className="pilula" style={{ background: fundo, color: letra }}>{cat.nome}</span>}
             </div>
           )}
-          {oc.tarefa?.exige_justificativa && atrasada && oc.data < hoje && !oc.justificativa && dono && <div className="meta" style={{ color: 'var(--erro)', fontWeight: 600 }}>Justifique o atraso para poder concluir.</div>}
+          {oc.tarefa?.exige_justificativa && atrasada && oc.data < hoje && !oc.justificativa && dono && <div className="meta" style={suave ? undefined : { color: 'var(--erro)', fontWeight: 600 }}>Justifique o atraso para poder concluir.</div>}
         </div>
         {fotoUrl && <img src={fotoUrl} alt="" className="foto-mini" style={{ width: 44, height: 44 }} />}
         {lembrar && atrasada && !lembradoRecente && (
@@ -189,7 +193,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
 
       {aviso && <div className="aviso info" role="status" style={{ marginTop: 8, marginBottom: 0 }}>{aviso}</div>}
 
-      {dono && !gestor && atrasada && (
+      {dono && !gestor && atrasada && (!suave || (oc.tarefa?.exige_justificativa && oc.data < hoje && !oc.justificativa)) && (
         <div className="acoes" style={{ marginTop: 8 }}>
           <button type="button" className="btn sec peq" onClick={() => alternar('justificar')}>Justificar</button>
         </div>
@@ -212,7 +216,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
         <div className="painel-acao">
           <Form acao={concluir} aoConcluir={festejar} msgSemInternet="Sem internet. Tarefas com foto só podem ser concluídas com internet. Tente de novo quando a conexão voltar.">
             <input type="hidden" name="oc" value={oc.id} />
-            <Foto familia={familia} membro={oc.membro_id} obrigatoria={oc.tarefa?.exige_foto} soHoje grande aoMudar={(c) => setFotoPronta(!!c)} />
+            <Foto familia={familia} membro={oc.membro_id} obrigatoria={oc.tarefa?.exige_foto} soHoje grande abrirCamera aoMudar={(c) => setFotoPronta(!!c)} />
             {/* Seção 42: só conclui depois de ver a foto e tocar em "Concluir com esta foto". */}
             <button className="btn bloco" disabled={!fotoPronta} onPointerDown={prepararSom} onKeyDown={prepararSom} style={{ marginTop: 10 }}><Icone nome="check" tam={20} cor="#fff" />Concluir com esta foto</button>
           </Form>
@@ -231,7 +235,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
         <div className="painel-acao">
           <Form acao={justificar} fila="justificar" rotulo={`Justificativa de “${t}”`} okTxt="Justificativa enviada aos seus responsáveis.">
             <input type="hidden" name="oc" value={oc.id} />
-            <Motivos id={`j-${oc.id}`} name="texto" rotulo="Por que atrasou?" botao="Enviar justificativa" />
+            <Motivos id={`j-${oc.id}`} name="texto" rotulo="Por que atrasou?" botao="Enviar justificativa" direto chave="justificar" />
           </Form>
         </div>
       )}
@@ -252,7 +256,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
                 <div><label htmlFor={`h-${oc.id}`}>Novo horário (opcional)</label><HorarioCampo id={`h-${oc.id}`} nomes={{ inicio: 'hora' }} rotulo="Novo horário" /></div>
               </div>
             )}
-            {quando && <Motivos id={`m-${oc.id}`} name="motivo" rotulo="Motivo" botao="Pedir para adiar" />}
+            {quando && <Motivos id={`m-${oc.id}`} name="motivo" rotulo="Motivo" botao="Pedir para adiar" direto chave="adiar" />}
           </Form>
         </div>
       )}

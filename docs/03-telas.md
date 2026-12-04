@@ -131,3 +131,16 @@ Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. 
 ## O app lembra onde você parou (04/12, N9 a N12)
 
 Agenda (visão Dia/Semana/Mês e pessoa), Relatórios (Semana ou Mês e pessoa), Hoje do Responsável (último filho visto; a faixa de nomes põe primeiro quem mais se abre) e Vitrine (aba Criança ou Adolescente) abrem do jeito que ficaram da última vez, **neste aparelho**: cookies `lembra_*` gravados por `components/Lembrar.js` e lidos por `lib/lembrar.js`. Só valem ao entrar na tela sem escolher nada; a escolha feita dentro da tela sempre manda, e o botão Hoje da Agenda continua levando para hoje. Pessoa que saiu do grupo é ignorada. Sem banco e sem SQL.
+
+## Painel mais curto (04/12, N13 a N16; layout novo)
+
+Desejos para aprovar e prêmios para entregar viram linhas do cartão "Precisa da sua atenção" (`app/(app)/painel/page.js`), com resposta de 1 toque e "Desfazer" por 5 s (`components/Responder.js`); desejo de valor grande ainda abre em Desafios para combinar as regras. Faixa de 1 linha "Suas tarefas: N de M" logo abaixo do título, só para quem tem tarefa própria hoje. A aba **Pessoas** do cartão lista todos com "N de M", "Falta: …", tela de ontem e o botão "Lembrar de lançar a tela"; por isso o cartão "Hoje" do fim sai (no layout Atual do administrador continua). Só dois números: "Cumpridas hoje" (abre a Agenda do dia) e "Semana".
+
+## Menos toques para o Acompanhado e a criança (04/12, N17 a N24)
+
+- **Foto (N17):** a bolinha de tarefa com foto abre a câmera direto (`abrirCamera` em `components/Foto.js`); conferir a foto antes de concluir e "Da galeria" continuam.
+- **Justificar e adiar (N18 a N20):** tocar no motivo já envia, com "Desfazer" por 5 s (`components/Motivos.js`, prop `direto`); "Outro" continua pedindo o botão. Os motivos mais usados sobem e o que a pessoa escreveu em "Outro" vira botão (até 2), só neste aparelho (localStorage `beelo_motivos_*`). Adiar já vem em "Amanhã".
+- **Criança (N21):** tarefa que passou do horário mostra relógio cinza e "Passou do horário", sem triângulo vermelho e sem "Justificar" (a não ser que a tarefa EXIJA justificativa). Adolescente e adulto seguem como antes.
+- **Desejo (N22):** tocar numa ideia da lista envia, com "Desfazer" por 5 s (`components/SugerirDesejo.js`).
+- **Vitrine (N23):** cada sugestão de prêmio tem um "+" que acrescenta na hora (`components/NovoPremio.js`); tocar no nome abre o formulário.
+- **Cadastros (N24):** a linha "Pessoas" tem o botão "+ Pessoa" (`app/(app)/config/page.js`).

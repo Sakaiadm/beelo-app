@@ -2147,3 +2147,15 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .atn2 .pes-n { flex: none; color: var(--azul); font-weight: 800; font-size: var(--f-texto); }
 .atn2 .pes-lin { margin-bottom: 6px; }
 .atn2 .pes-lembrar { padding: 6px 10px 0 54px; }
+
+/* N24: linha de Cadastros com botão "+ Pessoa" ao lado. */
+.cartao-l.duplo { padding: 0; }
+.cartao-l.duplo .principal { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; padding: 12px 8px 12px 14px; color: inherit; text-decoration: none; }
+.cartao-l.duplo .btn { flex: none; margin-right: 12px; }
+
+/* N23: sugestão de prêmio com "+" ao lado (acrescenta na hora). */
+.folha-lista .lin-sug { display: flex; align-items: stretch; border-top: 1px solid var(--borda); }
+.folha-lista .lin-sug:first-child { border-top: 0; }
+.folha-lista .lin-sug > button:first-child { flex: 1; border-top: 0; min-width: 0; }
+.folha-lista .lin-sug .mais-sug { flex: none; width: 56px; justify-content: center; border-top: 0; border-left: 1px solid var(--borda); color: var(--azul); }
+.folha-lista .lin-sug .mais-sug.ok { color: var(--ok); }
