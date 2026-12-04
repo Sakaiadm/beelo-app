@@ -111,3 +111,8 @@ Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. 
 - **Desafios, Mural, Desejos/Vitrine e Cofrinho**: `components/DesafiosTopo.js` desenha o cabeçalho azul com o título, o "+ Desafio" branco e as abas em pasta (`.hd4`). O `<main>` que tem esse cabeçalho vira o cartão branco.
 - **Demais telas** (Relatórios, Cadastros, Pessoas, grupos, Nova tarefa, Tempo de tela, Notificações, Perfil, Ajuda): o título da tela (`.cab` ou `.vt`, quando é o primeiro item do `<main>`) vira o cabeçalho azul e o `<main>` vira o cartão. É só CSS, ligado pela classe `.lay-novo` que `app/(app)/layout.js` põe em volta das telas quando `lib/layout.js` diz que o layout é o novo. Painel (`.painel-tela`) e Ideias ficam de fora.
 
+## Toque, letras e teclado (03/12, testes T35 a T37)
+
+- **Alvos pequenos** ("dia de estrela", "Ver o dia de Fulano", links do rodapé da entrada, opções de marcar pequenas) têm uma área de toque invisível de 44: o desenho não muda. Classes `.toque44` e `.toque-grupo` em `app/globals.css`.
+- **Menor letra do app**: etiqueta (12,5), também em tela de 320 de largura (menu de baixo e Agenda Semana). O nome da pessoa nas faixas quebra de linha em vez de ser cortado.
+- **No computador, Esc fecha a folha aberta** (`components/EscFecha.js`). As regras estão em `docs/04-regras.md`, seção "Toque, letras e teclado".
