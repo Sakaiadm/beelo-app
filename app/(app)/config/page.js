@@ -22,6 +22,7 @@ function Item({ href, icone, titulo, sub, cor = '', mais = null }) {
         <span className="corpo"><b>{titulo}</b><small className="peq-cinza">{sub}</small></span>
       </Link>
       <Link prefetch={false} href={mais.href} className="mais-redondo" aria-label={`Cadastrar ${mais.txt.toLowerCase()}`} title={`Cadastrar ${mais.txt.toLowerCase()}`}><Icone nome="mais" tam={20} /></Link>
+      <span className="seta" aria-hidden="true">›</span>
     </div>
   );
   return (
