@@ -1915,3 +1915,14 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
    (achado na bateria de testes de 03/12; no escuro o cabeçalho já é o azul mais fundo). */
 :root:not([data-theme="escuro"]) .atn2 .tabs2 button:not(.on), :root:not([data-theme="escuro"]) .agn .tabs2 a:not(.on) { background: rgba(10,50,120,.3); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .atn2 .tabs2 button:not(.on), :root:not([data-theme="claro"]) .agn .tabs2 a:not(.on) { background: rgba(255,255,255,.14); } }
+
+/* ── Barra de energia no escuro (T15 da bateria de testes de 03/12): a letra era escura fixa e sumia no fundo escuro.
+   No escuro ela passa a usar as cores claras das etiquetas (mel e azul), que já mudam com o tema. */
+:root[data-theme="escuro"] .en-regra, :root[data-theme="escuro"] .en-msg.bonus, :root[data-theme="escuro"] .en-bonus { color: var(--tg-mel-t); }
+:root[data-theme="escuro"] .en-bonus { border-color: rgba(245,184,46,.4); }
+:root[data-theme="escuro"] .en-msg.anda { color: var(--tg-az-t); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]) .en-regra, :root:not([data-theme="claro"]) .en-msg.bonus, :root:not([data-theme="claro"]) .en-bonus { color: var(--tg-mel-t); }
+  :root:not([data-theme="claro"]) .en-bonus { border-color: rgba(245,184,46,.4); }
+  :root:not([data-theme="claro"]) .en-msg.anda { color: var(--tg-az-t); }
+}
