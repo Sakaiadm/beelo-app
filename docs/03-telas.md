@@ -92,3 +92,12 @@ Os mais importantes: `Tarefa.js` (cartão de tarefa), `TarefaForm.js`, `Form.js`
 - Nova tarefa, "Termina em": começa como "Nunca ›" dentro da caixa; ao tocar vira a data, com um ✕ pequeno dentro do campo, no lugar do ⌄, para voltar a "Nunca"; a data aparece inteira (dd/mm/aaaa) e nada é empurrado para o lado.
 - Sugestões: abas de idade usam `.seg.ajusta` para o nome "Adolescente" caber inteiro.
 - Tempo de tela (01/12): título com setinha de voltar para a Agenda (`components/Voltar.js`) e ⓘ com o resumo do que é o tempo de tela, incluindo o print/foto do celular e do computador (até 1 hora antes). A foto continua opcional no servidor; só o texto explica.
+
+## Padrão visual escolhido em 03/12 (vale no app todo)
+
+Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. Tudo fica na seção "Padrão visual escolhido na prévia do Figma" de `app/globals.css`.
+
+- **Vidro na barra de cima e no menu de baixo**: a barra de cima mantém o degradê oficial (#124A9E para #1a6fe0) com um brilho leve; no celular o menu de baixo fica solto, com cantos redondos e fundo translúcido desfocado, e o item escolhido ganha um fundo azul clarinho.
+- **Etiquetas com borda**: `.selo-st` e as `.tg` de cor (vm, vd, mel) têm um contorno fino da cor da letra. No Painel, cada linha atrasada do cartão "Precisa da sua atenção" mostra a etiqueta "Atrasada". Os números na barra dos nomes continuam cheios.
+- **Ícone da categoria num quadradinho**: `components/CatIcone.js`, usado em `components/Tarefa.js` e nas linhas de `components/AtencaoAbas.js` (a categoria vem de `lib/atencao.js`). Os 4 cartões de número do Painel têm um ícone no canto (`.kpi-ic`).
+

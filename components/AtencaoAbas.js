@@ -1,7 +1,7 @@
 'use client';
 // @arquivo  AtencaoAbas.js: cartão "Precisa da sua atenção" no layout NOVO (etapa 1): abas Atrasadas | Para conferir | Pessoas e, dentro, uma sanfona por pessoa.
 // @tipo     componente
-// @usa      app/acoes (conferir, conferirTodas, avaliarJustificativa, lembrarTarefa), components/Icone, components/Avatar, lib/atencao (dados prontos), classes .atn e .atn2 em app/globals.css
+// @usa      app/acoes (conferir, conferirTodas, avaliarJustificativa, lembrarTarefa), components/Icone, components/Avatar, components/CatIcone, lib/atencao (dados prontos), classes .atn e .atn2 em app/globals.css
 // @usado-por app/(app)/painel/page.js (só quando o seletor "Layout do app (teste)" está em Novo; ver lib/layout.js)
 // @decisao  02/12 Thomas: modelo "4 Abas coloridas", variação V2 Sanfona (só uma pessoa aberta por vez). Números de cada pessoa numa coluna à direita,
 //           perto da setinha; bandeirinha das prioritárias em vermelho.
@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icone from '@/components/Icone';
 import Avatar from '@/components/Avatar';
+import CatIcone from '@/components/CatIcone';
 import { conferir, conferirTodas, avaliarJustificativa, lembrarTarefa } from '@/app/acoes';
 
 const ESPERA = 4000;
@@ -142,7 +143,9 @@ export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConfe
               {on && <I d={D.ok} />}
             </span>
           )}
-          <div className="tx"><b>{r.titulo}</b><small>{tipo === 'amar' ? `Prioritária · ${r.a2}` : r.a2}{r.justificativa && tipo === 'verm' ? ' · justificou' : ''}</small></div>
+          {/* @decisao 03/12 Thomas ("Ícones: Quadrado" e "Avisos: Com borda"): ícone da categoria num quadradinho e etiqueta "Atrasada" em cada linha atrasada. */}
+          {tipo !== 'amar' && <CatIcone cat={r.cat} />}
+          <div className="tx"><b>{r.titulo}</b><small>{tipo === 'amar' ? `Prioritária · ${r.a2}` : r.a2}{r.justificativa && tipo === 'verm' ? ' · justificou' : ''}{tipo === 'verm' && <span className="tg vm etq-l">Atrasada</span>}</small></div>
           {r.foto && <span className="cam">{CAMERA}</span>}
           {rapidos.length > 0 && !ab && (
             <span className="rap">{rapidos.map((b) => (
