@@ -290,6 +290,14 @@ section:first-child > .ajuda-sec { margin-top: 0; }
 .grade-cat button { min-width: 0; }
 .grade-cat button.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; font-weight: 700; }
 .grade-cat button.on svg { color: #fff; }
+/* 04/12 (Thomas, prévia 5A): quadradinho com a cor da categoria; o ícone dentro usa a cor do quadradinho. */
+.grade-cat button .cat-ic { width: 30px; height: 30px; border-radius: 9px; }
+.grade-cat button .cat-ic svg { color: inherit; }
+/* 04/12 (Thomas): categoria obrigatória. Botão Salvar desligado e aviso logo acima. */
+.aviso-cat { margin: 12px 0 0; font-size: var(--f-apoio); font-weight: 800; color: #b45309; }
+:root[data-theme="escuro"] .aviso-cat { color: #f6c27a; }
+:root:not([data-theme="claro"]) .aviso-cat { color: #f6c27a; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 374px) { .grade-cat { gap: 5px; } .grade-cat button { font-size: var(--f-etq); letter-spacing: -.1px; } }
 @media (min-width: 480px) { .grade-cat button { font-size: var(--f-etq); } }
 
@@ -1757,11 +1765,11 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 :root { --n2-sep: #cfd9e8; --n2-trilho: #e8eef7; }
 .agn .tp3 { display: flex; align-items: center; gap: 10px; margin: 2px 2px 14px; }
 .agn .tp3 .titulo { margin: 0; }
-.agn .hj3 { display: inline-flex; align-items: center; gap: 4px; padding: 5px 14px; border-radius: 999px; font-size: var(--f-apoio); font-weight: 800; background: #1a6fe0; color: #fff; border: 2px solid #1a6fe0; text-decoration: none; white-space: nowrap; }
-.agn .hj3:not(.on) { background: transparent; color: var(--azul); border-color: var(--azul); }
+/* 04/12 (Thomas, prévia): Hoje tem o mesmo tamanho do "+ Tarefa", sem preenchimento e sem ícone redondo. */
+.agn .hj3 { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 16px; border-radius: 14px; font-size: var(--f-apoio); font-weight: 800; background: transparent; color: var(--azul); border: 2px solid var(--azul); text-decoration: none; white-space: nowrap; }
 .agn .hj3.on { cursor: default; }
 .agn button.hj3 { font-family: inherit; line-height: inherit; cursor: pointer; }
-.agn .tr3 { margin-left: auto; flex: none; gap: 6px; border-radius: 14px; padding: 0 16px; background: #1a6fe0; color: #fff; font-weight: 800; box-shadow: 0 8px 16px -10px rgba(26,111,224,.9); }
+.agn .tr3 { margin-left: auto; flex: none; gap: 6px; min-height: 44px; border-radius: 14px; padding: 0 16px; background: #1a6fe0; color: #fff; font-weight: 800; box-shadow: 0 8px 16px -10px rgba(26,111,224,.9); }
 .agn .ag2 .hd2 { padding: 14px 14px 0; }
 .agn .nv3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .agn .nv3 .st { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; }
@@ -1838,7 +1846,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 
 /* Escuro: azul oficial da marca no cabeçalho (#124A9E para #1a6fe0, pedido do Thomas 03/12), título aberto da sanfona no mesmo fundo do fechado (Agenda e Painel), Semana em caixinhas. */
 :root[data-theme="escuro"] { --n2-hd-a: #124A9E; --n2-hd-b: #1a6fe0; --n2-sep: #34476b; --n2-trilho: #23314d; }
-:root[data-theme="escuro"] .agn .hj3.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; }
+:root[data-theme="escuro"] .agn .hj3.on { background: transparent; border-color: #5b9bff; color: #5b9bff; }
 :root[data-theme="escuro"] .agn .hj3:not(.on) { color: #5b9bff; border-color: #5b9bff; }
 :root[data-theme="escuro"] .atn2 .pes2.on .acc2 { background: var(--fundo); }
 :root[data-theme="escuro"] .agn .selo-st.lemb { color: var(--n2-verd); }
@@ -1851,7 +1859,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 :root[data-theme="escuro"] .agn .cal a.n4, :root[data-theme="escuro"] .agn .cal a.n4 small { color: #0d2a18; }
 @media (prefers-color-scheme: dark) {
 :root:not([data-theme="claro"]) { --n2-hd-a: #124A9E; --n2-hd-b: #1a6fe0; --n2-sep: #34476b; --n2-trilho: #23314d; }
-:root:not([data-theme="claro"]) .agn .hj3.on { background: #1a6fe0; border-color: #1a6fe0; color: #fff; }
+:root:not([data-theme="claro"]) .agn .hj3.on { background: transparent; border-color: #5b9bff; color: #5b9bff; }
 :root:not([data-theme="claro"]) .agn .hj3:not(.on) { color: #5b9bff; border-color: #5b9bff; }
 :root:not([data-theme="claro"]) .atn2 .pes2.on .acc2 { background: var(--fundo); }
 :root:not([data-theme="claro"]) .agn .selo-st.lemb { color: var(--n2-verd); }

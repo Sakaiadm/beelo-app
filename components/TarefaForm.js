@@ -13,7 +13,11 @@ import HorarioCampo from './HorarioCampo';
 import { useState } from 'react';
 import Form from './Form';
 import { salvarTarefa } from '@/app/acoes';
-import { hhmm } from '@/lib/util';
+import { hhmm, CORES_CAT } from '@/lib/util';
+
+// @decisao 04/12 Thomas (prévia): a categoria é obrigatória. Sem categoria escolhida, o botão Salvar fica desligado e aparece o aviso.
+// Cada categoria usa a cor do próprio padrão do app (CORES_CAT), no quadradinho da grade.
+const corCat = (c) => CORES_CAT[c?.cor] || CORES_CAT.cinza;
 import { SUGESTOES, IDADES, ICONE_CAT, ICONE_SEM_CAT, CHEGADAS, resumoSugestao } from '@/lib/sugestoes';
 
 
@@ -172,7 +176,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões</h2></div>
             <div className="grade-cat" role="group" aria-label="Categoria">
-              {catsSug.map((c) => <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><Icone nome={ICONE_CAT[c] || 'etiqueta'} tam={22} larg={1.8} /><span>{c}</span></button>)}
+              {catsSug.map((c) => { const k = corCat(categorias.find((x) => x.nome === c)); return <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><span className="cat-ic" style={{ background: k[0], color: k[1] }}><Icone nome={ICONE_CAT[c] || 'etiqueta'} tam={22} larg={1.8} /></span><span>{c}</span></button>; })}
             </div>
             <div className="seg ajusta" role="group" aria-label="Idade">
               <button type="button" className={fIdade === '' ? 'on' : ''} aria-pressed={fIdade === ''} onClick={() => setFIdade('')}>Todas</button>
@@ -224,17 +228,19 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
       {/* @decisao 30/11 Thomas: sem "Mais opções". Tudo fica à mostra e a pessoa rola a tela (vale para Tarefa e Chegada). */}
       <div>
         <label>Categoria</label>
-        {/* @decisao 01/12 Thomas: a categoria abre para baixo, na mesma tela, em grade de ícones (igual às Sugestões). "Sem categoria" é o padrão e vem primeiro; "Outros" vem por último. */}
+        {/* @decisao 01/12 Thomas: a categoria abre para baixo, na mesma tela, em grade de ícones (igual às Sugestões). 04/12: sem "Sem categoria"; a categoria é escolhida (obrigatória). "Outros" vem por último. */}
         <button type="button" id="categoria" className="cat-campo" aria-expanded={catAberta} onClick={() => setCatAberta((v) => !v)}>
-          <Icone nome={catAtual ? (ICONE_CAT[catAtual.nome] || 'etiqueta') : ICONE_SEM_CAT} tam={20} larg={1.8} />
-          <span>{catAtual ? catAtual.nome : 'Sem categoria'}</span>
+          {catAtual
+            ? <span className="cat-ic" style={{ background: corCat(catAtual)[0], color: corCat(catAtual)[1] }}><Icone nome={ICONE_CAT[catAtual.nome] || 'etiqueta'} tam={20} larg={1.8} /></span>
+            : <Icone nome={ICONE_SEM_CAT} tam={20} larg={1.8} />}
+          <span>{catAtual ? catAtual.nome : 'Escolha a categoria'}</span>
           <Icone nome="baixo" tam={18} />
         </button>
         {catAberta && (
           <div className="grade-cat cat-painel" role="radiogroup" aria-label="Categoria">
-            {[{ id: '', nome: 'Sem categoria' }, ...categorias].map((c) => (
-              <button key={c.id || 'x'} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setCatAberta(false); }}>
-                <Icone nome={c.id ? (ICONE_CAT[c.nome] || 'etiqueta') : ICONE_SEM_CAT} tam={22} larg={1.8} /><span>{c.nome}</span>
+            {categorias.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setCatAberta(false); }}>
+                <span className="cat-ic" style={{ background: corCat(c)[0], color: corCat(c)[1] }}><Icone nome={ICONE_CAT[c.nome] || 'etiqueta'} tam={22} larg={1.8} /></span><span>{c.nome}</span>
               </button>
             ))}
           </div>
@@ -271,7 +277,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
         <label htmlFor="descricao">Detalhes (opcional)</label>
         <textarea id="descricao" name="descricao" maxLength={1000} defaultValue={t?.descricao || ''} />
       </div>
-      <button className="btn bloco" style={{ marginTop: 16 }}>Salvar tarefa</button>
+      {!cat && <p className="aviso-cat" role="alert">Escolha uma categoria para salvar a tarefa.</p>}
+      <button className="btn bloco" style={{ marginTop: 16 }} disabled={!cat}>Salvar tarefa</button>
     </Form>
   );
 }
