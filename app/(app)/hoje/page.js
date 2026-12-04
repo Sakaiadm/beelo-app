@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
-// @usa      components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
+// @usa      lib/energia, components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -15,7 +15,8 @@ import Icone from '@/components/Icone';
 import LampadaFlutuante from '@/components/LampadaFlutuante';
 import { fatos, candidatosFilho } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, paraComemorar, vitrineDe } from '@/lib/desafiosDados';
-import { perfil } from '@/lib/desafios';
+import { perfil, usaDiaBom } from '@/lib/desafios';
+import { tracinhos, corCedo, VERDE_ENERGIA } from '@/lib/energia';
 import { mensagem, Estrela } from '@/components/DesafioCartao';
 import Comemorar from '@/components/Comemorar';
 import ChegadaLembrete from '@/components/ChegadaLembrete';
@@ -136,6 +137,19 @@ export default async function Hoje({ searchParams }) {
         )}
       </div>
   );
+  // @decisao 03/12 Thomas (tela 12 da prévia aprovada): no Hoje do Acompanhado, o cabeçalho azul traz a barra de energia
+  // de tracinhos no lugar das estrelas e da barra lisa. Continua UMA conta só no azul. É só desenho: não toca som nem dá
+  // moeda aqui (isso continua no cartão do desafio, em Desafios). Quem tem desafio de "dia bom" usa a mesma meta dele (ex. 80%).
+  const pctDia = desAlvo.find((d) => d.membro_id === alvo.id && usaDiaBom(d))?.dia_bom_pct ?? 100;
+  const en = novo && !gestor && alvo.id === eu.id && total > 0 ? tracinhos(feitas, total, pctDia) : null;
+  const faixaEnergia = en && (
+    <div className="faixa-dia en3" aria-label={`Energia do dia: ${en.feitas} de ${en.meta} tarefas${en.cheia ? ', cheia' : ''}`}>
+      <div className="faixa-l fd-linha"><b>{en.cheia ? `Energia cheia${porEnquanto ? ' por enquanto' : '!'}` : `Energia: ${en.feitas} de ${en.meta}`}</b>{pilulaMoedas}</div>
+      <div className={`trc${en.cheia ? ' cheia' : ''}`} aria-hidden="true">
+        {Array.from({ length: en.seg }, (_, i) => <i key={i} style={i < en.on ? { background: en.cheia ? VERDE_ENERGIA : corCedo(i, en.seg) } : undefined} />)}
+      </div>
+    </div>
+  );
   // @decisao 03/12 Thomas (tela 3 da prévia aprovada): "Dia do Eduardo", em uma linha, no tamanho dos outros títulos de cartão.
   const artigo = alvo.sexo === 'f' ? 'da' : alvo.sexo === 'm' ? 'do' : 'de';
   const cabecalhoNovo = (
@@ -145,7 +159,7 @@ export default async function Hoje({ searchParams }) {
         <div className="tt3"><h1>{alvo.id !== eu.id ? `Dia ${artigo} ${alvo.nome}` : `Olá, ${eu.nome}`}</h1><p>{dataTitulo(dia)}</p></div>
         <Link prefetch={false} className="mais3" href={novaHref}><Icone nome="mais" tam={18} />Tarefa</Link>
       </div>
-      {faixaDia}
+      {faixaEnergia || faixaDia}
     </div>
   );
 

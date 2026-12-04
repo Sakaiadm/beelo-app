@@ -1,7 +1,7 @@
 'use client';
 // @arquivo  BarraEnergia.js: barra de energia do dia no cartão do desafio de "dia bom" (um tracinho por tarefa, máx 10), com texto curto e pílula de bônus.
 // @tipo     componente (cliente)
-// @usa      lib/festa (tocarSom, ganharMoedas), components/MoedaHex, localStorage
+// @usa      lib/festa (tocarSom, ganharMoedas), lib/energia (meta do dia e cores dos tracinhos), components/MoedaHex, localStorage
 // @usado-por components/DesafioCartao.js (só quando a tela Desafios pede com a propriedade "barra"; Hoje e Painel ficam como estavam)
 // @decisao  29/11 Thomas aprovou a prévia "Barra e texto B": tracinhos finos, verde chegando do meio em diante, ao encher o verde volta da direita
 //           para a esquerda, texto B curto, bônus pequeno (moedinha + "+N") no canto esquerdo embaixo da barra. Sons só ao encher (ding) e no bônus (plim).
@@ -14,17 +14,11 @@
 import { useEffect, useRef, useState } from 'react';
 import MoedaHex from './MoedaHex';
 import { tocarSom, ganharMoedas } from '@/lib/festa';
+import { metaDoDia, corCedo, VERDE_ENERGIA as VERDE, MAX_TRACINHOS as MAX } from '@/lib/energia';
 
 // ═══ SEÇÃO: Regras e cores ═══
-const MAX = 10;
 const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
-const VERDE = '#1fa855';
-export const metaDoDia = (n, pct = 80) => Math.max(1, Math.ceil((n * pct) / 100));
-// @regra cor pela posição do tracinho: até 25% vermelho, 40% laranja, 55% amarelo, 70% verde-claro, depois verde (com 6+ tracinhos, de dois em dois).
-const corCedo = (i, seg) => {
-  const passo = seg >= 6 ? 2 : 1, G = Math.ceil(seg / passo), q = (Math.floor(i / passo) + 1) / G;
-  return q <= 0.25 ? '#e23d3d' : q <= 0.4 ? '#ff7a00' : q <= 0.55 ? '#ffc400' : q <= 0.7 ? '#8fd14f' : VERDE;
-};
+// @regra a meta do dia e a cor de cada tracinho vêm de lib/energia.js (as mesmas do cabeçalho do Hoje).
 
 // ═══ SEÇÃO: Textos (TEXTO B, por perfil: criança estrela, adolescente dia conquistado, adulto dia bom) ═══
 const tarefas = (k) => (k === 1 ? '1 tarefa' : `${k} tarefas`);
