@@ -37,7 +37,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const [aba, setAba] = useState(null);
   const [festa, setFesta] = useState(false);
   const [fotoPronta, setFotoPronta] = useState(false); // foto já enviada, pronta para concluir ou trocar
-  // Sem internet: o que foi feito e está guardado no aparelho já aparece na tela, com o selo "Aguardando internet".
+  // Sem internet: o que foi feito e está guardado no aparelho já aparece na tela, com o selo "Vai enviar" (mel). @decisao 04/12 Thomas (tela 23 da prévia aprovada): etiqueta curta "vai enviar" no lugar de "Aguardando internet".
   const guardados = useFila().filter((x) => x.dados?.oc === oc.id);
   const ultimo = [...guardados].reverse().find((x) => x.tipo === 'concluir' || x.tipo === 'desfazer');
   const st = ultimo?.tipo === 'concluir' ? 'cumprida' : ultimo?.tipo === 'desfazer' ? 'pendente' : stServidor;
@@ -81,7 +81,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const outraPessoa = (gestor || confere) && !dono;
   const alternar = (a) => setAba(aba === a ? null : a);
   const paraConferir = (gestor || confere) && !dono && feita && oc.conferido !== 'conferido';
-  const selo = guardados.length ? ['Aguardando internet', 'aviso']
+  const selo = guardados.length ? ['Vai enviar', 'mel']
     : chegada && feita ? [`Chegou às ${chegouAs}`, 'ok']
     : atrasada ? [STATUS_TXT[st], 'erro']
     : feita && oc.conferido === 'conferido' ? ['Conferido', 'conf']
