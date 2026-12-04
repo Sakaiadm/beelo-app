@@ -2,6 +2,7 @@
 // @tipo     tela
 // @usa      rpc ra_admin_familias, rpc ra_admin_cores, components/Icone, lib/sessao, components/Voltar, components/FamiliaAvatar, lib/avatar
 // @usado-por Next.js (rota /config/familias)
+// @regra    T17 (testes de 03/12): depois de criar um grupo, a lista diz se o convite do responsável saiu (?aviso=convite ou semconvite).
 import Icone from '@/components/Icone';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -14,7 +15,8 @@ export const dynamic = 'force-dynamic';
 
 const qtd = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-export default async function Familias() {
+export default async function Familias({ searchParams }) {
+  const sp = await searchParams;
   const { supabase, superAdmin, familia: minha } = await exigirGestor();
   if (!superAdmin) redirect('/config');
   const [{ data, error }, { data: cores }] = await Promise.all([supabase.rpc('ra_admin_familias'), supabase.rpc('ra_admin_cores')]);
@@ -27,6 +29,8 @@ export default async function Familias() {
     <main className="estreito">
       <Voltar href="/config" titulo="Grupos" sub={`${lista.length} grupos · ${ativas} ${ativas === 1 ? 'ativo' : 'ativos'} · ${lista.reduce((a, f) => a + f.n_ativos, 0)} pessoas usando`} />
       {error && <div className="aviso erro" role="alert">{error.message}</div>}
+      {sp?.aviso === 'convite' && <div className="aviso ok" role="status">Grupo criado. Convite enviado por e-mail ao responsável.</div>}
+      {sp?.aviso === 'semconvite' && <div className="aviso erro" role="alert">Grupo criado, mas o convite não saiu. Abra o grupo e toque em Enviar convite.</div>}
       <Link prefetch={false} href="/config/familias/nova" className="btn" style={{ marginBottom: 14 }}><Icone nome="mais" tam={18} cor="#fff" />Grupo</Link>
       {lista.map((f) => {
         const pct = f.oc_30d ? Math.round((100 * f.cumpridas_30d) / f.oc_30d) : null;

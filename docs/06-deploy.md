@@ -29,4 +29,4 @@ O `.env` fica só na VPS (permissão 600) e **nunca** vai para o GitHub.
 ⚠️ As `NEXT_PUBLIC_*` entram na **build**: mudou uma, precisa recompilar (rodar `instalar.sh` de novo).
 
 ## Testes antes de publicar
-`npm run build` precisa passar. Roteiro com o Supabase falso: `node testes/mock-supabase.mjs` + app em `127.0.0.1:3100` + `testes/rotas.mjs`, `acoes.mjs`, `offline.mjs` (precisam do Playwright: `PW_ROOT=<pasta>`). Banco: `bash testes/banco-local.sh`.
+`npm run build` precisa passar. Antes dele, `bash testes/bateria/conferir-nomes.sh` acha nome usado sem existir (a compilação não acusa). Para testar o que mudou: a bateria em `testes/bateria/` (app de verdade com banco local, guia no `testes/bateria/LEIA-ME.md`), os testes rápidos com o Supabase falso (`testes/rotas.mjs`, `bateria-telas.mjs`, `acoes-novas.mjs`, `offline.mjs`; precisam do Playwright: `PW_ROOT=<pasta>`) e o banco com `bash testes/banco-local.sh`. Nenhum deles toca na produção.

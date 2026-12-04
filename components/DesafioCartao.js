@@ -2,12 +2,13 @@
 // @tipo     componente
 // @usa      ./Icone, lib/desafios
 // @usado-por app/(app)/desafios/cofrinho/page.js, app/(app)/desafios/mural/page.js, app/(app)/desafios/page.js, app/(app)/hoje/page.js, components/PremioLinha.js
+// @cuidado  a meta do período (p.meta) pode ser menor que a do desafio (d.meta): semana com poucos dias que contam, ou a 1ª semana, que só conta depois da criação.
 import Link from 'next/link';
 import Icone from './Icone';
 import Termo from './Termo';
 import CarimboDia from './CarimboDia';
 import BarraEnergia from './BarraEnergia';
-import { textoMeta, cicloDe, balanco, usaDiaBom, termoDia } from '@/lib/desafios';
+import { textoMetaPeriodo, moedasPagas, semMoedas, cicloDe, balanco, usaDiaBom, termoDia } from '@/lib/desafios';
 import { hojeISO } from '@/lib/util';
 
 const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
@@ -46,7 +47,10 @@ export function mensagem(d, p, pf = 'j') {
   if (!p) return 'Começa a contar hoje.';
   const det = p.detalhe || {};
   if (p.status === 'cumprido') {
-    const premio = d.recompensa === 'estrelas' ? ` +${d.estrelas} moedas no cofrinho.` : d.premio ? ` Prêmio: ${d.premio}.` : '';
+    // @regra 04/12 (T1, migração 0044): p.moedas guarda o que a semana pagou de verdade. 0 = desafio escolhido pela própria pessoa
+    // numa semana em que outro desafio dela já pagou. Vazio = período antigo: vale o número do desafio, como antes.
+    const pago = moedasPagas(d, p);
+    const premio = d.recompensa === 'estrelas' ? (pago > 0 ? ` +${pago} moedas no cofrinho.` : ` ${semMoedas(d)}`) : d.premio ? ` Prêmio: ${d.premio}.` : '';
     return `Desafio cumprido!${premio}`;
   }
   if (usaDiaBom(d)) {
@@ -83,7 +87,7 @@ export function DesafioCartao({ d, p, nome, href, pf = 'j', energia = false, ani
     <>
       <div className="des-top">
         <span className={`des-ic${familia ? ' mel' : ''}`}><Icone nome={icone} tam={22} /></span>
-        <span><b>{familia ? 'Desafio da família' : 'Desafio'}: {d.titulo}</b><small>{nome ? `${nome} · ` : ''}{textoMeta(d, d.meta)} · {rotuloPeriodo(d)}</small></span>
+        <span><b>{familia ? 'Desafio da família' : 'Desafio'}: {d.titulo}</b><small>{nome ? `${nome} · ` : ''}{textoMetaPeriodo(d, p)} · {rotuloPeriodo(d)}</small></span>
       </div>
       {ciclo && !ciclo.terminou && (
         <div className="des-ciclo" aria-label={`Desafio de ${ciclo.total} semanas, na semana ${ciclo.semana}`}>

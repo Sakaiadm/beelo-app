@@ -1,11 +1,12 @@
 'use client';
 // @arquivo  Comemorar.js: comemoração de desafio cumprido, uma vez por desafio.
 // @tipo     componente
-// @usa      app/acoes-desafios, ./Icone
+// @usa      app/acoes-desafios, ./Icone, lib/desafios (moedasPagas)
 // @usado-por app/(app)/desafios/page.js, app/(app)/hoje/page.js
 import { useEffect, useRef, useState } from 'react';
 import { desafioVisto } from '@/app/acoes-desafios';
 import Icone from './Icone';
+import { moedasPagas } from '@/lib/desafios';
 
 // Desafio cumprido: comemoração na hora em que a pessoa abre o app (uma vez só por desafio).
 // Aprovado pelo Thomas em 25/11 (animações em lib/festaAnim.js):
@@ -22,11 +23,13 @@ export default function Comemorar({ itens, nome, crianca }) {
     rodando.current = x.id;
     (async () => {
       const A = await import('@/lib/festaAnim');
-      const premio = x.d.recompensa === 'estrelas' ? `+${x.d.estrelas} moedas no cofrinho` : null;
+      // @regra 04/12 (T1): mostra as moedas que a semana pagou de verdade (0 = sem moedas nesta semana; ver moedasPagas).
+      const pago = moedasPagas(x.d, x.p);
+      const premio = pago > 0 ? `+${pago} moedas no cofrinho` : null;
       const sub = `Você foi constante${nome ? `, ${nome}` : ''}! ${x.d.periodo === 'mes' ? 'No dia 1º começa um mês novo.' : 'Na segunda começa uma semana nova.'}`;
       const icone = ic.current?.querySelector('svg')?.innerHTML || '';
       if (!crianca) await A.conquistaAdulto({ titulo: x.titulo, sub, premio });
-      else if (premio) await A.presenteCrianca({ nome: x.titulo, icone, titulo: x.titulo, sub, premio, n: x.d.recompensa === 'estrelas' ? x.d.estrelas || 0 : 0 });
+      else if (premio) await A.presenteCrianca({ nome: x.titulo, icone, titulo: x.titulo, sub, premio, n: pago });
       else await A.seloCrianca({ nome: x.titulo, icone, titulo: x.titulo, sub });
       desafioVisto(x.id);
       setFila((f) => f.slice(1));

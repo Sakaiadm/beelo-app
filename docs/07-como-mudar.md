@@ -24,7 +24,9 @@ Mudou algo visível? Combine com o Thomas (prévia primeiro). Mantenha layout, c
 | Mudar **segurança do navegador** (CSP) | `next.config.mjs` | serviço novo precisa ser liberado ali |
 | Trocar **logo ou ícone do app** | `public/icone*.png`, `public/icone.svg`, `public/marca/`, `public/manifest.json` | siga a marca: hexágono com check, azul `#1a6fe0`, mel `#F5B82E` só destaque |
 | **Publicar** | `docs/06-deploy.md` | rodar migração SQL na ordem certa; um comando na VPS |
-| Escrever um **teste** | `testes/` (Supabase falso) e `supabase/testes/` (banco) | teste só o que mudou |
+| Aumentar a **área de toque** de algo pequeno | classe `.toque44` no elemento (e um bloco `.toque-grupo` em volta, se houver vizinho colado); seção "Área de toque maior" do `app/globals.css` | não aumente o desenho: a área é invisível e fica atrás dos vizinhos |
+| Criar uma **folha** (tela cheia que abre por cima) | caixa `.folha` com `role="dialog"` e o botão "Voltar" em `.folha-cab` (copie de `components/RepetirCampo.js`) | nesse padrão ela já fecha com Esc (`components/EscFecha.js`) |
+| Escrever um **teste** | `testes/bateria/h/e2e-*.mjs` (app de verdade com banco local; guia em `testes/bateria/LEIA-ME.md`), `testes/*.mjs` (Supabase falso, rápido) e `supabase/testes/` (banco) | teste só o que mudou; a bateria tem ordem (um roteiro usa o que o anterior deixou) |
 
 ## Receita: nova função do começo ao fim (exemplo "marcar favorito")
 1. **Banco**: `supabase/migrations/00NN_favorito.sql` (NN = próximo número livre; em 26/11/2026 o próximo é 0031) com `alter table ... add column if not exists favorito boolean ...` e `create or replace function public.ra_favoritar(...)` (`security definer`, conferindo a família).

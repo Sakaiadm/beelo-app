@@ -92,7 +92,7 @@ begin
     perform public.ra_premio_pedir(pr2, null);
     nfalha := nfalha + 1; r := r || E'FALHA D13 trocou sem saldo\n';
   exception when others then
-    if sqlerrm like 'Ainda faltam 50 estrelinhas%' then nok := nok + 1; r := r || E'OK  D13 Sem estrelinhas suficientes: "Ainda faltam 50 estrelinhas"\n'; else nfalha := nfalha + 1; r := r || 'FALHA D13 ' || sqlerrm || E'\n'; end if;
+    if sqlerrm like 'Ainda faltam 50 moedas%' then nok := nok + 1; r := r || E'OK  D13 Sem moedas suficientes: "Ainda faltam 50 moedas"\n'; else nfalha := nfalha + 1; r := r || 'FALHA D13 ' || sqlerrm || E'\n'; end if;
   end;
   perform public.ra_premio_pedir(pr, null);
   select coalesce(sum(valor), 0) into v from public.ra_cofrinho where membro_id = C and moeda = 'estrelas';

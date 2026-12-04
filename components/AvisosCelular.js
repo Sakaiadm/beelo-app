@@ -1,11 +1,13 @@
 'use client';
 // @arquivo  AvisosCelular.js: ligar/desligar avisos no celular (push) neste aparelho.
 // @tipo     componente
-// @usa      app/acoes, lib/rede
+// @usa      app/acoes, lib/rede, lib/aparelho
 // @usado-por app/(app)/perfil/page.js, components/AvisosConvite.js
+// @cuidado  "Ligado" só quando o servidor confirma que o aparelho está no nome de quem está com a conta aberta (T7, lib/aparelho.js).
 import { useEffect, useState } from 'react';
 import { salvarAparelho, removerAparelho, enviarTeste } from '@/app/acoes';
 import { falhaDeRede, mensagemDeErro, semRede, MSG } from '@/lib/rede';
+import { nomeAparelho, inscricaoPush, conferirDono, gravarDono, anotarEstado, esquecerConferencia } from '@/lib/aparelho';
 
 // Explica em português por que não deu para ligar os avisos.
 export function motivoAvisos(e) {
@@ -22,25 +24,22 @@ function chaveBinaria(b64) {
   const raw = atob((b64 + p).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
-const nomeAparelho = () => {
-  const u = navigator.userAgent;
-  const so = /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Aparelho';
-  return `${so} · ${/Edg/.test(u) ? 'Edge' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : /Firefox/.test(u) ? 'Firefox' : 'navegador'}`;
-};
 
 // Como estão os avisos no celular neste aparelho: semchave | nosuporte | ios | negado | desligado | ligado
-export async function estadoAvisos(chavePublica) {
+// forcar = pergunta ao servidor agora (Meu perfil); sem ele, usa a resposta do dia (cartão de convite, que aparece em toda abertura).
+export async function estadoAvisos(chavePublica, { forcar = false } = {}) {
   if (!chavePublica) return 'semchave';
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const instalado = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   if (ios && !instalado) return 'ios';
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'nosuporte';
   if (Notification.permission === 'denied') return 'negado';
-  try {
-    const reg = await navigator.serviceWorker.getRegistration('/');
-    const sub = reg ? await reg.pushManager.getSubscription() : null;
-    return sub && Notification.permission === 'granted' ? 'ligado' : 'desligado';
-  } catch { return 'desligado'; }
+  const sub = await inscricaoPush();
+  if (!sub || Notification.permission !== 'granted') return 'desligado';
+  // @regra T7: o navegador ter a inscrição não basta. Se no servidor o aparelho está no nome de outra pessoa (ou de ninguém),
+  // a chave aparece desligada, porque os avisos de quem está aqui não chegariam. Sem resposta (sem internet), vale o que o aparelho diz.
+  const dono = await conferirDono(sub, { forcar });
+  return dono === 'outro' || dono === 'livre' ? 'desligado' : 'ligado';
 }
 
 // Pede a permissão (abre a janela do sistema) e registra este aparelho. Devolve 'ligado', 'negado' ou 'desligado'.
@@ -64,6 +63,8 @@ export async function ativarAvisos(chavePublica) {
   }
   const r = await salvarAparelho(sub.toJSON(), nomeAparelho());
   if (r?.erro) throw new Error(r.erro);
+  // Guarda neste aparelho quem ligou: se a pessoa sair e entrar de novo, os avisos voltam sozinhos (T7).
+  if (r?.eu) { gravarDono(r.eu); anotarEstado(sub, r.eu, 'meu'); }
   return 'ligado';
 }
 
@@ -72,7 +73,7 @@ export default function AvisosCelular({ chavePublica, teste = false }) {
   const [msg, setMsg] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
-  async function ler() { setEstado(await estadoAvisos(chavePublica)); }
+  async function ler() { setEstado(await estadoAvisos(chavePublica, { forcar: true })); }
   useEffect(() => { ler(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function ativar() {
@@ -87,9 +88,9 @@ export default function AvisosCelular({ chavePublica, teste = false }) {
   async function desativar() {
     setOcupado(true); setMsg('');
     try {
-      const reg = await navigator.serviceWorker.getRegistration('/');
-      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      const sub = await inscricaoPush();
       if (sub) { await removerAparelho(sub.endpoint); await sub.unsubscribe(); }
+      gravarDono(null); esquecerConferencia(); // desligou de propósito: não volta sozinho
       setEstado('desligado'); setMsg('Avisos desligados neste aparelho.');
     } catch (e) { setMsg(falhaDeRede(e) ? 'Sem internet. Para desligar os avisos, conecte-se e tente de novo.' : 'Não foi possível desligar agora. Tente de novo em instantes.'); }
     finally { setOcupado(false); }
@@ -99,7 +100,7 @@ export default function AvisosCelular({ chavePublica, teste = false }) {
     try {
       if (semRede()) throw new TypeError('Failed to fetch');
       const r = await enviarTeste();
-      setMsg(r?.erro ? r.erro : 'Teste enviado. Chega em até 15 segundos, mesmo com o app fechado.');
+      setMsg(r?.erro ? r.erro : 'Teste enviado. Chega em até 1 minuto, mesmo com o app fechado.');
     } catch (e) { setMsg(falhaDeRede(e) ? MSG.semInternet : mensagemDeErro(e)); }
     finally { setOcupado(false); }
   }

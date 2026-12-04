@@ -42,15 +42,25 @@ Variáveis opcionais (só os nomes; valores ficam no `.env` da VPS, que nunca va
 
 ## Testes
 
-Pasta `testes/`: usam um Supabase falso (`mock-supabase.mjs`) para percorrer telas e ações (`rotas.mjs`, `acoes.mjs`, `offline.mjs`, `push.mjs`). O banco tem sua trilha própria em `supabase/testes/` (rodar com `bash testes/banco-local.sh`, precisa de PostgreSQL 16).
+São três conjuntos. Nenhum toca na produção. Teste só o que mudou.
 
-- `testes/bateria-telas.mjs` (132 casos): o que cada papel vê, redirecionamentos, navegação, links e a letra embutida. Rodar com `MOCK_DESAFIOS=1 MOCK_DESEJOS=1`.
-- `testes/bateria-comunicacao.mjs` (115 casos): e-mail de convite e de entrada (usa `testes/smtp-falso.mjs` e o app com `SMTP_HOST=127.0.0.1 SMTP_PORT=2525 ... APP_URL=http://127.0.0.1:3100`), logos sem imagem quebrada, links para beeloapp.com, tela de login, `/auth/confirm`, `/auth/callback`, reenvio de convite e leitura no claro/escuro/celular. Não envia e-mail de verdade.
-- `testes/acoes-novas.mjs` (78 casos): botões e formulários de Desafios, Vitrine, desejos, tarefas e cadastros (rodar com o app em 127.0.0.1:3100 e `MOCK_DESAFIOS=1 MOCK_DESEJOS=1` no Supabase falso; `SO="texto"` roda só um caso).
+**1. Bateria (`testes/bateria/`)**: é a base dos testes desde 04/12/2026 (correções dos testes de 03/12, item T38). Usa o app de verdade em cima de um banco local com todas as migrações.
+- `bash testes/bateria/montar-ambiente.sh` monta tudo com 1 comando (precisa de PostgreSQL 16, Node 22, `gcc` e Playwright).
+- O guia é o `testes/bateria/LEIA-ME.md`: roteiros (`h/e2e-*.mjs`), ordem, quantos casos passam em cada um e os casos que esperam uma prévia.
+- O que é gerado (resultados, fotos, logs e os segredos só de teste) fica fora do repositório, em `/var/tmp/beelo-teste`.
+- `bash testes/bateria/conferir-nomes.sh` acha nome usado sem existir no código (a compilação não acusa). Rode antes do `npm run build`.
+
+**2. Testes rápidos (`testes/*.mjs`)**: usam um Supabase falso (`mock-supabase.mjs`), sem banco. Como ligar o ambiente deles: fim do `testes/bateria/LEIA-ME.md`.
+- `testes/rotas.mjs` (66 casos): todas as telas abrem para cada papel.
+- `testes/bateria-telas.mjs` (131 casos): o que cada papel vê, redirecionamentos, navegação, links e a letra embutida. Rodar com `MOCK_DESAFIOS=1 MOCK_DESEJOS=1`.
+- `testes/acoes-novas.mjs` (72 casos): botões e formulários de Desafios, Vitrine, desejos, cofre, tarefas, pessoas, Painel e perfil (`SO="texto"` roda só um caso).
+- `testes/bateria-comunicacao.mjs` (115 casos): e-mail de convite e de entrada (usa `testes/smtp-falso.mjs`), logos, links para beeloapp.com, tela de entrada, `/auth/confirm`, `/auth/callback` e reenvio de convite. Não envia e-mail de verdade.
+- `testes/offline.mjs` (16 casos), `testes/push.mjs` (18 casos) e `testes/fluxos.cjs` (31 casos; precisa de `mock-fluxos`).
+- `testes/ajuda-busca.mjs` (17 casos): a busca da Ajuda (sinônimos, acento, erro de digitação). Rodar com `node testes/ajuda-busca.mjs`.
 - Criança no Supabase falso: `MOCK_CRIANCA=1` e `MOCK_JEITO=divertido|calmo`.
-- `testes/ajuda-busca.mjs`: confere a busca da Ajuda (sinônimos, acento, erro de digitação). Rodar com `node testes/ajuda-busca.mjs`.
-- `testes/acoes.mjs` está desatualizado em vários pontos (telas mudaram desde as PRs 62 a 64); prefira `acoes-novas.mjs`.
-- As trilhas do banco (`trilha_banco`, `trilha_desafios`, `trilha_desafios_ciclo`, `trilha_desejos`) passam: 112, 25, 14 e 22 testes (rodar a primeira com `bash testes/banco-local.sh`; as outras com `psql -d ra -f supabase/testes/<nome>.sql` depois dela).
+- @cuidado alguns casos dependem da hora de verdade do dia (ex.: "Justificar" só aparece depois do horário da tarefa).
+
+**3. Trilhas do banco (`supabase/testes/`)**: `bash testes/banco-local.sh` monta um PostgreSQL local e roda a `trilha_banco.sql`; as outras rodam depois, uma por vez (tabela em `docs/02-banco.md`, seção "Como testar o banco"). Em 04/12/2026: 271 testes nas 8 trilhas.
 
 ## Regras que não mudam
 

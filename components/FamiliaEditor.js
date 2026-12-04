@@ -3,7 +3,9 @@
 // @tipo     componente
 // @usa      ./Form, ./FamiliaAvatar, ./Icone, ./CorFolha, ./AvatarUpload, lib/rede, lib/supabase/client, app/acoes, lib/email
 // @usado-por app/(app)/config/familias/[id]/page.js
-import { useRef, useState } from 'react';
+// @cuidado  T19 (testes de 03/12): a tela NÃO pode trocar a `key` deste cartão quando o nome, a foto ou a cor mudam. Trocar a `key`
+//           monta o cartão de novo no instante em que salva, e o aviso "Salvo." some antes de aparecer.
+import { useEffect, useRef, useState } from 'react';
 import Form from './Form';
 import ConfirmarBotao from './ConfirmarBotao';
 import FamiliaAvatar from './FamiliaAvatar';
@@ -27,6 +29,12 @@ export default function FamiliaEditor({ familia, url, resp, gestores = [], resum
   const [folhaCor, setFolhaCor] = useState(false);
   const [rn, setRn] = useState(''); const [re, setRe] = useState('');
   const v = validarEmail(re);
+  // Chegaram dados novos do servidor (salvou aqui ou mudaram em outro aparelho): o cartão acompanha, sem desfazer o que está sendo editado.
+  useEffect(() => { if (!editando) setNome(familia.nome); }, [familia.nome]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setCor(corInicial); }, [corInicial]);
+  useEffect(() => { setFoto((f) => (f.caminho === undefined ? { ...f, previa: url || '' } : f)); }, [url]);
+  // Salvou: fecha a edição e deixa o "Salvo." na tela (os botões Salvar e Cancelar somem).
+  const salvou = () => { setEditando(false); setNome((n) => n.trim()); setFoto((f) => ({ caminho: undefined, previa: f.previa, msg: '' })); };
   async function escolher(e) {
     const arq = e.target.files?.[0]; if (!arq) return;
     if (semRede()) { avisarFalhaDeRede(); setFoto((f) => ({ ...f, msg: MSG.semInternetFoto })); e.target.value = ''; return; }
@@ -44,7 +52,7 @@ export default function FamiliaEditor({ familia, url, resp, gestores = [], resum
   const sujo = editando || foto.caminho !== undefined || cor !== corInicial;
   return (
     <>
-      <Form acao={editarFamilia} okTxt="Salvo." className="cartao-l" style={{ display: 'block' }}>
+      <Form acao={editarFamilia} okTxt="Salvo." aoConcluir={salvou} className="cartao-l" style={{ display: 'block' }}>
         <input type="hidden" name="id" value={familia.id} />
         <input type="hidden" name="nome" value={nome} />
         {foto.caminho !== undefined && <input type="hidden" name="avatar" value={foto.caminho} />}

@@ -11,7 +11,7 @@ import AvisosCelular from '@/components/AvisosCelular';
 import DicasInterruptor from '@/components/DicasInterruptor';
 import SomConcluir from '@/components/SomConcluir';
 import MeusDados from '@/components/MeusDados';
-import { nomeFuncao } from '@/lib/papeis';
+import { nomeFuncao, acesso } from '@/lib/papeis';
 import ApagarGrupo from '@/components/ApagarGrupo';
 import JeitoEscolha from '@/components/JeitoEscolha';
 import { temJeito, jeitoDe, visaoCrianca } from '@/lib/jeito';
@@ -50,6 +50,8 @@ export default async function Perfil() {
       <div className="card"><h2>Avisos</h2>
         <AvisosCelular chavePublica={process.env.VAPID_PUBLIC_KEY || ''} teste={superAdmin} />
         {gestor && <div className="av-gestor"><AvisosGestor inicial={n} /></div>}
+        {/* @decisao 03/12 Thomas (testes, D6): quem confere tarefas sem ser Responsável também recebe "concluiu" e escolhe aqui se quer. */}
+        {!gestor && acesso(eu).conferir && <div className="av-gestor"><AvisosGestor inicial={n} so={['concluir', 'sem_foto']} /></div>}
         {gestor && <div className="av-gestor"><AutomacoesGestor resumo={n.resumo_hora || ''} conferirAuto={!!familia.conferir_auto} /></div>}
       </div>
       {!visao && <div className="card"><h2>Privacidade e seus dados</h2>

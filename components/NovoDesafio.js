@@ -10,7 +10,7 @@ import Link from 'next/link';
 import Form from './Form';
 import Icone from './Icone';
 import { criarDesafio } from '@/app/acoes-desafios';
-import { DESAFIOS, GRUPOS, PREMIOS_FAMILIA, opcoesMeta, textoMeta, diasPorMeta, MAX_POR_PESSOA } from '@/lib/desafios';
+import { DESAFIOS, GRUPOS, PREMIOS_FAMILIA, opcoesMeta, textoMeta, diasPorMeta, MAX_POR_PESSOA, GANHO_SEMANA, GANHO_PROPRIO } from '@/lib/desafios';
 import SegRola from '@/components/SegRola';
 
 const DIAS = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
@@ -81,8 +81,9 @@ export default function NovoDesafio({ pessoas, inicial, euId = null, sugestoes, 
                 <option value="">Outros prêmios…</option>{PREMIOS_FAMILIA.slice(6).map((p) => <option key={p}>{p}</option>)}
               </select>
             </>}
+            {/* @regra 04/12 (T1): quem escolhe o próprio desafio ganha 10 moedas (o banco garante) e só 1 desafio seu paga por semana. Antes a tela prometia 50. */}
             <p className="sub" style={{ fontSize: 'var(--f-apoio)', marginTop: 10 }}>
-              {familia ? `Cumpriu a meta: ${premio} para todos.` : sel.map((p) => p.perfil === 'c' || p.perfil === 'a' ? `${p.nome}: +50 moedas no cofrinho por semana cumprida.` : `${p.nome}: acompanha o percentual.`).join(' ')}
+              {familia ? `Cumpriu a meta: ${premio} para todos.` : sel.map((p) => p.perfil === 'c' || p.perfil === 'a' ? (gestor ? `${p.nome}: +${GANHO_SEMANA} moedas no cofrinho por semana cumprida.` : `${p.nome}: +${GANHO_PROPRIO} moedas no cofrinho por semana cumprida. Vale para 1 desafio seu por semana.`) : `${p.nome}: acompanha o percentual.`).join(' ')}
             </p>
             {tarefaTxt && <p className="sub" style={{ fontSize: 'var(--f-apoio)', marginTop: 6 }}>{tarefaTxt}</p>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>

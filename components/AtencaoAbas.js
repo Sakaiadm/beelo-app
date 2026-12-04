@@ -1,7 +1,7 @@
 'use client';
 // @arquivo  AtencaoAbas.js: cartão "Precisa da sua atenção" no layout NOVO (etapa 1): abas Atrasadas | Para conferir | Pessoas e, dentro, uma sanfona por pessoa.
 // @tipo     componente
-// @usa      app/acoes (conferir, conferirTodas, avaliarJustificativa, lembrarTarefa), components/Icone, components/Avatar, components/CatIcone, lib/atencao (dados prontos), classes .atn e .atn2 em app/globals.css
+// @usa      app/acoes (conferir, conferirTodas, avaliarJustificativa, lembrarTarefa), components/Icone, components/Avatar, components/CatIcone, lib/atencao (dados prontos), lib/util (horaCurtaDe), classes .atn e .atn2 em app/globals.css
 // @usado-por app/(app)/painel/page.js (só quando o seletor "Layout do app (teste)" está em Novo; ver lib/layout.js)
 // @decisao  02/12 Thomas: modelo "4 Abas coloridas", variação V2 Sanfona (só uma pessoa aberta por vez). Números de cada pessoa numa coluna à direita,
 //           perto da setinha; bandeirinha das prioritárias em vermelho.
@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icone from '@/components/Icone';
+import { horaCurtaDe } from '@/lib/util';
 import Avatar from '@/components/Avatar';
 import CatIcone from '@/components/CatIcone';
 import { conferir, conferirTodas, avaliarJustificativa, lembrarTarefa } from '@/app/acoes';
@@ -36,10 +37,6 @@ const CAMERA = (
     <path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
   </svg>
 );
-function horaCurta(d) {
-  const [h, m] = new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' }).split(':');
-  return m === '00' ? `${Number(h)}h` : `${Number(h)}h${m}`;
-}
 
 export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConferir = false, avatares = {}, children }) {
   // ═══ SEÇÃO: Estado ═══
@@ -175,7 +172,7 @@ export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConfe
                 </div>
               </>
             )}
-            {recente && tipo !== 'verd' && <p className="at-msg"><span className="at-lembrado"><Icone nome="check" tam={14} />Lembrado às {horaCurta(quando)}</span></p>}
+            {recente && tipo !== 'verd' && <p className="at-msg"><span className="at-lembrado"><Icone nome="check" tam={14} />Lembrado às {horaCurtaDe(quando)}</span></p>}
             {m && <p className={`at-msg${m.erro ? ' erro' : ''}`} role="status">{m.t}</p>}
             <div className="at-acoes ctr"><Link prefetch={false} className="at-bt at-dia" href={r.href}><I d={D.agenda} />Ver o dia {r.art} {r.pessoa}</Link></div>
           </div>

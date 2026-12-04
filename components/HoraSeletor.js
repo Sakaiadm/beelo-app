@@ -5,6 +5,8 @@
 // @usado-por components/HorarioCampo.js, components/HoraIntervalo.js
 // @cuidado  é o ÚNICO seletor de horário do app (substitui o relógio circular, Thomas 30/11). Ele só mostra e edita os valores;
 //           quem usa decide o que fazer com eles (guardar, validar, fechar a folha).
+// @regra    T21 (testes de 03/12): horário digitado errado (ex.: 25:99) NÃO muda o valor. O seletor avisa quem usa por `aoErro`,
+//           para o botão "Pronto" ficar travado enquanto o aviso "Use de 00:00 até 23:59." estiver na tela.
 import { useEffect, useRef, useState } from 'react';
 import Icone from './Icone';
 
@@ -22,7 +24,8 @@ export const maisUmaHora = (h) => { const [a, b] = String(h || '08:00').split(':
 // - alterna: mostra o alternador "Só horário" / "Com intervalo" (só tem efeito com comFim)
 // - abaInicial: 'i' ou 'f' (qual horário abre sendo editado)
 // - rotuloInicio / rotuloFim: nomes das abas do intervalo
-export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, alterna = true, abaInicial = 'i', rotuloInicio = 'Começa', rotuloFim = 'Termina' }) {
+// - aoErro(temErro): avisa quando o que foi digitado não é um horário (true) e quando voltou a ser (false)
+export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, alterna = true, abaInicial = 'i', rotuloInicio = 'Começa', rotuloFim = 'Termina', aoErro }) {
   const [aba, setAba] = useState(abaInicial === 'f' && fim ? 'f' : 'i');
   const [marcado, setMarcado] = useState(false); // linha de cima destacada = editável
   const [erro, setErro] = useState(false);
@@ -34,6 +37,8 @@ export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, 
   const refH = useRef(null), refM = useRef(null);
   const atual = useRef(valor); atual.current = valor; // @cuidado o blur chama soltou() antes de redesenhar: ler o valor mais novo por aqui
   useEffect(() => { setH(hh); setM(mm); setErro(false); }, [hh, mm, aba]);
+  // Ao fechar a folha (o seletor sai da tela), o erro deixa de valer.
+  useEffect(() => { aoErro?.(erro); return () => aoErro?.(false); }, [erro]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const poe = (v) => {
     if (aba === 'f' && fim) aoMudar(inicio, v);

@@ -6,7 +6,9 @@
 // @usado-por app/(app)/agenda/page.js, app/(app)/hoje/page.js
 // @cuidado  é a peça mais usada do app; mexer aqui afeta Hoje, Agenda e Painel.
 // @decisao  03/12 Thomas (Agenda nova): com a prop `lembrar`, a tarefa atrasada de outra pessoa ganha o sininho laranja do Painel;
-//           depois de lembrar, a própria tarefa mostra a etiqueta "Lembrado às 16:40". Sem a prop, nada muda.
+//           depois de lembrar, a própria tarefa mostra a etiqueta "Lembrado às 16h40". Sem a prop, nada muda.
+// @decisao  03/12 Thomas (testes do layout novo): T13 "Desfazer" aparece também para o Responsável na tarefa dele; T22 "Lembrado às" no
+//           mesmo formato do Painel ("16h40"); D4 no modo criança, "Adiar" e "Horário" aparecem quando a tarefa está com "Pode adiar" ligado.
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import HorarioCampo from './HorarioCampo';
@@ -14,7 +16,7 @@ import Icone from './Icone';
 import Form from './Form';
 import Foto from './Foto';
 import { concluir, trocarFoto, cheguei, desfazer, justificar, pedirAdiamento, adiarLivre, definirHorario, conferir, lembrarTarefa } from '@/app/acoes';
-import { CORES_CAT, STATUS_TXT, hhmm, DIAS, diaSemana, addDias } from '@/lib/util';
+import { CORES_CAT, STATUS_TXT, hhmm, DIAS, diaSemana, addDias, horaCurtaDe, agoraHHMM } from '@/lib/util';
 import CatIcone from '@/components/CatIcone';
 import Motivos from './Motivos';
 import Responder from './Responder';
@@ -31,7 +33,6 @@ const ICONE_STATUS = {
 
 // @regra o banco só deixa lembrar a mesma tarefa de novo depois de 2 horas (ra_lembrar_tarefa); até lá fica só a etiqueta.
 const DUAS_HORAS = 2 * 60 * 60 * 1000;
-const horaMin = (d) => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Sao_Paulo' });
 
 export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, familia, fotoUrl, nomeMembro, hoje, editarHref, quemMarca, ultima, tela, crianca, dia, lembrar = null }) {
   const [aba, setAba] = useState(null);
@@ -81,6 +82,19 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const outraPessoa = (gestor || confere) && !dono;
   const alternar = (a) => setAba(aba === a ? null : a);
   const paraConferir = (gestor || confere) && !dono && feita && oc.conferido !== 'conferido';
+  // @decisao D4: a criança só mexe na data e no horário quando os responsáveis ligaram "Pode adiar" nesta tarefa. Os outros perfis seguem como antes.
+  const podeMexer = !crianca || !!oc.tarefa?.permite_adiar;
+  const mostraAdiar = dono && !gestor && (st === 'pendente' || st === 'atrasada') && !!oc.tarefa?.permite_adiar;
+  const mostraHorario = dono && !gestor && podeMexer && !feita && !oc.horario_travado;
+  // @regra T13: quem marcou a própria tarefa por engano desfaz, seja Acompanhado ou Responsável (o banco já aceitava; faltava o botão).
+  const mostraDesfazer = dono && feita && !oc.conferido;
+  // @decisao D11 (testes de 03/12, Thomas): antes da hora combinada, o Acompanhado vê o aviso assim que abre o lançamento
+  //          (antes preenchia tudo e só ao salvar era avisado). A conta usa a hora do aparelho, no momento do toque; o servidor e o banco conferem de novo.
+  const abreTela = hhmm(oc.tarefa?.hora_inicio);
+  const telaCedo = aba === 'tela' && !!tela?.restrito && oc.data === hoje && !!abreTela && agoraHHMM() < abreTela;
+  // @regra T10 (testes de 03/12): o Acompanhado só lança o tempo de ontem (a tarefa de hoje). Tarefa de dia que já passou só abre o
+  //        lançamento enquanto a justificativa espera resposta ("Ficou de outro dia"). O banco confere igual (SQL 0047): mudou aqui, mude lá.
+  const telaPassou = aba === 'tela' && !!tela?.restrito && oc.data < hoje && oc.justificativa_status !== 'pendente';
   const selo = guardados.length ? ['Vai enviar', 'mel']
     : chegada && feita ? [`Chegou às ${chegouAs}`, 'ok']
     : atrasada ? [STATUS_TXT[st], 'erro']
@@ -120,7 +134,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
               {chegada && <span className="selo-st conf">Chegada</span>}
               {temHora && <span className="tg cz">{chegada ? `Esperado ${horario}` : horario}</span>}
               {selo && <span className={`selo-st ${selo[1]}`}>{selo[0]}</span>}
-              {lembradoRecente && <span className="selo-st lemb" role="status"><Icone nome="check" tam={13} />Lembrado às {horaMin(lembradoEm)}</span>}
+              {lembradoRecente && <span className="selo-st lemb" role="status"><Icone nome="check" tam={13} />Lembrado às {horaCurtaDe(lembradoEm)}</span>}
               {oc.foto_trocada_em && !oc.conferido && (gestor || confere) && !dono && <span className="tg cz">foto trocada {new Date(oc.foto_trocada_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}</span>}
               {cat && <span className="pilula" style={{ background: fundo, color: letra }}>{cat.nome}</span>}
             </div>
@@ -156,15 +170,15 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
               <a href={fotoUrl} target="_blank" rel="noreferrer"><img src={fotoUrl} alt={`Foto de ${oc.tarefa?.titulo}`} /></a>
             </>
           )}
-          {((dono && !gestor && !crianca && ((st === 'pendente' || st === 'atrasada') && oc.tarefa?.permite_adiar || !feita && !oc.horario_travado)) || (dono && !gestor && feita && !oc.conferido) || editarHref) && (
+          {(mostraAdiar || mostraHorario || mostraDesfazer || editarHref) && (
             <div className="acoes">
-              {dono && !gestor && !crianca && (st === 'pendente' || st === 'atrasada') && oc.tarefa?.permite_adiar ? <button type="button" className="btn sec peq" onClick={() => alternar('adiar')}>Adiar</button> : null}
-              {dono && !gestor && !crianca && st === 'pendente' && oc.tarefa?.permite_adiar && oc.tarefa?.adiar_livre && oc.data >= hoje && (
+              {mostraAdiar ? <button type="button" className="btn sec peq" onClick={() => alternar('adiar')}>Adiar</button> : null}
+              {mostraAdiar && st === 'pendente' && oc.tarefa?.adiar_livre && oc.data >= hoje && (
                 <Form acao={adiarLivre} discreto><input type="hidden" name="oc" value={oc.id} /><button className="btn sec peq">Adiar 1 dia</button></Form>
               )}
-              {dono && !gestor && !crianca && !feita && !oc.horario_travado && <button type="button" className="btn sec peq" onClick={() => alternar('horario')}>Horário</button>}
+              {mostraHorario && <button type="button" className="btn sec peq" onClick={() => alternar('horario')}>Horário</button>}
               {dono && !gestor && feita && !oc.conferido && fotoUrl && <button type="button" className="btn sec peq" onClick={() => { setFotoPronta(false); alternar('trocar'); }}>Trocar foto</button>}
-              {dono && !gestor && feita && !oc.conferido && (
+              {mostraDesfazer && (
                 <Form acao={desfazer} fila="desfazer" rotulo={`Desfazer “${t}”`} discreto><input type="hidden" name="oc" value={oc.id} /><button className="btn sec peq">Desfazer</button></Form>
               )}
               {editarHref && <Link prefetch={false} className="btn sec peq" href={editarHref}><Icone nome="lapis" tam={16} />Editar</Link>}
@@ -187,7 +201,11 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
 
       {aba === 'tela' && tela && (
         <div className="painel-acao">
-          <RealForm eu={oc.membro_id} membroId={oc.membro_id} familia={familia} data={tela.data} previsto={tela.previsto} atual={tela.atual} crianca={tela.crianca} restrito={tela.restrito} aoConcluir={festejar} />
+          {telaCedo
+            ? <div className="aviso info" role="status" style={{ marginBottom: 0 }}>Ainda não é a hora de lançar. Volte a partir das {abreTela.replace(':', 'h')}, combinado?</div>
+            : telaPassou
+            ? <div className="aviso info" role="status" style={{ marginBottom: 0 }}>Esse dia já passou.{oc.justificativa_status ? '' : ' Justifique o atraso para poder lançar.'}</div>
+            : <RealForm eu={oc.membro_id} membroId={oc.membro_id} familia={familia} data={tela.data} previsto={tela.previsto} atual={tela.atual} crianca={tela.crianca} restrito={tela.restrito} aoConcluir={festejar} />}
         </div>
       )}
       {aba === 'concluir' && (

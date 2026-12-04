@@ -1,0 +1,10 @@
+{
+  "name": "beelo-bateria",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependências dos roteiros de teste do beelo (testes/bateria). Não fazem parte do app.",
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "pg": "^8.23.1"
+  }
+}

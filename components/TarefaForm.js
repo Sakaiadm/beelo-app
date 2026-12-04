@@ -6,6 +6,7 @@
 // @decisao  "O que é": Tarefa ou Chegada (um toque de aviso aos pais, migração 0027). Só aparece para Pai e Mãe.
 // @decisao  01/12: categoria abre para baixo em grade de ícones ("Sem categoria" primeiro, "Outros" por último).
 // @decisao  30/11: sem "Mais opções"; todos os campos ficam à mostra, com rolagem da tela.
+// @decisao  D1 (testes de 03/12, Thomas): a semana começa na segunda em tudo. O resumo de "Personalizar" também ("Seg., Qua. e Dom.").
 import Link from 'next/link';
 import Icone from './Icone';
 import HorarioCampo from './HorarioCampo';
@@ -68,7 +69,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
   const uma = opcao === 'uma';
   const diasEnviados = opcao === 'semana' ? SEG_SEX : opcao === 'pers' ? dias : [];
   const resumo = opcao === 'pers'
-    ? [...dias].sort().map((d) => DIAS_ABREV[d]).join(', ').replace(/, ([^,]*)$/, ' e $1')
+    ? [...dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DIAS_ABREV[d]).join(', ').replace(/, ([^,]*)$/, ' e $1')
     : ROTULO[opcao];
   const escolher = (o) => { setOpcao(o); setFolha(null); };
   // Personalizar precisa de pelo menos um dia: o último não desmarca (e a tela explica).

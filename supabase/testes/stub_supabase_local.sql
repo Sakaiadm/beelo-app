@@ -7,7 +7,8 @@ create function auth.jwt() returns jsonb language sql stable as $$ select coales
 create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub', '')::uuid $$;
 grant execute on all functions in schema auth to anon, authenticated;
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create table storage.objects(id uuid default gen_random_uuid() primary key, bucket_id text, name text, owner uuid);
+-- @cuidado created_at e updated_at existem em produção e o gatilho ra_foto_hora (migração 0049) lê as duas: sem elas, concluir com foto dá erro aqui.
+create table storage.objects(id uuid default gen_random_uuid() primary key, bucket_id text, name text, owner uuid, created_at timestamptz default now(), updated_at timestamptz default now());
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 grant execute on all functions in schema storage to anon, authenticated;

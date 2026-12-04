@@ -43,7 +43,9 @@ export default async function Agenda({ searchParams }) {
   const de = v === 'dia' ? d : v === 'semana' ? seg : inicioMes(d);
   const ate = v === 'dia' ? d : v === 'semana' ? addDias(seg, 6) : fimMes(d);
   const ordem = (p, q) => (hhmm(p.o.hora_inicio) || '99').localeCompare(hhmm(q.o.hora_inicio) || '99');
-  const lista = (await ocorrencias(supabase, { de, ate, membros: alvo })).map((o) => ({ o, st: statusExibido(o, hoje) }));
+  // @decisao D10 (testes de 03/12, Thomas): a tarefa adiada some do dia original (ela já aparece no dia novo). Antes ficava nos dois,
+  // com a etiqueta "Adiada" no dia antigo. No banco nada muda: a marca "adiada" continua lá para os Relatórios.
+  const lista = (await ocorrencias(supabase, { de, ate, membros: alvo })).map((o) => ({ o, st: statusExibido(o, hoje) })).filter((x) => x.st !== 'adiada');
   const qs = (o) => { const p = new URLSearchParams({ v, d, ...(filtroM && veTodos ? { m: filtroM } : {}), ...o }); return `/agenda?${p}`; };
 
   // Tarefa "Lançar tempo de tela" da própria pessoa: o lançamento abre ali mesmo, como em Hoje (30/11: o realizado de todos é lançado pela tarefa).
