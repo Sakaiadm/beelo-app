@@ -124,6 +124,7 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | `trilha_sugestao_desafio.sql` | Sugestão de desafio | 9 |
 | `trilha_correcoes_0312.sql` | Correções dos testes de 03/12 (SQL 0044 a 0047) | 67 |
 | `trilha_permissoes.sql` | Quem pode chamar cada função (SQL 0049 e 0050): internas fechadas para quem está logado, fila de avisos aberta só para a VPS | 13 |
+| `trilha_seguranca_b1_b5.sql` | Auditoria de 03/12, itens B1 e B5 (SQL 0049): o Acompanhado só mexe no seu lançamento de tempo de tela e o Responsável corrige o de todos; no máximo 10 relatos por pessoa a cada hora, com a frase que a tela mostra | 10 |
 
 Os testes de tela (a bateria em `testes/bateria/`, com o app de verdade em cima de um banco local) estão descritos no `testes/bateria/LEIA-ME.md`.
 
