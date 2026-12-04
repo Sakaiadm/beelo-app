@@ -1794,6 +1794,17 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* Tarefa do Dia: sem caixinha, filete de cor à esquerda e risquinho cinza mais forte entre uma e outra. */
 .agn .tarefa, .agn .tarefa.feita, .agn .tarefa.atrasada, .agn .tarefa.pedido { position: relative; background: transparent; border: 0; border-bottom: 2px solid var(--n2-sep); border-radius: 0; margin: 0; padding: 8px 2px 8px 14px; }
 .agn .tarefa:last-child { border-bottom: 0; }
+/* 04/12 (Thomas, prévia A): cartão da Agenda no padrão do Painel: mais achatado, mesmas fontes do Painel. */
+.agn .tarefa { padding: 6px 2px 6px 14px; }
+.agn .tarefa .topo-t { gap: 10px; }
+.agn .tarefa .circulo { width: 34px; height: 34px; }
+.agn .tarefa .circulo svg { width: 20px; height: 20px; }
+.agn .tarefa .tt { font-size: var(--f-apoio); font-weight: 700; line-height: 1.25; }
+.agn .tarefa .meta { font-size: var(--f-etq); margin-top: 0; }
+.agn .tarefa .selos { margin-top: 2px; gap: 4px; }
+/* 04/12 (Thomas, prévia A): botão "+" redondo ao lado de cada linha de Cadastros */
+.mais-redondo { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--azul-claro); color: var(--azul); display: inline-flex; align-items: center; justify-content: center; flex: none; text-decoration: none; cursor: pointer; }
+
 .agn .tarefa::before { content: ""; position: absolute; left: 2px; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--azul); }
 .agn .tarefa.feita::before { background: var(--n2-verd); }
 .agn .tarefa.prio::before { background: linear-gradient(#F5B82E, #f07c12); }
