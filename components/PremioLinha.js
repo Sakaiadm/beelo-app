@@ -1,10 +1,13 @@
 'use client';
 // @arquivo  PremioLinha.js: linha de um prêmio na vitrine.
 // @tipo     componente
-// @usa      ./Form, ./DesafioCartao, app/acoes-desafios
+// @usa      ./Form, ./ConfirmarBotao, ./DesafioCartao, lib/rede, app/acoes-desafios
+// @decisao  04/12 Thomas: retirar o prêmio pergunta no balão padrão; se retirar ou ativar/desativar der erro, a tela avisa.
 // @usado-por app/(app)/desafios/premios/page.js
 import { useState, useTransition } from 'react';
 import Form from './Form';
+import ConfirmarBotao from './ConfirmarBotao';
+import { mensagemDeErro } from '@/lib/rede';
 import { Hexagono } from './DesafioCartao';
 import Icone from './Icone';
 import { editarPremio, alternarPremio, excluirPremio } from '@/app/acoes-desafios';
@@ -15,16 +18,18 @@ export default function PremioLinha({ premio, un, teen, sub }) {
   // @decisao 27/11 Thomas: "Tirar da vitrine" virou chave Ativado/Desativado na própria linha (prévia).
   const [ativo, setAtivo] = useState(!!premio.ativo);
   const [, comeco] = useTransition();
-  const [excluindo, setExcluindo] = useState(false);
-  const [sumiu, setSumiu] = useState(false);
-  const excluir = () => { setSumiu(true); const fd = new FormData(); fd.set('id', premio.id); comeco(() => { excluirPremio(fd); }); };
+  const [erro, setErro] = useState('');
   const trocar = () => {
     const novo = !ativo;
-    setAtivo(novo);
+    setAtivo(novo); setErro('');
     const fd = new FormData(); fd.set('id', premio.id); fd.set('ativo', novo ? '1' : '0');
-    comeco(() => { alternarPremio(fd); });
+    // Muda na hora; se o servidor recusar ou a internet cair, volta ao que era e avisa.
+    comeco(async () => {
+      let r;
+      try { r = await alternarPremio(fd); } catch (e) { r = { erro: mensagemDeErro(e) }; }
+      if (r?.erro) { setAtivo(!novo); setErro(r.erro); }
+    });
   };
-  if (sumiu) return null;
   const Moeda = Hexagono; // 27/11 Thomas: hexágono com check também nas crianças (prévia)
   return (
     <div className={`vit vit-col${ativo ? '' : ' apagado'}`}>
@@ -35,14 +40,11 @@ export default function PremioLinha({ premio, un, teen, sub }) {
         <span className="seta" aria-hidden="true">{aberto ? '⌄' : '›'}</span>
       </button>
       <button type="button" role="switch" aria-checked={ativo} aria-label={`${premio.nome}: ${ativo ? 'ativado' : 'desativado'}`} className={`chave ${ativo ? 'on' : ''}`} onClick={trocar} />
-      <button type="button" className="vit-x" aria-label={`Retirar ${premio.nome} da vitrine`} onClick={() => setExcluindo(true)}><Icone nome="x" tam={16} /></button>
+      <ConfirmarBotao acao={excluirPremio} campos={{ id: premio.id }} classeForm="vit-x-form" classe="vit-x" rotulo={<Icone nome="x" tam={16} />}
+        gatilho={{ 'aria-label': `Retirar ${premio.nome} da vitrine` }} titulo="Retirar prêmio?" nome={premio.nome} detalhe={sub}
+        pergunta="Ele sai da vitrine de vez. Os pedidos já feitos continuam guardados." sim="Sim, retirar" />
       </div>
-      {excluindo && (
-        <div className="vit-aviso vit-conf" role="alertdialog" aria-label="Confirmar retirada">
-          <span>Retirar da vitrine</span>
-          <span className="vit-conf-bt"><button type="button" className="btn perigo peq" onClick={excluir}>Retirar</button><button type="button" className="btn sec peq" onClick={() => setExcluindo(false)}>Cancelar</button></span>
-        </div>
-      )}
+      {erro && <p className="aviso erro" role="alert" style={{ margin: '8px 0 0' }}>{erro}</p>}
       {!ativo && <p className="vit-aviso" role="status">Desativado: a criança não vê este prêmio. Você pode ativar de novo quando quiser.</p>}
       {aberto && (
         <div className="vit-ed">

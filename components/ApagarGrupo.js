@@ -1,30 +1,26 @@
 'use client';
 // @arquivo  ApagarGrupo.js: apagar um grupo/família com confirmação.
 // @tipo     componente
-// @usa      ./Form, app/acoes
+// @usa      ./ConfirmarBotao, app/acoes
 // @usado-por app/(app)/perfil/page.js
 import { useState } from 'react';
-import Form from './Form';
+import ConfirmarBotao from './ConfirmarBotao';
 import { apagarGrupo } from '@/app/acoes';
 
-// Apagar o grupo inteiro: abre a confirmação e pede para digitar o nome do grupo.
+// Apagar o grupo inteiro: abre o balão padrão e pede para digitar o nome do grupo (é a única confirmação com digitação,
+// porque apaga tudo e não dá para desfazer). @decisao 04/12 Thomas: mesma confirmação em balão do resto do app.
 export default function ApagarGrupo({ nome }) {
-  const [aberto, setAberto] = useState(false);
   const [txt, setTxt] = useState('');
   const confere = txt.trim().toLowerCase() === String(nome || '').trim().toLowerCase();
-  if (!aberto) return <button type="button" className="btn perigo sec" onClick={() => setAberto(true)}>Apagar o grupo</button>;
   return (
-    <Form acao={apagarGrupo}>
-      <p style={{ margin: '0 0 10px', fontSize: 'var(--f-apoio)', lineHeight: 1.5 }}>
-        Isto apaga <b>tudo</b> do grupo <b>{nome}</b>: pessoas, tarefas, fotos, tempo de tela, desafios e histórico. Não dá para desfazer.
-        Se quiser guardar uma cópia, toque antes em Baixar meus dados.
-      </p>
-      <label htmlFor="ag-nome">Para confirmar, digite o nome do grupo: <b>{nome}</b></label>
-      <input id="ag-nome" name="confirmar" value={txt} onChange={(e) => setTxt(e.target.value)} autoComplete="off" />
-      <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-        <button type="button" className="btn sec" onClick={() => { setAberto(false); setTxt(''); }}>Cancelar</button>
-        <button className="btn perigo" disabled={!confere}>Apagar para sempre</button>
+    <ConfirmarBotao acao={apagarGrupo} simples={false} rotulo="Apagar o grupo" classe="btn perigo sec"
+      titulo="Apagar o grupo?" nome={nome} detalhe="Pessoas, tarefas, fotos, tempo de tela, desafios e histórico"
+      pergunta="Apaga tudo do grupo e não dá para desfazer. Para guardar uma cópia, toque antes em Baixar meus dados."
+      sim="Apagar para sempre" bloqueado={!confere}>
+      <div>
+        <label htmlFor="ag-nome">Para confirmar, digite o nome do grupo</label>
+        <input id="ag-nome" name="confirmar" value={txt} onChange={(e) => setTxt(e.target.value)} autoComplete="off" />
       </div>
-    </Form>
+    </ConfirmarBotao>
   );
 }

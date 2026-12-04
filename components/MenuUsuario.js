@@ -1,10 +1,12 @@
 'use client';
 // @arquivo  MenuUsuario.js: botão com o nome no topo: perfil, ajuda, modo escuro, sair.
 // @tipo     componente
-// @usa      ./Icone, lib/contas, ./Reportar (item "Reportar ou sugerir" e print da tela)
+// @usa      ./Icone, ./Balao (confirmação de sair, no balão padrão desde 04/12), lib/contas, ./Reportar (item "Reportar ou sugerir" e print da tela)
 // @usado-por app/(app)/layout.js
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import Balao from './Balao';
 import Icone from './Icone';
 import Reportar, { capturarTela } from './Reportar';
 import { lerContas, trocaLigada, proxima, trocarPara, limparContas, uidAtual } from '@/lib/contas';
@@ -25,7 +27,7 @@ export default function MenuUsuario({ nome, familia, cadastros, relato, eu, chil
 
   useEffect(() => { setContas(trocaLigada() ? lerContas() : []); uidAtual().then(setUid).catch(() => {}); }, [aberto]);
   useEffect(() => {
-    if (!aberto) { setSair(false); return; }
+    if (!aberto) return;
     const el = document.documentElement;
     setEscuro((el.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro')) === 'escuro');
     const fora = (e) => { if (raiz.current && !raiz.current.contains(e.target)) setAberto(false); };
@@ -76,14 +78,15 @@ export default function MenuUsuario({ nome, familia, cadastros, relato, eu, chil
           <Link role="menuitem" href="/ajuda" prefetch={false} onClick={() => setAberto(false)}>Ajuda</Link>
           {relato && <button role="menuitem" type="button" onClick={async () => { setAberto(false); await new Promise((r) => setTimeout(r, 120)); setPrint(await capturarTela()); setRelatar(true); }}>Reportar ou sugerir<Icone nome="fala" tam={18} /></button>}
           <button role="menuitem" type="button" onClick={alternar}>Modo escuro<span className={`chave ${escuro ? 'on' : ''}`} aria-hidden="true" /></button>
-          {sair ? (
-            <form action="/auth/sair" method="post" className="sair-conf" onSubmit={limparContas} role="alertdialog" aria-label="Sair do beelo">
-              <p>Sair do beelo neste aparelho?</p>
-              <div className="acoes"><button className="btn perigo peq">Sim, sair</button><button type="button" className="btn sec peq" onClick={() => setSair(false)}>Cancelar</button></div>
-            </form>
-          ) : <button role="menuitem" type="button" className="sair" onClick={() => setSair(true)}><Icone nome="sair" tam={18} /> Sair</button>}
+          <button role="menuitem" type="button" className="sair" onClick={() => { setAberto(false); setSair(true); }}><Icone nome="sair" tam={18} /> Sair</button>
         </div>
       )}
+      {/* @decisao 04/12 Thomas: sair pergunta no mesmo balão das outras confirmações. Vai direto no <body> (portal)
+          para ficar por cima do menu de baixo; o formulário inteiro vai junto, então o "Sim, sair" envia normalmente. */}
+      {sair && createPortal(
+        <form action="/auth/sair" method="post" onSubmit={limparContas}>
+          <Balao aoFechar={() => setSair(false)} icone="sair" titulo="Sair do beelo?" pergunta="Você sai da conta neste aparelho. Para voltar, é só entrar de novo." sim="Sim, sair" />
+        </form>, document.body)}
       {relato && <Reportar {...relato} aberto={relatar} setAberto={setRelatar} print={print} setPrint={setPrint} />}
     </div>
   );

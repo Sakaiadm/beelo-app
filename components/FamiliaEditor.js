@@ -5,6 +5,7 @@
 // @usado-por app/(app)/config/familias/[id]/page.js
 import { useRef, useState } from 'react';
 import Form from './Form';
+import ConfirmarBotao from './ConfirmarBotao';
 import FamiliaAvatar from './FamiliaAvatar';
 import Icone from './Icone';
 import CorFolha, { CorBotao } from './CorFolha';
@@ -84,12 +85,18 @@ export default function FamiliaEditor({ familia, url, resp, gestores = [], resum
               <>
                 <p style={{ fontWeight: 700, margin: 0 }}>Responsável pelo grupo</p>
                 {gestores.map((g) => (
-                  <Form key={g.id} acao={trocarResponsavel} okTxt="Responsável trocado.">
-                    <input type="hidden" name="familia" value={familia.id} /><input type="hidden" name="membro" value={g.id} />
-                    <button className="cartao-l" style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}>
-                      <span style={{ flex: 1 }}><b>{g.nome}</b>{g.email && <small className="peq-cinza">{g.email}</small>}</span>{g.responsavel && <span className="pilula" style={{ background: 'var(--azul-claro)', color: 'var(--azul)' }}>atual</span>}
-                    </button>
-                  </Form>
+                  g.responsavel ? (
+                    <div key={g.id} className="cartao-l">
+                      <span style={{ flex: 1 }}><b>{g.nome}</b>{g.email && <small className="peq-cinza">{g.email}</small>}</span><span className="pilula" style={{ background: 'var(--azul-claro)', color: 'var(--azul)' }}>atual</span>
+                    </div>
+                  ) : (
+                    /* @decisao 04/12 Thomas: trocar o Responsável pergunta antes, no balão padrão. */
+                    <ConfirmarBotao key={g.id} acao={trocarResponsavel} simples={false} campos={{ familia: familia.id, membro: g.id }} classe="cartao-l"
+                      gatilho={{ style: { width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' } }}
+                      rotulo={<span style={{ flex: 1 }}><b>{g.nome}</b>{g.email && <small className="peq-cinza">{g.email}</small>}</span>}
+                      icone="pessoa" titulo="Trocar o responsável?" nome={g.nome} detalhe={g.email}
+                      pergunta={`${g.nome} passa a ser a pessoa responsável pelo grupo ${familia.nome}. Dá para trocar de novo depois.`} sim="Sim, trocar" />
+                  )
                 ))}
               </>
             )}
