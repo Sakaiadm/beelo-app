@@ -119,3 +119,14 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 - **Política `ra_foto_del`:** deixa apagar só foto da própria pessoa que não está em nenhuma tarefa. Também apaga a foto trocada antes de concluir (feito por `components/Foto.js`).
 
 @cuidado Coluna nova em `ra_membros` precisa de `grant select/insert/update (coluna)` na mesma migração; sem isso o app dá "Você não tem permissão para fazer isso" ao salvar (foi o caso do `parentesco`, corrigido na 0024).
+
+## Segurança do banco (auditoria de 03/12/2026, migração 0049)
+
+- @regra **Quem pode chamar as funções:** todas as `ra_*` aceitam só quem está logado (`authenticated`). Só `ra_push_pendentes` e `ra_push_concluir` ficam abertas ao público, porque a VPS chama com a chave pública e confere um segredo por dentro. Função nova `ra_*`: lembrar de fazer `revoke execute ... from public, anon` e `grant ... to authenticated`.
+- @regra `ra_familias.guia_mel` e `ra_familias.ativa` só o administrador geral muda (gatilho `ra_familia_travas`); Pai e Mãe não mudam por fora da tela.
+- @regra `ra_tela_real`: o lançamento fica com o dono (`ra_tr_upd` confere `membro_id` também ao gravar).
+- @regra E-mail de pessoa é único sem diferenciar maiúscula (`ra_membros_email_lower_key`). `ra_relatar`: no máximo 10 relatos por pessoa por hora.
+- @regra `foto_tirada_em` nunca passa da hora em que o arquivo chegou ao armazenamento (gatilho `ra_foto_hora`). A hora em si vem do celular e não dá para provar.
+- @regra Painel de Preços (outro app no mesmo banco): `obter_token_painel_por_email` não devolve mais o token, só envia por e-mail (1 envio a cada 10 min, tabela `painel_token_envios`); `assinar_boletim_token` só devolve o token na primeira inscrição.
+- @regra `lib/contas.js` (troca de conta, só administrador geral): a conta guardada no aparelho some depois de 7 dias sem uso.
+- Os itens A1 e M2 (moedas de tarefa própria, meta do desafio próprio) estão na migração 0044.
