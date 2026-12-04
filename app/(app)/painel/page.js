@@ -20,10 +20,10 @@ import { temJeito } from '@/lib/jeito';
 import Link from 'next/link';
 import FiltroHoje from '@/components/FiltroHoje';
 import { redirect } from 'next/navigation';
-import { exigirMembro } from '@/lib/sessao';
+import { exigirMembro, contarTarefas } from '@/lib/sessao';
 import { acesso } from '@/lib/papeis';
 import { ocorrencias, urlsFotos } from '@/lib/dados';
-import { telaResumo, totalReal, textoPrevisto } from '@/lib/tela';
+import { telaResumoVarios, totalReal, textoPrevisto } from '@/lib/tela';
 import { hojeISO, addDias, inicioMes, fimMes, inicioSemana, dataTitulo, dataCurta, statusExibido, fmtMin } from '@/lib/util';
 import Calendario from '@/components/Calendario';
 import Form from '@/components/Form';
@@ -53,12 +53,14 @@ export default async function Painel({ searchParams }) {
   const nome = Object.fromEntries(membros.map((m) => [m.id, m.nome]));
   const de = [inicioMes(hoje), inicioSemana(hoje), addDias(hoje, -7)].sort()[0];
   const telaFilhos = filhos.filter((f) => f.tela_ativo);
+  // A contagem de tarefas (usada lá embaixo, nos Primeiros passos) já sai junto com as outras buscas, sem esperar por elas.
+  const pTarefas = gestor ? contarTarefas() : null;
   // Tudo ao mesmo tempo: antes cada consulta esperava a anterior terminar.
   const [ocs, { data: adiamentos }, { data: propostas }, telaRes] = await Promise.all([
     ocorrencias(supabase, { de, ate: fimMes(hoje), membros: pessoas.map((f) => f.id) }),
     supabase.from('ra_adiamentos').select('*, oc:ra_ocorrencias(data, hora_inicio, tarefa:ra_tarefas(titulo))').eq('status', 'pendente').order('criado_em'),
     supabase.from('ra_tela_proposta').select('*').eq('status', 'pendente').order('criado_em'),
-    Promise.all(telaFilhos.map((f) => telaResumo(supabase, f.id, addDias(hoje, -1), addDias(hoje, -1)))),
+    telaResumoVarios(supabase, telaFilhos.map((f) => f.id), addDias(hoje, -1), addDias(hoje, -1)), // uma busca só para todos
   ]);
   const lista = ocs.map((o) => ({ o, st: statusExibido(o, hoje) }));
   const conta = (arr) => ({ total: arr.filter((x) => x.st !== 'adiada').length, feitas: arr.filter((x) => x.st.startsWith('cumprida')).length });
@@ -87,7 +89,7 @@ export default async function Painel({ searchParams }) {
   const porDia = {};
   lista.forEach(({ o, st }) => { if (st === 'adiada') return; const x = (porDia[o.data] ||= { total: 0, feitas: 0 }); x.total++; if (st.startsWith('cumprida') || st === 'justificada') x.feitas++; });
   const telas = {};
-  telaFilhos.forEach((f, i) => { telas[f.id] = telaRes[i][0]; });
+  telaFilhos.forEach((f) => { telas[f.id] = telaRes[f.id]?.[0]; });
   const dicas = candidatosPais(filhos.map((f) => ({ nome: f.nome, fatos: fatos(lista, f.id, hoje) })), hoje);
   // Desafios (beta): resumo com o andamento de cada desafio e os prêmios para entregar.
   const des = gestor && desafiosLigados(familia) ? await carregarDesafios(supabase, { eu, membros }) : null;
@@ -118,7 +120,7 @@ export default async function Painel({ searchParams }) {
   if (gestor) {
     const quemFaz = membros.filter((m) => m.ativo && m.papel !== 'gestor');
     const convidados = quemFaz.filter((m) => m.convidado_em || m.user_id);
-    const { count: nTarefas } = await supabase.from('ra_tarefas').select('id', { count: 'exact', head: true }).is('especial', null);
+    const nTarefas = await pTarefas; // contagem única por tela (lib/sessao.js); o topo da tela usa a mesma
     const lista = [
       { txt: 'Adicionar as pessoas que fazem as tarefas', href: '/config/pessoas/nova', ok: quemFaz.length > 0 },
       { txt: 'Criar a primeira tarefa', href: '/tarefas/nova?volta=/painel', ok: (nTarefas || 0) > 0 },

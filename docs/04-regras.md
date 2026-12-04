@@ -3,7 +3,7 @@
 Onde ficam as decisões do app. Regra de ouro: **tela lê, ação grava, banco decide**.
 
 ## Como uma gravação acontece
-`formulário (components/Form.js)` → **ação** em `app/acoes.js` (ou `acoes-desafios.js`) → `supabase.rpc('ra_...')` → função do banco com RLS → `revalidar()` (limpa o cache de `lib/sessao.js` e manda as telas buscarem de novo) → tela atualizada.
+`formulário (components/Form.js)` → **ação** em `app/acoes.js` (ou `acoes-desafios.js`) → `supabase.rpc('ra_...')` → função do banco com RLS → `revalidar()` (limpa o cache de `lib/sessao.js` e manda as telas buscarem de novo) → tela atualizada. As ações que só mudam o estado de uma tarefa do dia (concluir, desfazer, conferir: lista `SO_OCORRENCIA`) refazem a tela sem limpar esse cache, para marcar a caixinha ficar mais rápido.
 Sem internet, ações simples ficam na fila do aparelho (`lib/fila.js`) e são reenviadas depois.
 
 ## `app/acoes.js`: índice por seção
@@ -15,10 +15,10 @@ Padrões do arquivo: `rpc(nome, args)` (chama, traduz erro, revalida); `uuid()`,
 | Regra | Arquivo |
 |---|---|
 | Quem pode o quê: Pai e Mãe têm tudo; os demais por **chaves** (criar tarefa para si, conferir, ver relatórios). O painel da família é só do Responsável (SQL 0035). O mesmo está no banco (`ra_pode`): mudou aqui, mude lá. O Responsável também tem a chave "Cria tarefa para si" (ligada de início; desligada, ele não aparece como "Eu mesmo" em Nova tarefa). O tempo de tela liga e desliga no cadastro da pessoa (e na aba Tela); a chave "Lança o tempo combinado" (adulto ligada, adolescente desligada, criança nunca) decide quem tem a tela Tela (SQL 0042). Quem cria tarefa para si exclui e edita a própria tarefa pelas funções `ra_excluir_tarefa` e `ra_ajustar_ocorrencias_tarefa` (SQL 0040). | `lib/papeis.js` → `acesso()` |
-| Quem está logado e de qual família; cache de 30 s por login | `lib/sessao.js` → `sessao()`, `exigirMembro()`, `exigirGestor()` |
+| Quem está logado e de qual família, numa ida só ao banco (`ra_sessao`, migração 0046; sem ela, usa as 7 consultas antigas); cache de 30 s por login | `lib/sessao.js` → `sessao()`, `exigirMembro()`, `exigirGestor()` |
 | Status exibido de uma tarefa: pendente, cumprida, cumprida com atraso, adiada, atrasada, justificada, não cumprida (depois de 1 dia sem justificativa) | `lib/util.js` → `statusExibido()` |
 | Datas sempre no fuso de São Paulo (`hojeISO()`, `addDias()`); nunca `new Date()` puro para "hoje" | `lib/util.js` |
-| Ocorrências (tarefa do dia) são geradas sob demanda e guardadas por 60 s | `lib/dados.js` |
+| Ocorrências (tarefa do dia) são geradas sob demanda; o servidor lembra por 10 min quais períodos já gerou. As ocorrências e as tarefas vêm em duas buscas ao mesmo tempo e são juntadas no servidor | `lib/dados.js` |
 | Foto vale se for do dia (até 7h do dia seguinte); a data vem do EXIF | `components/Foto.js`, `lib/exif.js`, banco 0003 |
 | Não se conclui tarefa de data futura | banco 0008 (`ra_concluir2`) |
 | E-mail das pessoas só para Pai e Mãe | `lib/membros.js`, banco 0020 (`ra_emails_grupo`) |

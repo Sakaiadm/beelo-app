@@ -66,7 +66,7 @@ export default function Reportar({ familia, membro, papel, aberto, setAberto, pr
     let anexo = '';
     if (imagem) {
       const cam = `${familia}/${membro}/${Date.now()}-relato.jpg`;
-      const r = await supabaseBrowser().storage.from('rotina-fotos').upload(cam, imagem, { contentType: 'image/jpeg' });
+      const r = await (await supabaseBrowser()).storage.from('rotina-fotos').upload(cam, imagem, { contentType: 'image/jpeg' });
       if (!r.error) anexo = cam;
     }
     // As marcações também vão em palavras no texto, para o Thomas saber o lugar exato.

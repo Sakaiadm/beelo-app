@@ -46,7 +46,7 @@ export default function AvatarUpload({ nome = 'avatar', familia, pasta, atualUrl
     try {
       const blob = await preparar(arq);
       const caminho = `${familia}/${pasta}/avatar-${Date.now()}.jpg`;
-      const r = await comLimite(supabaseBrowser().storage.from('rotina-avatares').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
+      const r = await comLimite((await supabaseBrowser()).storage.from('rotina-avatares').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
       if (r.tempoEsgotado) throw new Error('timeout');
       if (r.error) throw r.error;
       pronto({ caminho, previa: URL.createObjectURL(blob), preset: '' }, 'Imagem pronta. Clique em Salvar.');
