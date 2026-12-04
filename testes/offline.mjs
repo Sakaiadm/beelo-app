@@ -91,7 +91,9 @@ await caso('Concluir e desfazer sem internet se anulam (nada é enviado)', async
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Concluir Estudar 1h', exact: true }).first().click();
   await p.getByText('Aguardando internet').first().waitFor({ timeout: 4000 });
-  await p.getByRole('button', { name: 'Desfazer' }).first().click();
+  // @cuidado  No cartão de hoje o "Desfazer" fica dentro dos detalhes da tarefa.
+  await p.getByRole('button', { name: 'Ver detalhes de Estudar 1h' }).first().click();
+  await p.getByRole('button', { name: 'Desfazer', exact: true }).first().click();
   await p.waitForTimeout(800);
   if (await p.getByText('Aguardando internet').count()) throw new Error('selo continuou');
   await ctx.setOffline(false); await p.waitForTimeout(6000);
@@ -105,7 +107,9 @@ await caso('Justificativa digitada sem internet não se perde e é enviada depoi
   await p.goto(BASE + '/hoje', { waitUntil: 'load' }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Justificar' }).first().click();
-  await p.locator('textarea[name=texto]').fill('Estava sem internet');
+  // @cuidado  A justificativa abre com motivos prontos; o campo de escrever só aparece em "Outro".
+  await p.getByRole('radio', { name: 'Outro' }).click();
+  await p.locator('textarea').first().fill('Estava sem internet');
   await p.getByRole('button', { name: 'Enviar justificativa' }).click();
   await p.getByText('Salvo no aparelho. Enviaremos quando a internet voltar.').waitFor({ timeout: 4000 });
   await ctx.setOffline(false);
@@ -155,10 +159,11 @@ await caso('Internet muito lenta: o botão para de girar e explica', async (ctx,
   await p.goto(BASE + '/hoje', { waitUntil: 'networkidle' });
   await ctx.route('**/*', async (r) => { if (r.request().method() === 'POST') { await espera(32000); return r.abort().catch(() => {}); } return r.continue(); });
   await p.getByRole('button', { name: 'Justificar' }).first().click();
-  await p.locator('textarea[name=texto]').fill('Teste lento');
+  await p.getByRole('radio', { name: 'Outro' }).click();
+  await p.locator('textarea').first().fill('Teste lento');
   await p.getByRole('button', { name: 'Enviar justificativa' }).click();
   await p.getByText('A internet está lenta').waitFor({ timeout: 30000 });
-  if ((await p.locator('textarea[name=texto]').inputValue()) !== 'Teste lento') throw new Error('apagou o texto');
+  if ((await p.locator('textarea').first().inputValue()) !== 'Teste lento') throw new Error('apagou o texto');
   if (await p.locator('form[aria-busy=true]').count()) throw new Error('continuou girando');
   await tela(p, '5-internet-lenta');
   await ctx.unroute('**/*');

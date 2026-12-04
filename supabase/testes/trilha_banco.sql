@@ -233,17 +233,39 @@ begin
   exception when others then nok := nok + 1; r := r || E'OK  6.4 Filho não altera o previsto diretamente\n'; end;
   perform public.ra_propor_tela(d0 + 1, 120, 180, null, 'Trabalho da faculdade');
   nok := nok + 1; r := r || E'OK  6.5 Filho propõe outro previsto\n';
-  insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_computador, min_total, foto_celular)
-  values (fam, F1, d0 - 1, 185, 65, 250, fam::text || '/' || F1::text || '/uso.jpg');
+  -- @regra D2 (testes de 03/12, SQL 0047): cada aparelho lançado pelo Acompanhado precisa da foto dele, na pasta da própria pessoa.
+  begin
+    insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_computador, min_total, foto_celular)
+    values (fam, F1, d0 - 1, 185, 65, 250, fam::text || '/' || F1::text || '/uso.jpg');
+    nfalha := nfalha + 1; r := r || E'FALHA 6.6a filho lançou o computador sem a foto do computador\n';
+  exception when others then
+    if sqlerrm like 'Falta a foto do computador%' then nok := nok + 1; r := r || E'OK  6.6a Sem a foto de um dos aparelhos o lançamento não entra\n'; else nfalha := nfalha + 1; r := r || 'FALHA 6.6a ' || sqlerrm || E'\n'; end if;
+  end;
+  insert into public.ra_tela_real(familia_id, membro_id, data, min_celular, min_computador, min_total, foto_celular, foto_computador)
+  values (fam, F1, d0 - 1, 185, 65, 250, fam::text || '/' || F1::text || '/uso.jpg', fam::text || '/' || F1::text || '/uso-pc.jpg');
   update public.ra_tela_real set min_celular = 190, min_total = 255 where membro_id = F1 and data = d0 - 1; get diagnostics n = row_count;
-  if n = 1 then nok := nok + 1; r := r || E'OK  6.6 Filho lança e corrige o realizado de ontem (com foto)\n'; else nfalha := nfalha + 1; r := r || E'FALHA 6.6\n'; end if;
+  if n = 1 then nok := nok + 1; r := r || E'OK  6.6 Filho lança e corrige o realizado de ontem (com a foto de cada aparelho)\n'; else nfalha := nfalha + 1; r := r || E'FALHA 6.6\n'; end if;
+  -- @regra T10 (testes de 03/12, SQL 0047): o Acompanhado só lança o dia de ontem.
+  begin
+    insert into public.ra_tela_real(familia_id, membro_id, data, min_total, foto_celular) values (fam, F1, d0 - 5, 100, fam::text || '/' || F1::text || '/antigo.jpg');
+    nfalha := nfalha + 1; r := r || E'FALHA 6.7a filho lançou realizado de dia antigo\n';
+  exception when others then
+    if sqlerrm like 'Só dá para lançar o tempo de tela de ontem%' then nok := nok + 1; r := r || E'OK  6.7a Filho não lança realizado de dias antigos\n'; else nfalha := nfalha + 1; r := r || 'FALHA 6.7a ' || sqlerrm || E'\n'; end if;
+  end;
+  -- O registro antigo abaixo entra sem conta aberta (como as rotinas do próprio banco), só para conferir que o filho não o corrige.
+  execute 'reset role'; perform set_config('request.jwt.claims', '', true);
   insert into public.ra_tela_real(familia_id, membro_id, data, min_total) values (fam, F1, d0 - 5, 100);
+  perform set_config('request.jwt.claims', json_build_object('sub', f1U, 'email', 'teste-f1@teste.local', 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
   begin update public.ra_tela_real set min_total = 10 where membro_id = F1 and data = d0 - 5;
     nfalha := nfalha + 1; r := r || E'FALHA 6.7 filho alterou realizado antigo\n';
   exception when others then nok := nok + 1; r := r || E'OK  6.7 Filho não altera realizado de dias antigos\n'; end;
-  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_total) values (fam, F2, d0 - 1, 1);
+  -- A foto vai na pasta do irmão e o dia é ontem: assim o que recusa é a regra "só o próprio tempo", e não a falta da foto.
+  begin insert into public.ra_tela_real(familia_id, membro_id, data, min_total, foto_celular) values (fam, F2, d0 - 1, 1, fam::text || '/' || F2::text || '/uso.jpg');
     nfalha := nfalha + 1; r := r || E'FALHA 6.8\n';
-  exception when others then nok := nok + 1; r := r || E'OK  6.8 Filho não lança tempo de tela do irmão\n'; end;
+  exception when others then
+    if sqlerrm like '%row-level security%' or sqlerrm like '%segurança%' or sqlerrm like '%permiss%' then nok := nok + 1; r := r || E'OK  6.8 Filho não lança tempo de tela do irmão\n'; else nfalha := nfalha + 1; r := r || 'FALHA 6.8 ' || sqlerrm || E'\n'; end if;
+  end;
   update public.ra_notificacoes set lida = true where lida = false; get diagnostics n = row_count;
   if n >= 3 then nok := nok + 1; r := r || E'OK  6.9 Filho marca avisos como lidos\n'; else nfalha := nfalha + 1; r := r || E'FALHA 6.9\n'; end if;
 

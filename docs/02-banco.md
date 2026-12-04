@@ -109,7 +109,19 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 ⚠️ Ordem importa: algumas migrações dizem no cabeçalho "rode ANTES do app novo" (0021 A, 0022) ou "SÓ DEPOIS" (0020). Leia a primeira linha de cada arquivo antes de rodar.
 
 ## Como testar o banco
-`bash testes/banco-local.sh` sobe um PostgreSQL local descartável (não toca no Supabase real) e roda as trilhas de `supabase/testes/` (`trilha_banco.sql`, `trilha_desafios.sql`, `trilha_desafios_ciclo.sql` (14 testes), `trilha_desejos.sql`, `trilha_correcoes_0312.sql` (correções dos testes de 03/12, SQL 0044 a 0047)).
+`bash testes/banco-local.sh` sobe um PostgreSQL local descartável (não toca no Supabase real), aplica todas as migrações e roda a `trilha_banco.sql`. As outras trilhas de `supabase/testes/` rodam depois dela, uma por vez: `psql -h /var/tmp/pgra -p 5499 -U postgres -d ra -v ON_ERROR_STOP=1 -q -f supabase/testes/<trilha>.sql`. Cada trilha termina com um relatório e desfaz o que criou.
+
+| Trilha | O que confere | Testes em 04/12/2026 |
+|---|---|---|
+| `trilha_banco.sql` | Permissões por papel, tarefas, adiamento, justificativa, tempo de tela (com as regras do SQL 0047) | 114 |
+| `trilha_chegada.sql` | Aviso de chegada | 7 |
+| `trilha_desafios.sql` | Desafios e moedas | 25 |
+| `trilha_desafios_ciclo.sql` | Ciclo de 4 semanas | 14 |
+| `trilha_desejos.sql` | Desejos e Vitrine | 22 |
+| `trilha_sugestao_desafio.sql` | Sugestão de desafio | 9 |
+| `trilha_correcoes_0312.sql` | Correções dos testes de 03/12 (SQL 0044 a 0047) | 67 |
+
+Os testes de tela (a bateria em `testes/bateria/`, com o app de verdade em cima de um banco local) estão descritos no `testes/bateria/LEIA-ME.md`.
 
 ## Aviso de chegada (migração 0027)
 

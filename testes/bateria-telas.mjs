@@ -13,8 +13,9 @@ const E = '00000000-0000-0000-0000-000000000003', T30 = '00000000-0000-0000-0000
 // ═══ SEÇÃO: Visão por papel [papel, rota, deve conter, não deve conter] ═══
 const VISAO = [
   // Pai
-  ['pai', '/painel', ['Precisa da sua atenção', 'Aprovar', 'Conferido', 'Refazer', 'CUMPRIDAS HOJE', 'ATRASADAS'], ['Justificar']],
-  ['pai', '/painel', ['Painel', 'Agenda', 'Relatórios', 'Desafios', 'Tela', 'Cadastros'], []],
+  // @decisao 03/12 (T38): no Painel novo, "Conferido" e "Refazer" ficam dentro da aba "Para conferir"; o menu de baixo tem 5 itens (sem "Tela").
+  ['pai', '/painel', ['Precisa da sua atenção', 'Aprovar', 'Agora não', 'Para conferir', 'CUMPRIDAS HOJE', 'ATRASADAS'], ['Justificar']],
+  ['pai', '/painel', ['Painel', 'Agenda', 'Desafios', 'Relatórios', 'Cadastros'], []],
   ['pai', '/hoje', ['Dia de Eduardo', 'Eduardo', 'Alice', 'DESAFIOS E CONQUISTAS'], []],
   ['pai', '/hoje', ['Conferido', 'Refazer'], ['Justificar']],
   ['pai', '/agenda', ['Dia', 'Semana', 'Mês', 'Todos', 'Eduardo', 'Alice'], []],
@@ -26,16 +27,15 @@ const VISAO = [
   ['pai', '/relatorios', ['Relatórios'], []],
   ['pai', '/tela', ['Tempo de tela'], []],
   ['pai', `/tela?m=${E}`, ['Tempo de tela', 'Eduardo'], []],
-  ['pai', '/config', ['Grupos', 'Pessoas', 'Categorias', 'Guia da Mel (beta)'], []],
+  ['pai', '/config', ['Grupos', 'Pessoas', 'Guia da Mel (beta)'], ['Categorias']], // as categorias são fixas: a tela de Categorias saiu dos Cadastros
   ['pai', '/config/pessoas', ['Eduardo', 'Alice', 'Thomas'], []],
   ['pai', '/config/pessoas/nova', ['Adicionar'], []],
   ['pai', `/config/pessoas/${E}`, ['Eduardo', 'Excluir pessoa', 'Parentesco', 'Papel', 'Modo criança'], []],
-  ['pai', '/config/categorias', ['Estudo', 'Casa'], []],
   ['pai', '/config/familias', ['Família Sakai'], []],
   ['pai', '/desafios', ['Desejos para aprovar', 'Prêmio para entregar', 'Encerrar', 'Vitrine', 'Mural', 'Ajustes', 'Como funciona'], []],
   ['pai', '/desafios', ['Eduardo sugeriu: Patins', 'Alice sugeriu: Show com amigos', 'Marcar como entregue'], []],
   ['pai', '/desafios/ajustes', ['Desligar os desafios', 'Salvar'], []],
-  ['pai', '/desafios/premios', ['Vitrine', 'Criar meu prêmio', 'Adolescente (semanas)'], []],
+  ['pai', '/desafios/premios', ['Vitrine', 'NA VITRINE', 'Criança', 'Adolescente', 'moedas'], ['estrelinhas']],
   ['pai', '/desafios/mural', ['A família toda vê e comemora junto', 'Mural'], []],
   ['pai', '/desafios/novo', ['Novo desafio'], []],
   ['pai', '/perfil', ['Meu perfil', 'Baixar meus dados', 'Privacidade e seus dados', 'Resumo do dia'], []],
@@ -44,30 +44,33 @@ const VISAO = [
   ['pai', '/notificacoes', ['Notificações', 'Marcar todas como lidas'], []],
   ['pai', '/seguranca', ['Segurança'], []],
   // Filho (Eduardo, sem Modo criança)
-  ['filho', '/hoje', ['Olá, Eduardo', 'Justificar', 'Adicionar minha tarefa', 'Estudar 1h'], ['Aprovar', 'Conferido', 'Cadastros']],
-  ['filho', '/hoje', ['Hoje', 'Agenda', 'Tela', 'Evolução'], ['Cadastros', 'Painel']],
-  ['filho', '/desafios', ['Meus desafios', 'Foco no Estudo', 'Como funciona'], ['Desejos para aprovar', 'Prêmio para entregar', 'Encerrar', 'Ajustes']],
-  ['filho', '/desafios/cofrinho', ['Semanas', 'MEUS DESEJOS', 'Patins', 'Sugerir um desejo', 'Quero este'], ['Show com amigos']],
-  ['filho', '/desafios/mural', ['A família toda vê e comemora junto', 'Meus desafios'], []],
+  ['filho', '/hoje', ['Olá, Eduardo', 'Justificar', 'Estudar 1h', 'Lançar tempo de tela'], ['Aprovar', 'Conferido', 'Cadastros']],
+  ['filho', '/hoje', ['Hoje', 'Agenda', 'Desafios', 'Evolução'], ['Cadastros', 'Painel']],
+  // @decisao 03/12 (T38): abas Desafios | Mural | Desejos | Cofre; os desejos saíram do Cofre e têm aba própria.
+  ['filho', '/desafios', ['Mural', 'Desejos', 'Cofre', 'Foco no Estudo', 'Como funciona'], ['Desejos para aprovar', 'Prêmio para entregar', 'Encerrar', 'Ajustes']],
+  ['filho', '/desafios/cofrinho', ['GUARDADAS', 'PRÊMIOS COMBINADOS', 'Trocar'], ['Show com amigos', 'Patins']],
+  ['filho', '/desafios/desejos', ['MEUS DESEJOS', 'Patins', 'Esperando seus responsáveis'], ['Show com amigos']],
+  ['filho', '/desafios/mural', ['A família toda vê e comemora junto', 'Cofre'], []],
   ['filho', '/desafios/novo', ['Novo desafio', 'PARA EDUARDO'], []],
   ['filho', '/relatorios', ['Minha evolução'], ['Aprovar']],
-  ['filho', '/tela', ['Tempo de tela', 'Celular', 'Computador', 'Previsto de hoje'], []],
   ['filho', '/ideias', ['Ideias', 'IDEIA DA SEMANA'], []],
   ['filho', '/tarefas/nova', ['Nova tarefa', 'Salvar tarefa'], []],
   ['filho', '/perfil', ['Meu perfil'], ['Resumo do dia']],
   ['filho', '/notificacoes', ['Notificações'], []],
   // Adolescente (Alice, sem tempo de tela)
-  ['ado', '/hoje', ['Olá, Alice', 'Violão', 'Justificar', 'Adicionar minha tarefa'], ['Estudar 1h', 'Aprovar']],
-  ['ado', '/desafios/cofrinho', ['Semanas', 'Não vencem'], ['Patins', 'Celular', 'Eduardo sugeriu']],
-  ['ado', '/desafios', ['Meus desafios', 'Revisão do dia'], ['Foco no Estudo', 'Desejos para aprovar']],
+  // @cuidado  "Justificar" só aparece depois das 15h (hora do Violão no Supabase falso): por isso não entra na lista.
+  ['ado', '/hoje', ['Olá, Alice', 'Violão'], ['Estudar 1h', 'Aprovar']],
+  ['ado', '/desafios/cofrinho', ['GUARDADAS', 'Não somem', 'Quero este'], ['Patins', 'Celular', 'Eduardo sugeriu']],
+  ['ado', '/desafios/desejos', ['MEUS DESEJOS', 'Show com amigos'], ['Patins', 'Celular']],
+  ['ado', '/desafios', ['Mural', 'Revisão do dia', 'Como funciona'], ['Foco no Estudo', 'Desejos para aprovar']],
   ['ado', '/relatorios', ['Minha evolução'], ['Tempo de tela']],
   ['ado', '/ideias', ['Ideias'], []],
-  ['ado', '/hoje', ['Hoje', 'Agenda', 'Evolução'], ['Tela', 'Cadastros']],
+  ['ado', '/hoje', ['Hoje', 'Agenda', 'Desafios', 'Evolução'], ['Cadastros', 'Painel']],
 ];
 
 // ═══ SEÇÃO: Redirecionamentos e bloqueios [papel, rota, caminho final esperado] ═══
 const REDIR = [
-  ['filho', '/painel', '/hoje'], ['filho', '/config', '/hoje'], ['filho', '/config/pessoas', '/hoje'], ['filho', '/config/categorias', '/hoje'],
+  ['filho', '/painel', '/hoje'], ['filho', '/config', '/hoje'], ['filho', '/config/pessoas', '/hoje'], ['filho', '/tela', '/hoje'],
   ['filho', '/config/familias', '/hoje'], ['filho', '/desafios/premios', '/hoje'], ['filho', '/desafios/ajustes', '/hoje'], ['filho', '/admin', '/hoje'],
   ['filho', '/config/pessoas/nova', '/hoje'], ['filho', '/config/ajustes', '/seguranca'],
   ['ado', '/painel', '/hoje'], ['ado', '/config', '/hoje'], ['ado', '/tela', '/hoje'], ['ado', '/desafios/premios', '/hoje'], ['ado', '/desafios/ajustes', '/hoje'],
@@ -82,12 +85,12 @@ const REDIR = [
 // ═══ SEÇÃO: Navegação por toque [papel, rota inicial, texto do link, caminho esperado] ═══
 const NAV = [
   ['pai', '/painel', 'Agenda', '/agenda'], ['pai', '/painel', 'Relatórios', '/relatorios'], ['pai', '/painel', 'Desafios', '/desafios'],
-  ['pai', '/painel', 'Tela', '/tela'], ['pai', '/painel', 'Cadastros', '/config'], ['pai', '/agenda', 'Painel', '/painel'],
-  ['pai', '/config', /^Pessoas/, '/config/pessoas'], ['pai', '/config', /^Categorias/, '/config/categorias'], ['pai', '/config', /^Grupos/, '/config/familias'],
-  ['pai', '/desafios/mural', 'Vitrine', '/desafios/premios'], ['pai', '/desafios/premios', 'Mural', '/desafios/mural'], ['pai', '/desafios/mural', 'Desafios', '/desafios'], ['filho', '/desafios/cofrinho', 'Mural', '/desafios/mural'], ['filho', '/desafios/mural', 'Meus desafios', '/desafios'], ['ado', '/desafios/cofrinho', 'Mural', '/desafios/mural'], ['pai', '/desafios', 'Vitrine', '/desafios/premios'], ['pai', '/desafios', 'Mural', '/desafios/mural'], ['pai', '/desafios', 'Ajustes', '/desafios/ajustes'],
+  ['pai', '/painel', 'Cadastros', '/config'], ['pai', '/agenda', 'Painel', '/painel'],
+  ['pai', '/config', /^Pessoas/, '/config/pessoas'], ['pai', '/config', /^Grupos/, '/config/familias'],
+  ['pai', '/desafios/mural', 'Vitrine', '/desafios/premios'], ['pai', '/desafios/premios', 'Mural', '/desafios/mural'], ['pai', '/desafios/mural', 'Desafios', '/desafios'], ['filho', '/desafios/cofrinho', 'Mural', '/desafios/mural'], ['filho', '/desafios/mural', 'Desafios', '/desafios'], ['filho', '/desafios', 'Desejos', '/desafios/desejos'], ['filho', '/desafios/desejos', 'Cofre', '/desafios/cofrinho'], ['ado', '/desafios/cofrinho', 'Mural', '/desafios/mural'], ['pai', '/desafios', 'Vitrine', '/desafios/premios'], ['pai', '/desafios', 'Mural', '/desafios/mural'], ['pai', '/desafios', 'Ajustes', '/desafios/ajustes'],
   ['pai', '/desafios', 'Mais um desafio', '/desafios/novo'],
-  ['filho', '/hoje', 'Agenda', '/agenda'], ['filho', '/hoje', 'Tela', '/tela'], ['filho', '/hoje', 'Evolução', '/relatorios'],
-  ['filho', '/hoje', 'Adicionar minha tarefa', '/tarefas/nova'], ['filho', '/desafios/cofrinho', 'Hoje', '/hoje'], ['filho', '/agenda', 'Hoje', '/hoje'],
+  ['filho', '/hoje', 'Agenda', '/agenda'], ['filho', '/hoje', 'Evolução', '/relatorios'],
+  ['filho', '/hoje', 'Tarefa', '/tarefas/nova'], ['filho', '/desafios/cofrinho', 'Hoje', '/hoje'], ['filho', '/agenda', 'Hoje', '/hoje'],
   ['ado', '/hoje', 'Agenda', '/agenda'], ['ado', '/hoje', 'Evolução', '/relatorios'],
 ];
 
@@ -133,7 +136,9 @@ for (const quem of ['pai', 'filho', 'ado', 'estranho', 'anon']) {
       // @cuidado na 1ª tentativa o toque pode cair antes da tela "acordar" (hidratar); tenta até 3 vezes só se a rota não mudou.
       for (let t = 0; t < 3; t++) {
         await p.goto(BASE + rota, { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
-        await p.getByRole('link', { name: link, exact: typeof link === 'string' }).first().click();
+        // @cuidado as abas (Desafios | Mural | Vitrine...) são links com papel de "aba": procura link OU aba com aquele nome. No menu de baixo e nas abas pode haver dois "Desafios": vale o primeiro (a aba).
+        const op = { name: link, exact: typeof link === 'string' };
+        await p.getByRole('tab', op).or(p.getByRole('link', op)).first().click();
         try { await p.waitForURL((u) => u.pathname === fim, { timeout: t > 1 ? 15000 : 6000 }); break; } catch (e) { if (t > 1) throw e; }
       }
       reg('navegação', true, nome);
