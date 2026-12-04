@@ -32,6 +32,13 @@ const CATS_TEEN = [
 
 
 export default function NovoPremio({ itens, teen, centavos = 25 }) {
+  // N23 (04/12, Thomas): cada sugestão tem um "+" que acrescenta na hora (preço sugerido) e deixa a lista aberta; tocar no nome continua abrindo o formulário.
+  const [feitos, setFeitos] = useState({}); // id -> 'indo' | 'ok' | mensagem de erro
+  const acrescentar = async (p) => {
+    setFeitos((f) => ({ ...f, [p.id]: 'indo' }));
+    const fd = new FormData(); fd.set('catalogo', p.id);
+    try { const r = await adicionarPremio(null, fd); setFeitos((f) => ({ ...f, [p.id]: r?.erro ? r.erro : 'ok' })); } catch { setFeitos((f) => ({ ...f, [p.id]: 'Sem internet. Tente de novo.' })); }
+  };
   const [aberto, setAberto] = useState(false);
   const [sug, setSug] = useState(null); // null | 'cats' | nome da categoria
   const [nome, setNome] = useState('');
@@ -60,9 +67,14 @@ export default function NovoPremio({ itens, teen, centavos = 25 }) {
                     <button key={n} type="button" onClick={() => setSug(n)}><span>{n}</span><span aria-hidden="true" style={{ color: 'var(--cinza)' }}>{l.length} ›</span></button>
                   ))}
                   {grupo && grupo[1].map((p) => (
-                    <button key={p.id} type="button" onClick={() => usar(p)}>
-                      <span>{p.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{p.custo} moedas · {FAIXA[p.faixa]}</small></span><span aria-hidden="true">›</span>
-                    </button>
+                    <div key={p.id} className="lin-sug">
+                      <button type="button" onClick={() => usar(p)}>
+                        <span>{p.nome}<small style={{ display: 'block', color: 'var(--cinza)', fontSize: 'var(--f-apoio)' }}>{p.custo} moedas · {FAIXA[p.faixa]}</small>{feitos[p.id] && feitos[p.id] !== 'ok' && feitos[p.id] !== 'indo' && <small style={{ display: 'block', color: 'var(--erro)' }}>{feitos[p.id]}</small>}</span>
+                      </button>
+                      <button type="button" className={`mais-sug${feitos[p.id] === 'ok' ? ' ok' : ''}`} disabled={feitos[p.id] === 'indo' || feitos[p.id] === 'ok'} aria-label={feitos[p.id] === 'ok' ? `${p.nome} já está na Vitrine` : `Acrescentar ${p.nome} à Vitrine`} onClick={() => acrescentar(p)}>
+                        {feitos[p.id] === 'ok' ? <Icone nome="check" tam={20} /> : <Icone nome="mais" tam={20} />}
+                      </button>
+                    </div>
                   ))}
                 </div>
               </>

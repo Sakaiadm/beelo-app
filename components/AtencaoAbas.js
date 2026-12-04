@@ -6,6 +6,7 @@
 // @decisao  02/12 Thomas: modelo "4 Abas coloridas", variação V2 Sanfona (só uma pessoa aberta por vez). Números de cada pessoa numa coluna à direita,
 //           perto da setinha; bandeirinha das prioritárias em vermelho.
 // @regra    as ações são as mesmas do layout atual (components/AtencaoPessoas.js): caixinha de conferir grava 4 s depois (dá para desfazer), ✓/✗ só com justificativa esperando, sininho some por 2 h depois de lembrar.
+// @decisao  04/12 Thomas (N15): a aba Pessoas mostra o andamento de TODOS hoje ("3 de 5", "Falta: ...", tela de ontem e o botão Lembrar), no lugar do cartão "Hoje" que ficava no fim do Painel.
 // @cuidado  o layout atual continua em AtencaoPessoas.js e não pode quebrar: este arquivo não é usado por ele.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -13,7 +14,8 @@ import Icone from '@/components/Icone';
 import { horaCurtaDe } from '@/lib/util';
 import Avatar from '@/components/Avatar';
 import CatIcone from '@/components/CatIcone';
-import { conferir, conferirTodas, avaliarJustificativa, lembrarTarefa } from '@/app/acoes';
+import { conferir, conferirTodas, avaliarJustificativa, lembrarTarefa, lembrarTela } from '@/app/acoes';
+import Form from '@/components/Form';
 
 const ESPERA = 4000;
 const DUAS_HORAS = 2 * 60 * 60 * 1000;
@@ -38,7 +40,7 @@ const CAMERA = (
   </svg>
 );
 
-export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConferir = false, avatares = {}, children }) {
+export default function AtencaoAbas({ prioritarias = [], pessoas = [], andamento = [], podeConferir = false, avatares = {}, children }) {
   // ═══ SEÇÃO: Estado ═══
   const [aba, setAba] = useState('atr');          // atr | con | pes
   const [aberta, setAberta] = useState(undefined); // pessoa aberta na sanfona; undefined = a primeira; null = nenhuma
@@ -52,7 +54,7 @@ export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConfe
   const nAtr = pessoas.reduce((s, p) => s + p.atrasadas.length, 0);
   const nCon = pessoas.reduce((s, p) => s + p.concluidas.length, 0);
   // Abre em "Para conferir" quando não há atrasadas.
-  useEffect(() => { if (!nAtr && nCon) setAba('con'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!nAtr && nCon) setAba('con'); else if (!nAtr && !nCon && andamento.length) setAba('pes'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
   // Link de fora (KPI "Atrasadas hoje" = #atrasadas): vai para a aba Atrasadas e rola até o cartão.
   useEffect(() => {
@@ -224,21 +226,24 @@ export default function AtencaoAbas({ prioritarias = [], pessoas = [], podeConfe
         <div className="tabs2" role="tablist">
           <button type="button" role="tab" aria-selected={aba === 'atr'} className={`verm${aba === 'atr' ? ' on' : ''}`} onClick={() => { setAba('atr'); setAberta(undefined); }}><b>{nAtr}</b>{nAtr === 1 ? 'Atrasada' : 'Atrasadas'}</button>
           <button type="button" role="tab" aria-selected={aba === 'con'} className={`verd${aba === 'con' ? ' on' : ''}`} onClick={() => { setAba('con'); setAberta(undefined); }}><b>{nCon}</b>Para conferir</button>
-          <button type="button" role="tab" aria-selected={aba === 'pes'} className={`azul${aba === 'pes' ? ' on' : ''}`} onClick={() => setAba('pes')}><b>{pessoas.length}</b>{pessoas.length === 1 ? 'Pessoa' : 'Pessoas'}</button>
+          <button type="button" role="tab" aria-selected={aba === 'pes'} className={`azul${aba === 'pes' ? ' on' : ''}`} onClick={() => setAba('pes')}><b>{andamento.length || pessoas.length}</b>{(andamento.length || pessoas.length) === 1 ? 'Pessoa' : 'Pessoas'}</button>
         </div>
       </div>
       <div className="bd2">
         {children}
         {prioritarias.map((r) => Linha(r, 'amar'))}
         {aba === 'pes'
-          ? (pessoas.length ? pessoas.map((p) => (
-            <Link key={p.id} prefetch={false} className="acc2 lk" href={`/hoje?m=${p.id}`}>
-              {av(p)}<b>{p.nome}</b>
-              <span className="nn verm">{p.atrasadas.length || ''}</span>
-              <span className="nn verd">{p.concluidas.length || ''}</span>
-              <span className="cv"><Icone nome="dir" tam={20} /></span>
-            </Link>
-          )) : <p className="vazio2">Ninguém com pendências.</p>)
+          ? (andamento.length ? andamento.map((p) => (
+            <div key={p.id} className="pes-lin">
+              <Link prefetch={false} className="acc2 lk" href={`/hoje?m=${p.id}`}>
+                {av(p)}
+                <span className="pes-tx"><b>{p.rotulo || p.nome}</b><small>{p.total === 0 ? 'Sem tarefas hoje' : p.falta.length ? `Falta: ${p.falta.join(', ')}${p.total - p.feitas > 3 ? '…' : ''}` : 'Tudo feito'}</small>{p.tela && <small>{p.tela}</small>}</span>
+                {p.total > 0 && <span className="pes-n">{p.feitas} de {p.total}</span>}
+                <span className="cv"><Icone nome="dir" tam={20} /></span>
+              </Link>
+              {p.lembrar && <Form acao={lembrarTela} className="pes-lembrar"><input type="hidden" name="membro" value={p.id} /><button className="btn sec peq">Lembrar de lançar a tela</button></Form>}
+            </div>
+          )) : <p className="vazio2">Ninguém ainda.</p>)
           : sanfona()}
       </div>
     </div>

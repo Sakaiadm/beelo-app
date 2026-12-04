@@ -13,7 +13,17 @@ import { layoutEscolhido } from '@/lib/layout';
 export const dynamic = 'force-dynamic';
 
 // @decisao 03/12 Thomas (tela 6 da prévia aprovada): linhas com ícone em quadradinho colorido (cor = az, vd ou mel, as cores das etiquetas).
-function Item({ href, icone, titulo, sub, cor = '' }) {
+// @decisao 04/12 Thomas (N24): `mais` põe um botão "+ Pessoa" na própria linha (vai direto ao formulário, 2 toques em vez de 3).
+function Item({ href, icone, titulo, sub, cor = '', mais = null }) {
+  if (mais) return (
+    <div className="cartao-l duplo">
+      <Link prefetch={false} href={href} className="principal">
+        <span className={`icone-cad ${cor}`}><Icone nome={icone} tam={22} /></span>
+        <span className="corpo"><b>{titulo}</b><small className="peq-cinza">{sub}</small></span>
+      </Link>
+      <Link prefetch={false} href={mais.href} className="btn peq"><Icone nome="mais" tam={16} cor="#fff" />{mais.txt}</Link>
+    </div>
+  );
   return (
     <Link prefetch={false} href={href} className="cartao-l">
       <span className={`icone-cad ${cor}`}><Icone nome={icone} tam={22} /></span>
@@ -40,7 +50,7 @@ export default async function Config({ searchParams }) {
       {superAdmin
         ? <Item href="/config/familias" icone="familia" titulo="Grupos" sub={`${adm.data?.length ?? 0} grupos · só você vê`} />
         : <Item href={`/config/familias/${familia.id}`} icone="familia" titulo="Meu grupo" sub={familia.nome} />}
-      <Item href="/config/pessoas" icone="pessoa" cor="vd" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} />
+      <Item href="/config/pessoas" icone="pessoa" cor="vd" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} mais={{ href: '/config/pessoas/nova', txt: 'Pessoa' }} />
       {superAdmin && <Item href="/config/relatos" icone="fala" cor="mel" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}
       {superAdmin && <Item href="/config/contas" icone="sair" titulo="Contas para alternar (teste)" sub="Troque de usuário com 2 toques · só você vê" />}
       {superAdmin && <GuiaChave familiaId={familia.id} ligado={familia.guia_mel === true} />}

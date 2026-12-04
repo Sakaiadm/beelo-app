@@ -3,6 +3,7 @@
 // @decisao  01/12: o cartão "Precisa da sua atenção" mostra prioritárias no topo e, por pessoa, faixas de atrasadas e concluídas (components/AtencaoPessoas). Pedidos continuam como estavam.
 // @decisao  02/12: com o seletor "Layout do app (teste)" em Novo (só administrador geral), o cartão vira abas + sanfona (components/AtencaoAbas, lib/layout). O atual continua igual para todos os outros.
 // @usa      lib/layout, lib/avatar, components/AtencaoAbas, banco ra_adiamentos, banco ra_tela_proposta, banco ra_tarefas, components/AtencaoPessoas, lib/atencao, components/MaisAtencao, components/PrimeirosPassos, components/SugestaoDesafio, banco ra_desafio_dispensas, lib/sugestoesDesafio, components/AvisosConvite, components/IdadePergunta, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/tela, lib/util, components/Calendario, components/FiltroHoje, components/Form, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/Responder, lib/respostas, app/acoes
+// @decisao  04/12 Thomas (análise de navegação): N13 desejos e prêmios viram linhas do cartão de atenção, com o botão ali; N14 faixa "Suas tarefas" no alto; N15 andamento de cada um na aba Pessoas (o cartão Hoje do fim sai no layout novo); N16 só 2 números (Cumpridas hoje e Semana) no layout novo.
 // @usado-por Next.js (rota /painel)
 import AtencaoPessoas from '@/components/AtencaoPessoas';
 import AtencaoAbas from '@/components/AtencaoAbas';
@@ -33,6 +34,8 @@ import { fatos, candidatosPais } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, pessoasDesafio } from '@/lib/desafiosDados';
 import { desafioDe, textoMeta, cicloDe } from '@/lib/desafios';
 import Responder from '@/components/Responder';
+import { desejoGrande, precoSugerido, AGORA_NAO } from '@/lib/desafios';
+import { responderDesejo, entregarPremio } from '@/app/acoes-desafios';
 import { PEDIDO } from '@/lib/respostas';
 import { responderAdiamento, avaliarJustificativa, responderTela, lembrarTela } from '@/app/acoes';
 
@@ -81,8 +84,9 @@ export default async function Painel({ searchParams }) {
   const aten = montarAtencao({ lista, hoje, eu, pessoas, nome, gestor, podeConferir: !!a.conferir, fotos });
   // Layout novo: foto/desenho de cada pessoa na sanfona (só lido quando o novo está ligado).
   let avatares = {};
-  if (novo && aten.pessoas.length) {
-    const ms = membros.filter((m) => aten.pessoas.some((p) => p.id === m.id));
+  // N15: a aba Pessoas lista todo mundo, então as fotos vêm de todos os ativos.
+  if (novo && pessoas.length) {
+    const ms = membros.filter((m) => m.ativo);
     const urls = await urlsAvatares(supabase, ms.map((m) => m.avatar));
     avatares = Object.fromEntries(ms.map((m) => [m.id, { cor: m.cor || '#1a6fe0', avatar: m.avatar || null, url: urls[m.avatar] || null }]));
   }
@@ -129,9 +133,25 @@ export default async function Painel({ searchParams }) {
     if (guiaLigado) favo = { pessoas: quemFaz.length > 0, tarefas: (nTarefas || 0) > 0 };
     else if (!lista.every((x) => x.ok)) passos = lista;
   }
+  // N14: as tarefas do próprio Responsável hoje (para a faixa "Suas tarefas").
+  const minhas = conta(doDia.filter((x) => x.o.membro_id === eu.id));
+  // N15: andamento de cada pessoa hoje, para a aba Pessoas (no lugar do cartão "Hoje" do fim).
+  const andamento = pessoas.map((f) => {
+    const l = doDia.filter((x) => x.o.membro_id === f.id && x.st !== 'adiada');
+    const t = telas[f.id];
+    return {
+      id: f.id, nome: f.nome, rotulo: f.id === eu.id ? 'Eu' : f.nome, total: l.length, feitas: l.filter((x) => x.st.startsWith('cumprida')).length,
+      falta: l.filter((x) => !x.st.startsWith('cumprida')).map((x) => x.o.tarefa?.titulo).filter(Boolean).slice(0, 3),
+      tela: f.tela_ativo && f.papel === 'filho' ? (t ? `Tela ontem: ${t.previsto?.min_total != null ? `combinado ${fmtMin(t.previsto.min_total)} · ` : ''}realizado ${fmtMin(totalReal(t))}` : 'Tela ontem: não lançado') : '',
+      lembrar: !!(gestor && f.tela_ativo && f.papel === 'filho' && !t && f.id !== eu.id),
+    };
+  });
   const pend = (adiamentos?.length || 0) + justif.length + (propostas?.length || 0);
 
-  const nPedidos = (adiamentos?.length || 0) + (propostas?.length || 0) + justif.length;
+  // N13: desejos para aprovar e prêmios para entregar também são pedidos esperando.
+  const desejosEsperando = des ? des.desejos.filter((x) => x.desejo === 'esperando') : [];
+  const premiosAbertos = des ? des.pedidos.filter((x) => x.status === 'pedido') : [];
+  const nPedidos = (adiamentos?.length || 0) + (propostas?.length || 0) + justif.length + desejosEsperando.length + premiosAbertos.length;
   const nada = nPedidos + aten.total === 0;
   const resp = (t) => (gestor ? null : <div className="meta" style={{ marginTop: 6 }}>Os responsáveis respondem.</div>);
   const pctSem = kSem.total ? Math.round((kSem.feitas / kSem.total) * 100) : 0;
@@ -169,6 +189,29 @@ export default async function Painel({ searchParams }) {
           {gestor ? <Responder acao={avaliarJustificativa} fila="avaliarJustificativa" rotulo="Resposta à justificativa" campos={{ oc: o.id }} opcoes={PEDIDO('aceitar')} /> : resp()}
         </div>
       ))}
+      {/* N13: desejo e prêmio no mesmo cartão, com resposta de 1 toque (desfazer por 5 s). Desejo "grande" pede combinar regras: abre em Desafios. */}
+      {gestor && desejosEsperando.map((x) => {
+        const custo = precoSugerido(x.sugerido || x.nome, x.moeda, (des.premios || []).filter((q) => !q.membro_id));
+        const nm = x.sugerido || x.nome;
+        return (
+          <div key={x.id} id={`d-${x.id}`} className="tarefa pedido alvo">
+            <div className="tt">{nome[x.membro_id]} sugeriu um desejo: {nm}</div>
+            <div className="meta">Sugestão de valor: {custo} {custo === 1 ? 'moeda' : 'moedas'}</div>
+            {desejoGrande(custo)
+              ? <Link prefetch={false} className="btn peq" href="/desafios#desejos" style={{ marginTop: 8 }}>Ver desejo</Link>
+              : <Responder acao={responderDesejo} rotulo="Resposta ao desejo" campos={{ id: x.id, nome: nm, custo }}
+                  opcoes={[{ txt: `Aprovar com ${custo} ${custo === 1 ? 'moeda' : 'moedas'}`, feito: 'Aprovado', valores: { aprovar: '1' }, classe: 'btn peq' }, { txt: 'Agora não', feito: 'Respondido: agora não', valores: { aprovar: '0', resposta: AGORA_NAO[0] }, classe: 'btn sec peq' }]} />}
+          </div>
+        );
+      })}
+      {gestor && premiosAbertos.map((pe) => (
+        <div key={pe.id} id={`pr-${pe.id}`} className="tarefa pedido alvo">
+          <div className="tt">{pe.membro_id ? `${nome[pe.membro_id]} trocou ${pe.custo || 0} ${pe.custo === 1 ? 'moeda' : 'moedas'}` : 'A família cumpriu o desafio'}: {pe.nome}</div>
+          <div className="meta">Prêmio para entregar</div>
+          <Responder acao={entregarPremio} rotulo="Prêmio entregue" campos={{ id: pe.id }}
+            opcoes={[{ txt: 'Marcar como entregue', feito: 'Marcado como entregue', valores: { entregue: '1' }, classe: 'btn peq' }]} />
+        </div>
+      ))}
       </MaisAtencao>
     </>
   );
@@ -184,21 +227,31 @@ export default async function Painel({ searchParams }) {
       {passos && <PrimeirosPassos passos={passos} chave={`beelo_primeiros_${eu.familia_id}`} />}
 
       {/* U29: o motivo de abrir o app logo abaixo do título. Sem nada pendente, uma linha só. */}
-      {nada ? (
-        <div className="tudo-dia"><Icone nome="check" tam={20} /> Tudo em dia. Nenhum pedido esperando.</div>
-      ) : (
-        novo ? (
-          <AtencaoAbas prioritarias={aten.prioritarias} pessoas={aten.pessoas} podeConferir={!!a.conferir} avatares={avatares}>{pedidos}</AtencaoAbas>
-        ) : (
+      {/* N14: "Suas tarefas" em 1 linha, só para quem tem tarefa própria hoje (o Responsável não tem Hoje no menu). */}
+      {novo && minhas.total > 0 && (
+        <Link prefetch={false} href={`/hoje?m=${eu.id}`} className="faixa-minhas"><b>Suas tarefas</b><span>{minhas.feitas} de {minhas.total}</span><Icone nome="dir" tam={18} /></Link>
+      )}
+      {nada && <div className="tudo-dia"><Icone nome="check" tam={20} /> Tudo em dia. Nenhum pedido esperando.</div>}
+      {novo ? (
+        // N15: com o cartão sempre à mostra, a aba Pessoas mostra o andamento de cada um (some o cartão "Hoje" do fim).
+        <AtencaoAbas prioritarias={aten.prioritarias} pessoas={aten.pessoas} andamento={andamento} podeConferir={!!a.conferir} avatares={avatares}>{pedidos}</AtencaoAbas>
+      ) : !nada && (
         <div className="card atencao atn">
           <h2>Precisa da sua atenção</h2>
           {pedidos}
           <AtencaoPessoas prioritarias={aten.prioritarias} pessoas={aten.pessoas} podeConferir={!!a.conferir} />
         </div>
-        )
       )}
 
       {/* U30 e U31: os 4 números em 2 por 2, e cada um abre o que conta. */}
+      {novo ? (
+        // N16: só dois números, lado a lado (Atrasadas e Pedidos já estão nas abas do cartão de atenção).
+        <div className="kpis k2">
+          <Link prefetch={false} href="/agenda?v=dia" className="kpi destaque"><span className="kpi-ic" aria-hidden="true"><Icone nome="hoje" tam={19} /></span><small>Cumpridas hoje</small><strong>{kHoje.feitas} <span style={{ fontSize: 'var(--f-texto)' }}>de {kHoje.total}</span></strong></Link>
+          <Link prefetch={false} href="/relatorios?per=semana" className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="grafico" tam={19} /></span><small>Semana</small><strong>{pctSem}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong>
+            <div className="barra" style={{ marginTop: 10 }}><div style={{ width: `${pctSem}%` }} /></div></Link>
+        </div>
+      ) : (
       <div className="kpis k4">
         <a href="#hoje" className="kpi destaque"><span className="kpi-ic" aria-hidden="true"><Icone nome="hoje" tam={19} /></span><small>Cumpridas hoje</small><strong>{kHoje.feitas} <span style={{ fontSize: 'var(--f-texto)' }}>de {kHoje.total}</span></strong></a>
         <a href={atrasadas.length ? '#atrasadas' : '#hoje'} className={`kpi${atrasadas.length ? ' atr' : ''}`}><span className="kpi-ic vm" aria-hidden="true"><Icone nome="alerta" tam={19} /></span><small>Atrasadas hoje</small><strong style={{ color: atrasadas.length ? 'var(--erro)' : undefined }}>{atrasadas.length}</strong><em>{justif.length === 0 ? 'nada para avaliar' : justif.length === 1 ? '1 justificativa' : `${justif.length} justificativas`}</em></a>
@@ -206,6 +259,7 @@ export default async function Painel({ searchParams }) {
         <Link prefetch={false} href="/relatorios?per=semana" className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="grafico" tam={19} /></span><small>Semana</small><strong>{pctSem}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong>
           <div className="barra" style={{ marginTop: 10 }}><div style={{ width: `${pctSem}%` }} /></div></Link>
       </div>
+      )}
 
       {des && (
         // U38: os desafios numa linha só; as barras por pessoa ficam na tela de Desafios.
@@ -228,7 +282,7 @@ export default async function Painel({ searchParams }) {
 
       <div className="duas">
         <div className="grande">
-          <div className="card alvo" id="hoje">
+          {!novo && <div className="card alvo" id="hoje">
             <h2>Hoje</h2>
             <FiltroHoje pessoas={[...pessoas.filter((f) => f.id !== eu.id).map((f) => ({ id: f.id, rotulo: f.nome })), { id: eu.id, rotulo: 'Eu' }]} categorias={catsHoje.map((c) => ({ id: c.id, nome: c.nome }))} hp={hp} hc={hc} />
             <div className="linha">
@@ -259,7 +313,7 @@ export default async function Painel({ searchParams }) {
               const sem = pessoasF.filter((f) => !doDiaF.some((x) => x.o.membro_id === f.id && x.st !== 'adiada'));
               return sem.length > 0 && <p className="meta" style={{ margin: '12px 0 0' }}>Sem tarefas hoje: {sem.map((f) => f.nome).join(', ')}</p>;
             })()}
-          </div>
+          </div>}
         </div>
         <div className="lado so-pc3">
           <div className="card">
