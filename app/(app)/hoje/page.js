@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
-// @usa      components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar
+// @usa      components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -22,6 +22,7 @@ import ChegadaLembrete from '@/components/ChegadaLembrete';
 import MoedasGanhas from '@/components/MoedasGanhas';
 import MoedaHex from '@/components/MoedaHex';
 import SegRola from '@/components/SegRola';
+import { layoutNovo } from '@/lib/layout';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,9 @@ const ESTRELA_D = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L
 
 export default async function Hoje({ searchParams }) {
   const sp = await searchParams;
-  const { supabase, eu, membros, gestor, familia: fam } = await exigirMembro();
+  const { supabase, eu, membros, gestor, familia: fam, superAdmin } = await exigirMembro();
+  // Layout novo (cartão de cabeçalho azul) é o padrão; só o administrador geral pode voltar para o Atual (lib/layout.js).
+  const novo = await layoutNovo(superAdmin);
   const hoje = hojeISO();
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(sp.d || '') ? sp.d : hoje;
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
@@ -108,42 +111,16 @@ export default async function Hoje({ searchParams }) {
     </span>
   );
 
-  return (
-    <main className="estreito hoje-tela">
-      <div className="cab">
-        {/* @decisao 01/12 Thomas: no dia de outra pessoa (vindo do nome no Painel) tem a setinha azul de voltar, que volta para a tela de onde veio. */}
-        {alvo.id !== eu.id
-          ? <VoltarHistorico href={veTodos && a.painel ? '/painel' : '/hoje'} titulo={`Dia de ${alvo.nome}`} sub={dataTitulo(dia)} />
-          : <div>
-            <h1 className="titulo">{`Olá, ${eu.nome}`}</h1>
-            <p className="sub">{dataTitulo(dia)}</p>
-          </div>}
-        {/* Hoje só com o dia de hoje (U10): os outros dias ficam na Agenda. */}
-        {dia !== hoje && <Link prefetch={false} className="btn sec peq" href={`/hoje${veTodos ? `?m=${alvo.id}` : ''}`}>Voltar para hoje</Link>}
-        {/* Mesmo botão "+ Tarefa" azul do Painel e da Agenda (pedido do Thomas, 25/11): sai o botão tracejado do fim da lista. */}
-        <Link prefetch={false} className="btn" href={novaHref}><Icone nome="mais" tam={18} cor="#fff" />Tarefa</Link>
-      </div>
-
-      <AvisosConvite chavePublica={process.env.VAPID_PUBLIC_KEY || ''} texto={gestor ? 'Saiba na hora quando alguém concluir uma tarefa, justificar ou pedir para adiar.' : 'Receba um aviso quando tiver novidade nas suas tarefas.'} />
-
-      {veTodos && pessoasDia.length > 1 && (
+  // ═══ SEÇÃO: Pedaços usados nos dois layouts (atual e novo) ═══
+  const pessoasFaixa = veTodos && pessoasDia.length > 1 && (
         // Pessoas em abas, no mesmo padrão da Agenda (pedido do Thomas, 24/11).
         <SegRola rotulo="Pessoa">
           {pessoasDia.map((f) => <Link prefetch={false} key={f.id} href={`/hoje?m=${f.id}${dia !== hoje ? `&d=${dia}` : ''}`} className={f.id === alvo.id ? 'on' : ''} aria-current={f.id === alvo.id ? 'page' : undefined}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
         </SegRola>
-      )}
-
-      {/* Moedas novas desde a última visita: a festa das moedas (só para a própria pessoa). */}
-      {des && alvo.id === eu.id && <MoedasGanhas quem={eu.id} saldo={des.saldo[eu.id]?.estrelas || 0} />}
-
-      {lembretesChegada.map((x) => {
-        const t = x.o.tarefa.titulo;
-        const desc = /^chegar +/i.test(t) ? t.replace(/^chegar +/i, 'chegou ') : `chegou: ${t}`;
-        return <ChegadaLembrete key={x.o.id} oc={x.o.id} pergunta={`Já ${desc}?`} botao={botaoChegada} />;
-      })}
-
-      {/* Tarefas primeiro (U1): o quadro azul vira uma faixa fina. */}
-      <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas${porEnquanto ? ', por enquanto' : ''}`}>
+      );
+  // Tarefas primeiro (U1): o quadro azul vira uma faixa fina. No layout novo ela fica dentro do cabeçalho azul do cartão.
+  const faixaDia = (
+    <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas${porEnquanto ? ', por enquanto' : ''}`}>
         {estrelasDia ? (
           <div className="fd-baixo">
             {total <= 8
@@ -158,12 +135,63 @@ export default async function Hoje({ searchParams }) {
           </>
         )}
       </div>
+  );
+  // @decisao 03/12 Thomas (tela 3 da prévia aprovada): "Dia do Eduardo", em uma linha, no tamanho dos outros títulos de cartão.
+  const artigo = alvo.sexo === 'f' ? 'da' : alvo.sexo === 'm' ? 'do' : 'de';
+  const cabecalhoNovo = (
+    <div className="hd2">
+      <div className="l3">
+        {alvo.id !== eu.id && <VoltarHistorico href={veTodos && a.painel ? '/painel' : '/hoje'} so />}
+        <div className="tt3"><h1>{alvo.id !== eu.id ? `Dia ${artigo} ${alvo.nome}` : `Olá, ${eu.nome}`}</h1><p>{dataTitulo(dia)}</p></div>
+        <Link prefetch={false} className="mais3" href={novaHref}><Icone nome="mais" tam={18} />Tarefa</Link>
+      </div>
+      {faixaDia}
+    </div>
+  );
+
+  return (
+    <main className={`estreito hoje-tela${novo ? ' agn dia3' : ''}`}>
+      {!novo && (
+      <div className="cab">
+          {/* @decisao 01/12 Thomas: no dia de outra pessoa (vindo do nome no Painel) tem a setinha azul de voltar, que volta para a tela de onde veio. */}
+          {alvo.id !== eu.id
+            ? <VoltarHistorico href={veTodos && a.painel ? '/painel' : '/hoje'} titulo={`Dia de ${alvo.nome}`} sub={dataTitulo(dia)} />
+            : <div>
+              <h1 className="titulo">{`Olá, ${eu.nome}`}</h1>
+              <p className="sub">{dataTitulo(dia)}</p>
+            </div>}
+          {/* Hoje só com o dia de hoje (U10): os outros dias ficam na Agenda. */}
+          {dia !== hoje && <Link prefetch={false} className="btn sec peq" href={`/hoje${veTodos ? `?m=${alvo.id}` : ''}`}>Voltar para hoje</Link>}
+          {/* Mesmo botão "+ Tarefa" azul do Painel e da Agenda (pedido do Thomas, 25/11): sai o botão tracejado do fim da lista. */}
+          <Link prefetch={false} className="btn" href={novaHref}><Icone nome="mais" tam={18} cor="#fff" />Tarefa</Link>
+        </div>
+      )}
+
+      <AvisosConvite chavePublica={process.env.VAPID_PUBLIC_KEY || ''} texto={gestor ? 'Saiba na hora quando alguém concluir uma tarefa, justificar ou pedir para adiar.' : 'Receba um aviso quando tiver novidade nas suas tarefas.'} />
+
+      {!novo && pessoasFaixa}
+
+      {/* Moedas novas desde a última visita: a festa das moedas (só para a própria pessoa). */}
+      {des && alvo.id === eu.id && <MoedasGanhas quem={eu.id} saldo={des.saldo[eu.id]?.estrelas || 0} />}
+
+      {lembretesChegada.map((x) => {
+        const t = x.o.tarefa.titulo;
+        const desc = /^chegar +/i.test(t) ? t.replace(/^chegar +/i, 'chegou ') : `chegou: ${t}`;
+        return <ChegadaLembrete key={x.o.id} oc={x.o.id} pergunta={`Já ${desc}?`} botao={botaoChegada} />;
+      })}
+
+      {!novo && faixaDia}
 
       {des && alvo.id === eu.id && <Comemorar itens={paraComemorar(des.periodos, eu, des.desafios)} nome={eu.nome.split(' ')[0]} crianca={!gestor && !!eu.modo_crianca} />}
       {desAprovado && <div className="aviso ok" role="status">Seus responsáveis aprovaram seu desejo: {desAprovado.nome}!</div>}
 
       <div className="hoje-grade">
-        <section className="hoje-tarefas">
+        <section className={`hoje-tarefas${novo ? ' card atn2 ag2' : ''}`}>
+          {novo && cabecalhoNovo}
+          {/* No layout novo as tarefas ficam no corpo do cartão; no atual este div não muda nada (display: contents). */}
+          <div className={novo ? 'bd2' : 'so-conteudo'}>
+          {novo && dia !== hoje && <Link prefetch={false} className="btn sec peq" style={{ marginBottom: 10 }} href={`/hoje${veTodos ? `?m=${alvo.id}` : ''}`}>Voltar para hoje</Link>}
+          {novo && pessoasFaixa}
           {crianca ? (
             [...pendentesAntes, ...semHora, ...comHora].map((x) => <Tarefa key={x.o.id} {...props(x)} />)
           ) : <>
@@ -180,7 +208,8 @@ export default async function Hoje({ searchParams }) {
               {comHora.map((x) => <Tarefa key={x.o.id} {...props(x)} />)}
             </>}
           </>}
-          {doDia.length === 0 && <div className="card vazio">Nenhuma tarefa neste dia.</div>}
+          {doDia.length === 0 && (novo ? <p className="vazio2">Nenhuma tarefa neste dia.</p> : <div className="card vazio">Nenhuma tarefa neste dia.</div>)}
+          </div>
         </section>
 
         {temLado && (

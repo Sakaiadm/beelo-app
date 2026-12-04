@@ -172,7 +172,7 @@ export default async function Painel({ searchParams }) {
   );
 
   return (
-    <main>
+    <main className="painel-tela">
       <div className="cab">
         <div><h1 className="titulo">{familia.nome}</h1><p className="sub">{dataTitulo(hoje)}</p></div>
         {gestor && <Link prefetch={false} className="btn" href="/tarefas/nova?volta=/painel"><Icone nome="mais" tam={18} cor="#fff" />Tarefa</Link>}
