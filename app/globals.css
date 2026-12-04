@@ -2042,3 +2042,13 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .des-sanf[open] > summary .cv { transform: rotate(180deg); }
 :root[data-theme="escuro"] .des-sanf[open] > summary.des-pessoa { background: var(--fundo); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .des-sanf[open] > summary.des-pessoa { background: var(--fundo); } }
+
+/* ── Telas vazias e de erro (telas 22 e 23 da prévia das 23 telas, 03/12): hexágono colorido com ícone, frase curta e o próximo passo.
+   Desenhado por components/Vazio.js. Azul é o padrão; .vd verde ("tudo em dia"); .ml mel (Desafios, criança, erro). */
+.vaz { text-align: center; padding: 22px 12px 10px; }
+.vaz .ic { width: 72px; height: 80px; margin: 0 auto 10px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; background: linear-gradient(160deg, #124A9E, #1a6fe0); color: #fff; }
+.vaz .ic.vd { background: linear-gradient(160deg, #3fd38a, #16a34a); }
+.vaz .ic.ml { background: linear-gradient(160deg, #ffd96a, #f07c12); }
+.vaz b { display: block; font-size: 18px; font-weight: 800; color: var(--texto); }
+.vaz p { margin: 6px auto 14px; max-width: 34em; color: var(--cinza); font-size: var(--f-apoio); line-height: 1.45; }
+.vaz .vaz-ac { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }

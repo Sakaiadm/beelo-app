@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
-// @usa      lib/energia, components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
+// @usa      lib/energia, components/Vazio, components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -17,6 +17,7 @@ import { fatos, candidatosFilho } from '@/lib/dicas';
 import { carregarDesafios, desafiosLigados, paraComemorar, vitrineDe } from '@/lib/desafiosDados';
 import { perfil, usaDiaBom } from '@/lib/desafios';
 import { tracinhos, corCedo, VERDE_ENERGIA } from '@/lib/energia';
+import Vazio from '@/components/Vazio';
 import { mensagem, Estrela } from '@/components/DesafioCartao';
 import Comemorar from '@/components/Comemorar';
 import ChegadaLembrete from '@/components/ChegadaLembrete';
@@ -222,7 +223,11 @@ export default async function Hoje({ searchParams }) {
               {comHora.map((x) => <Tarefa key={x.o.id} {...props(x)} />)}
             </>}
           </>}
-          {doDia.length === 0 && (novo ? <p className="vazio2">Nenhuma tarefa neste dia.</p> : <div className="card vazio">Nenhuma tarefa neste dia.</div>)}
+          {doDia.length === 0 && (novo
+            ? (alvo.id === eu.id && dia === hoje
+              ? <Vazio icone="estrela" cor="ml" titulo="Hoje está livre!" texto="Nenhuma tarefa para hoje. Aproveite o dia!" />
+              : <Vazio icone="agenda" titulo="Dia livre" texto="Nenhuma tarefa neste dia." />)
+            : <div className="card vazio">Nenhuma tarefa neste dia.</div>)}
           </div>
         </section>
 

@@ -28,6 +28,7 @@ import ConfirmarBotao from '@/components/ConfirmarBotao';
 import ComoFunciona, { ComoFuncionaBotao } from '@/components/ComoFunciona';
 import DesafiosTopo from '@/components/DesafiosTopo';
 import { layoutNovo } from '@/lib/layout';
+import Vazio from '@/components/Vazio';
 import DesafiosVazio from '@/components/DesafiosVazio';
 import SugerirDesafio from '@/components/SugerirDesafio';
 import Comemorar from '@/components/Comemorar';
@@ -295,7 +296,9 @@ export default async function Desafios({ searchParams }) {
             : pf !== 'c' && d.criado_por === eu.id && <div className="des-acoes"><ConfirmarBotao acao={encerrarDesafio} campos={{ id: d.id }} rotulo="Encerrar" titulo="Encerrar desafio?" nome={d.titulo} pergunta="O que você já conquistou continua guardado. Trocar de desafio no meio do ciclo vale 1 vez por semana." sim="Sim, encerrar" icone="bloquear" /></div>}
         </DesafioCartao>
       ))}
-      {meus.length === 0 && <div className="card vazio">{pf === 'c' ? 'Ainda não tem desafio. Combine um com seus responsáveis!' : 'Você ainda não tem desafio.'}</div>}
+      {meus.length === 0 && (novo
+        ? <Vazio icone="trofeu" cor="ml" titulo={pf === 'c' ? 'Ainda não tem desafio' : 'Você ainda não tem desafio'} texto={pf === 'c' ? 'Combine um com seus responsáveis!' : 'Um desafio por semana, com prêmio combinado.'} />
+        : <div className="card vazio">{pf === 'c' ? 'Ainda não tem desafio. Combine um com seus responsáveis!' : 'Você ainda não tem desafio.'}</div>)}
       {pf !== 'c' && meus.length === 0 && <Link prefetch={false} className="btn sec bloco" style={{ borderStyle: 'dashed', marginBottom: 16 }} href="/desafios/novo"><Icone nome="mais" tam={18} />Escolher meu desafio</Link>}
       {pf === 'c' && meus.length === 0 && paraSugerir.length > 0 && <SugerirDesafio itens={paraSugerir} esperando={sugsMinhas.map((x) => x.titulo)} />}
       {cartaoFamilia}
