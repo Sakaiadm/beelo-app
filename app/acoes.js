@@ -10,7 +10,7 @@ import { parseMin, hojeISO, addDias, agoraHHMM, TEMPO_MAX_MIN, MSG_TEMPO_MAX } f
 import { validarEmail } from '@/lib/email';
 import { ehAcompanhado, lancaCombinado, funcaoDe, nomeFuncao, temModoCrianca, parentescoValido, podeCriarParaSi } from '@/lib/papeis';
 import { emailConfigurado, enviarEmailConvite } from '@/lib/convite';
-import { esquecerSessoes } from '@/lib/sessao';
+import { esquecerSessoes, manterSessao } from '@/lib/sessao';
 import { traduzirErro } from '@/lib/rede';
 import { emailsDoGrupo } from '@/lib/membros';
 import { VERSAO_TERMOS } from '@/lib/contato';
@@ -18,6 +18,12 @@ import { jeitoValido, jeitoPorIdade, anoAgora } from '@/lib/jeito';
 
 // Depois de qualquer alteração: limpa o que estava guardado e manda as telas buscarem de novo.
 function revalidar() { esquecerSessoes(); revalidatePath('/', 'layout'); }
+// Ações que só mudam o estado de uma ocorrência que JÁ existe (marcar a caixinha, desfazer, conferir...).
+// Elas não mudam pessoas, grupo, permissões nem tarefas, então a tela seguinte não precisa perguntar tudo isso
+// de novo ao banco: são 2 idas a menos a cada caixinha marcada. As tarefas do dia são sempre lidas de novo.
+// @cuidado só entra aqui função que não cria nem altera tarefa, pessoa, grupo ou ocorrência nova. O número do sino
+// de quem recebe o aviso continua atualizando em até 30 s, como já era (lib/sessao.js).
+const SO_OCORRENCIA = new Set(['ra_concluir2', 'ra_desfazer', 'ra_cheguei', 'ra_conferir', 'ra_justificar', 'ra_avaliar_justificativa', 'ra_lembrar_tarefa']);
 
 const txt = (fd, k, max = 500) => { const v = fd.get(k); return v == null ? null : String(v).trim().slice(0, max) || null; };
 // Compara nomes sem diferença de maiúsculas, acentos e espaços (para avisar de nome repetido).
@@ -35,7 +41,8 @@ async function rpc(nome, args) {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc(nome, args);
   if (error) return traduzirErro(error);
-  revalidar();
+  // Ação leve (lista SO_OCORRENCIA): refaz a tela sem jogar fora o que o servidor leu há pouco sobre a pessoa e o grupo.
+  if (SO_OCORRENCIA.has(nome)) { await manterSessao(); revalidatePath('/', 'layout'); } else revalidar();
   return { ok: true };
 }
 

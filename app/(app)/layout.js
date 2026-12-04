@@ -4,7 +4,7 @@
 // @cuidado  toda tela passa por aqui: exigirMembro() (lib/sessao.js) decide quem entra e o que o menu mostra.
 import ChaveLinha from '@/components/ChaveLinha';
 import { visaoCrianca, jeitoDe } from '@/lib/jeito';
-import { exigirMembro } from '@/lib/sessao';
+import { exigirMembro, contarTarefas } from '@/lib/sessao';
 import { acesso, nomeFuncao } from '@/lib/papeis';
 import Link from 'next/link';
 import Icone from '@/components/Icone';
@@ -54,8 +54,7 @@ export default async function AppLayout({ children }) {
   const guiaPublico = familia.guia_mel === true ? publicoDe(eu, gestor) : null;
   let guiaTarefas = false;
   if (guiaPublico === 'gestor') {
-    const { count } = await supabase.from('ra_tarefas').select('id', { count: 'exact', head: true }).is('especial', null);
-    guiaTarefas = (count || 0) > 0;
+    guiaTarefas = (await contarTarefas()) > 0; // a mesma contagem do Painel, feita uma vez só (lib/sessao.js)
   }
   const novo = await layoutNovo(superAdmin);
   const guiaPessoas = membros.some((m) => m.ativo && m.papel !== 'gestor');

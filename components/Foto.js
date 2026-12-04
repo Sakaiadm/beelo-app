@@ -35,7 +35,7 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
 
   // @decisao a foto que foi trocada antes de concluir é apagada do armazenamento (a política 0029 só deixa apagar foto sem uso).
   function descartar(caminho) {
-    if (caminho) supabaseBrowser().storage.from('rotina-fotos').remove([caminho]).catch(() => {});
+    if (caminho) supabaseBrowser().then((s) => s.storage.from('rotina-fotos').remove([caminho])).catch(() => {});
   }
   async function escolher(e) {
     const arq = e.target.files?.[0];
@@ -58,7 +58,7 @@ export default function Foto({ nome = 'foto', familia, membro, obrigatoria, soHo
     try {
       const blob = await comprimir(arq);
       const caminho = `${familia}/${membro}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const r = await comLimite(supabaseBrowser().storage.from('rotina-fotos').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
+      const r = await comLimite((await supabaseBrowser()).storage.from('rotina-fotos').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
       if (r.tempoEsgotado) { setEstado({ caminho: '', previa: '', msg: 'A internet está lenta e a foto não terminou de enviar. Tente de novo, de preferência no Wi-Fi.', em: '' }); return; }
       if (r.error) throw r.error;
       setEstado({ caminho, previa: URL.createObjectURL(blob), msg: '', em: data.toISOString() });

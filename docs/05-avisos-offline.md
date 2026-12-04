@@ -29,7 +29,7 @@ lib/despachante.js  ── a cada 60 s ──►  rpc ra_push_fila  (pede o que 
 `lib/convite.js` (nodemailer) envia o convite com o botão que abre o app. Precisa de `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_DE` no `.env` (configure com `bash deploy/config-email.sh`; a senha nunca vai para o GitHub). Sem SMTP, o convite mostra "O e-mail de envio ainda não foi configurado no servidor." (`app/acoes.js`, `reenviarConvite`). `lib/email.js` confere o endereço digitado e sugere correção de erro comum.
 
 ## Manter o banco acordado
-`lib/aquecer.js`: a cada 10 minutos faz 5 consultas leves, sem login (nenhum dado de ninguém), porque depois de ~50 minutos parado o banco demorava 5 a 10 s na primeira abertura.
+`lib/aquecer.js`: **desligado por padrão desde 04/12/2026** (religa com `AQUECER_BANCO=1` no `.env`). Fazia 5 consultas leves a cada 10 minutos para o banco não "esfriar", mas os registros do Supabase mostraram que as conexões esfriam em 30 segundos e que as consultas eram recusadas; o ganho veio de pedir menos coisas por tela (`lib/sessao.js`, `lib/dados.js`).
 
 ## Offline
 | Peça | O que faz |

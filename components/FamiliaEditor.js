@@ -42,7 +42,7 @@ export default function FamiliaEditor({ familia, url, resp, gestores = [], resum
     try {
       const blob = await preparar(arq);
       const caminho = `${familia.id}/familia/avatar-${Date.now()}.jpg`;
-      const r = await comLimite(supabaseBrowser().storage.from('rotina-avatares').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
+      const r = await comLimite((await supabaseBrowser()).storage.from('rotina-avatares').upload(caminho, blob, { contentType: 'image/jpeg' }), 60000);
       if (r.tempoEsgotado) throw new Error('timeout');
       if (r.error) throw r.error;
       setFoto({ caminho, previa: URL.createObjectURL(blob), msg: 'Foto pronta. Toque em Salvar.' });

@@ -30,6 +30,8 @@ export default function Login() {
   // @decisao 03/12 Thomas aprovou a tela 14 da prévia das 23 telas: as duas formas de entrar viram abas (Google | Link por e-mail).
   // Abre em Google; quem chega por convite, com e-mail no endereço ou com link vencido já cai na aba do e-mail.
   const [modo, setModo] = useState('g');
+  // Já vai baixando a biblioteca de login por trás, para o botão responder na hora (lib/supabase/client.js).
+  useEffect(() => { supabaseBrowser().catch(() => {}); }, []);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     // U72: o e-mail usado da última vez neste aparelho já vem preenchido.
@@ -54,7 +56,7 @@ export default function Login() {
     if (semRede()) { setMsg({ tipo: 'erro', txt: SEM_INTERNET_LOGIN }); return; }
     setCarregando(true);
     try {
-      const { error } = await supabaseBrowser().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
+      const { error } = await (await supabaseBrowser()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) {
         setMsg({ tipo: 'erro', txt: falhaDeRede(error) ? SEM_INTERNET_LOGIN : 'Não foi possível entrar com o Google agora. Use o link por e-mail abaixo.' });
         setModo('e');
@@ -71,7 +73,7 @@ export default function Login() {
     setCarregando(true);
     let error;
     try {
-      ({ error } = await supabaseBrowser().auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: volta(), shouldCreateUser: true } }));
+      ({ error } = await (await supabaseBrowser()).auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: volta(), shouldCreateUser: true } }));
     } catch (e) { error = e; }
     setCarregando(false);
     if (error && falhaDeRede(error)) { setMsg({ tipo: 'erro', txt: SEM_INTERNET_LOGIN }); return; }

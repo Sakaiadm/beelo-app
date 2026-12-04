@@ -26,7 +26,7 @@ tudo que **grava** passa por uma ação em `app/acoes*.js`, que chama uma funç�
 
 | Assunto | Arquivos principais |
 |---|---|
-| 🟨 Login e entrada | `middleware.js`, `app/login`, `app/auth/*`, `lib/sessao.js` (guarda por 30 s o que o topo de toda tela precisa), `lib/supabase/` |
+| 🟨 Login e entrada | `middleware.js`, `app/login`, `app/auth/*`, `lib/sessao.js` (busca numa ida só, pela função `ra_sessao`, e guarda por 30 s o que o topo de toda tela precisa), `lib/supabase/` |
 | 🟨 Quem pode o quê | `lib/papeis.js` (Responsável, Acompanhado(a), Outro e chaves de permissão), `lib/membros.js` |
 | 🟦 Tarefas do dia | `app/(app)/hoje`, `components/Tarefa.js`, `TarefaForm.js`, `lib/dados.js` (gera as ocorrências), `lib/util.js` (datas no fuso de São Paulo) |
 | 🟦 Agenda, painel, relatórios | `app/(app)/agenda`, `painel`, `relatorios`, `lib/relatorio.js` |
