@@ -1,6 +1,6 @@
 // @arquivo  page.js: relatórios por período, pessoa, categoria e situação, com gráfico e impressão.
 // @tipo     tela
-// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, components/Imprimir, components/Icone
+// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, lib/layout, components/Imprimir, components/Icone
 // @usado-por Next.js (rota /relatorios)
 import Icone from '@/components/Icone';
 import { exigirMembro } from '@/lib/sessao';
@@ -12,6 +12,7 @@ import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
 import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, ORDEM_SEMANA, DIAS, hhmm, addDias } from '@/lib/util';
 import Imprimir from '@/components/Imprimir';
+import { layoutNovo } from '@/lib/layout';
 import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
@@ -95,11 +96,13 @@ export default async function Relatorios({ searchParams }) {
   const totalTela = (l) => { const t = telas[l.id] || []; return { t, prev: t.reduce((a, r) => a + (r.previsto?.min_total || 0), 0), real: t.reduce((a, r) => a + totalReal(r), 0), n: t.filter((r) => r.previsto).length || 1 }; };
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+  // @decisao 03/12 Thomas (tela 5 da prévia aprovada): no layout novo, para os Responsáveis, Semana | Mês | Outro viram abas
+  // em pasta no cabeçalho azul e o "Exportar PDF" sobe para o cabeçalho. O layout Atual e a Evolução do Acompanhado ficam como eram.
+  const novo = gestor && await layoutNovo(s0.superAdmin);
+  const linksPer = PERS.map(([k, t]) => <Link prefetch={false} key={k} href={url({ per: k === 'livre' && f.per !== 'livre' ? 'livre' : k })} className={perAtual === k ? 'on' : ''} aria-current={perAtual === k ? 'page' : undefined}>{t}</Link>);
   const periodo = (
     <div className="nao-imprimir">
-      <div className="seg per-seg" role="navigation" aria-label="Período">
-        {PERS.map(([k, t]) => <Link prefetch={false} key={k} href={url({ per: k === 'livre' && f.per !== 'livre' ? 'livre' : k })} className={perAtual === k ? 'on' : ''} aria-current={perAtual === k ? 'page' : undefined}>{t}</Link>)}
-      </div>
+      {!novo && <div className="seg per-seg" role="navigation" aria-label="Período">{linksPer}</div>}
       {gestor && perAtual === 'livre' && (
         <form method="get" className="card filtros datas-livre">
           <input type="hidden" name="per" value="livre" />
@@ -116,7 +119,14 @@ export default async function Relatorios({ searchParams }) {
 
   return (
     <main>
-      <div className="cab"><div><h1 className="titulo">Relatórios</h1></div></div>
+      {novo ? (
+        <div className="hd4 atn2 agn">
+          <div className="hd2">
+            <div className="l3"><h1 style={{ marginRight: 'auto' }}>Relatórios</h1><span className="nao-imprimir"><Imprimir curto /></span></div>
+            <div className="tabs2 nao-imprimir" role="navigation" aria-label="Período">{linksPer}</div>
+          </div>
+        </div>
+      ) : <div className="cab"><div><h1 className="titulo">Relatórios</h1></div></div>}
       {periodo}
       <div className="nao-imprimir">
         <SegRola rotulo="Pessoa">
@@ -149,7 +159,7 @@ export default async function Relatorios({ searchParams }) {
       </div>
 
       <details className="card rel-sec" open>
-        <summary><h2>Por categoria</h2></summary>
+        <summary><span className="icone-cad" aria-hidden="true"><Icone nome="etiqueta" tam={20} /></span><h2>Por categoria</h2></summary>
         {porCat.length === 0 && <div className="vazio">Sem dados no período.</div>}
         <div className="barras-h">{porCat.map(({ c, p, total }) => (
           <div className="l" key={c.id}><span>{c.nome}</span><div className="barra"><div style={{ width: `${p}%`, background: CORES_VIVAS[c.cor] || CORES_VIVAS.azul }} /></div><span title={`${total} tarefas`}>{p}%</span></div>))}
@@ -157,14 +167,14 @@ export default async function Relatorios({ searchParams }) {
       </details>
 
       <details className="card rel-sec">
-        <summary><h2>Atrasos por dia da semana</h2><span>{plural(atrasos.length, 'atraso', 'atrasos')}</span></summary>
+        <summary><span className="icone-cad vm" aria-hidden="true"><Icone nome="relogio" tam={20} /></span><h2>Atrasos por dia da semana</h2><span>{plural(atrasos.length, 'atraso', 'atrasos')}</span></summary>
         <div className="barras-h">{porDiaSem.map((x) => (
           <div className="l" key={x.d}><span style={{ textTransform: 'capitalize' }}>{x.d}</span><div className="barra"><div style={{ width: `${(x.n / maxDS) * 100}%`, background: 'var(--g-erro)' }} /></div><span>{x.n}</span></div>))}
         </div>
       </details>
 
       <details className="card rel-sec">
-        <summary><h2>Por semana</h2></summary>
+        <summary><span className="icone-cad" aria-hidden="true"><Icone nome="agenda" tam={20} /></span><h2>Por semana</h2></summary>
         {porSemana.length === 0 ? <div className="vazio">Sem dados no período.</div> : (
           <div className="rolavel"><table><thead><tr><th>Semana de</th>{ids.map((id) => <th key={id}>{nome[id]}</th>)}</tr></thead>
             <tbody>{porSemana.map(({ w, por }) => (
@@ -174,7 +184,7 @@ export default async function Relatorios({ searchParams }) {
       </details>
 
       <details className="card rel-sec">
-        <summary><h2>Por pessoa</h2></summary>
+        <summary><span className="icone-cad vd" aria-hidden="true"><Icone nome="familia" tam={20} /></span><h2>Por pessoa</h2></summary>
         <div className="rolavel"><table>
           <thead><tr><th>Pessoa</th><th className="num">Feitas</th><th className="num">Depois do dia</th><th className="num">Justificativas</th><th className="num">Adiamentos (aprovados)</th><th className="num">Criadas pela pessoa</th><th className="num">Dias seguidos</th><th className="num">Tela prevista x real</th></tr></thead>
           <tbody>{linhas.map((l) => {
@@ -189,7 +199,7 @@ export default async function Relatorios({ searchParams }) {
 
       {evolucao.length > 0 && (
         <details className="card rel-sec">
-          <summary><h2>Tempo de tela</h2></summary>
+          <summary><span className="icone-cad mel" aria-hidden="true"><Icone nome="tela" tam={20} /></span><h2>Tempo de tela</h2></summary>
           {evolucao.map((e) => (<div key={e.id}><TelaEvolucao e={e} maxSem={maxSem} titulo={evolucao.length > 1 ? nome[e.id] : null} /><TelaGrafico dias={e.sem7} /></div>))}
           <div className="grupo-titulo">Dia a dia: combinado x realizado</div>
           <div className="rolavel"><table><thead><tr><th>Dia</th><th>Pessoa</th><th className="num">Combinado</th><th className="num">Realizado</th><th className="num">Celular</th><th className="num">Computador</th><th className="num">Diferença</th></tr></thead>
@@ -203,7 +213,7 @@ export default async function Relatorios({ searchParams }) {
       )}
 
       <details className="card rel-sec">
-        <summary><h2>Todas as tarefas</h2><span>{lista.length}</span></summary>
+        <summary><span className="icone-cad vd" aria-hidden="true"><Icone nome="lista" tam={20} /></span><h2>Todas as tarefas</h2><span>{lista.length}</span></summary>
         <div className="rolavel"><table><thead><tr><th>Dia</th><th>Pessoa</th><th>Tarefa</th><th>Categoria</th><th>Horário</th><th>Situação</th><th>Justificativa</th></tr></thead>
           <tbody>{lista.slice().reverse().slice(0, 300).map(({ o, st }) => (
             <tr key={o.id}><td>{dataCurta(o.data)}</td><td>{nome[o.membro_id]}</td><td>{o.tarefa?.titulo}</td><td>{o.tarefa?.categoria?.nome || '—'}</td>
@@ -213,7 +223,7 @@ export default async function Relatorios({ searchParams }) {
       </details>
 
       {/* U48: exportar fica no fim, junto do que será impresso. */}
-      <div className="rel-fim nao-imprimir"><Imprimir /></div>
+      {!novo && <div className="rel-fim nao-imprimir"><Imprimir /></div>}
     </main>
   );
 }

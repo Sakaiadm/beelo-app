@@ -38,7 +38,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   const [aba, setAba] = useState(null);
   const [festa, setFesta] = useState(false);
   const [fotoPronta, setFotoPronta] = useState(false); // foto já enviada, pronta para concluir ou trocar
-  // Sem internet: o que foi feito e está guardado no aparelho já aparece na tela, com o selo "Aguardando internet".
+  // Sem internet: o que foi feito e está guardado no aparelho já aparece na tela, com o selo "Vai enviar" (mel). @decisao 04/12 Thomas (tela 23 da prévia aprovada): etiqueta curta "vai enviar" no lugar de "Aguardando internet".
   const guardados = useFila().filter((x) => x.dados?.oc === oc.id);
   const ultimo = [...guardados].reverse().find((x) => x.tipo === 'concluir' || x.tipo === 'desfazer');
   const st = ultimo?.tipo === 'concluir' ? 'cumprida' : ultimo?.tipo === 'desfazer' ? 'pendente' : stServidor;
@@ -95,7 +95,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   // @regra T10 (testes de 03/12): o Acompanhado só lança o tempo de ontem (a tarefa de hoje). Tarefa de dia que já passou só abre o
   //        lançamento enquanto a justificativa espera resposta ("Ficou de outro dia"). O banco confere igual (SQL 0047): mudou aqui, mude lá.
   const telaPassou = aba === 'tela' && !!tela?.restrito && oc.data < hoje && oc.justificativa_status !== 'pendente';
-  const selo = guardados.length ? ['Aguardando internet', 'aviso']
+  const selo = guardados.length ? ['Vai enviar', 'mel']
     : chegada && feita ? [`Chegou às ${chegouAs}`, 'ok']
     : atrasada ? [STATUS_TXT[st], 'erro']
     : feita && oc.conferido === 'conferido' ? ['Conferido', 'conf']
