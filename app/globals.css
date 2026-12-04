@@ -1780,7 +1780,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .semana .dia { display: block; color: var(--texto); text-decoration: none; background: var(--cartao); border: 0; box-shadow: inset 0 0 0 1.5px var(--borda); border-radius: 18px; padding: 0 0 8px; overflow: hidden; min-height: 140px; }
 .agn .semana .dia.sel { box-shadow: inset 0 0 0 2px var(--azul); }
 .agn .semana .dia h3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 9px 10px; font-size: var(--f-apoio); font-weight: 800; text-transform: capitalize; }
-.agn .semana .dia h3 small { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--fundo); color: var(--cinza); text-transform: none; white-space: nowrap; }
+.agn .semana .dia h3 small { font-size: var(--f-etq); font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--fundo); color: var(--cinza); text-transform: none; white-space: nowrap; }
 .agn .semana .dia.sel h3 { background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
 .agn .semana .dia.sel h3 small { background: rgba(255,255,255,.22); color: #fff; }
 .agn .semana .livre { padding: 6px 10px; font-size: var(--f-etq); color: var(--cinza); }
@@ -1808,7 +1808,7 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .cal a.n4 small { color: #fff; }
 .agn .cal a.hoje { box-shadow: inset 0 0 0 2.5px var(--azul); }
 .agn .cal a.sel { outline: 0; }
-.agn .leg2 { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--cinza); }
+.agn .leg2 { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: var(--f-etq); font-weight: 600; color: var(--cinza); }
 .agn .leg2 i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .agn .leg2 .lg-atr { background: var(--n2-verm); }
 .agn .leg2 .lg-fazer { background: var(--azul); }
