@@ -27,6 +27,7 @@ import GuiaMel from '@/components/GuiaMel';
 import { publicoDe, jeitoGuia } from '@/lib/guia';
 import ContasGancho from '@/components/ContasGancho';
 import { desafiosLigados } from '@/lib/desafiosDados';
+import { layoutNovo } from '@/lib/layout';
 
 export default async function AppLayout({ children }) {
   const { supabase, eu, naoLidas, gestor, superAdmin, familia, membros } = await exigirMembro();
@@ -55,6 +56,7 @@ export default async function AppLayout({ children }) {
     const { count } = await supabase.from('ra_tarefas').select('id', { count: 'exact', head: true }).is('especial', null);
     guiaTarefas = (count || 0) > 0;
   }
+  const novo = await layoutNovo(superAdmin);
   const guiaPessoas = membros.some((m) => m.ativo && m.papel !== 'gestor');
   return (
     <>
@@ -81,7 +83,9 @@ export default async function AppLayout({ children }) {
       <ContasGancho eu={{ id: eu.id, nome: eu.nome, papel: eu.papel, cor: eu.cor, rotulo: nomeFuncao(eu) }} />
       <Selo n={naoLidas} />
       <Conexao />
-      {children}
+      {/* @decisao 03/12 Thomas aprovou as 23 telas: no layout novo (lib/layout.js) as telas ganham o cartão de cabeçalho azul.
+          A classe .lay-novo só liga esse desenho no CSS; o div não ocupa espaço (display: contents). */}
+      <div className={`lay${novo ? ' lay-novo' : ''}`}>{children}</div>
       <Festa crianca={!gestor && visaoCrianca(eu)} calmo={!gestor && jeitoDe(eu) === 'calmo'} nome={(eu.nome || '').split(' ')[0]} />
       {guiaPublico && <GuiaMel membro={eu.id} publico={guiaPublico} jeito={jeitoGuia(eu)} familiaId={familia.id} pessoas={guiaPessoas} tarefas={guiaTarefas} />}
       <Menu itens={itens} baixo />

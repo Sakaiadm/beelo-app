@@ -1926,3 +1926,76 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
   :root:not([data-theme="claro"]) .en-bonus { border-color: rgba(245,184,46,.4); }
   :root:not([data-theme="claro"]) .en-msg.anda { color: var(--tg-az-t); }
 }
+
+/* ═══ SEÇÃO: Layout novo, etapa 4 (03/12 Thomas aprovou as 23 telas): Dia da pessoa e Hoje (app/(app)/hoje/page.js) ═══
+   @decisao tela 3 e tela 12 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : cartão com cabeçalho azul (título,
+   data, "+ Tarefa" e a conta do dia), tarefas em linhas com filete e os grupos separados por uma linha.
+   @cuidado só vale com .dia3 (layout novo). As tarefas reaproveitam o desenho da Agenda (.agn .tarefa). */
+.so-conteudo { display: contents; }
+.dia3 .hoje-tarefas.card { margin-bottom: 16px; }
+.dia3 .hd2 { padding: 14px 14px 14px; }
+.dia3 .l3 { display: flex; align-items: center; gap: 10px; }
+.dia3 .st3 { flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; }
+.dia3 .tt3 { flex: 1; min-width: 0; }
+.dia3 .tt3 h1 { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia3 .tt3 p { margin: 2px 0 0; font-size: var(--f-apoio); color: #e6f0fe; }
+.dia3 .tt3 p::first-letter { text-transform: uppercase; }
+.dia3 .mais3 { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #fff; color: #1a6fe0; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.dia3 .hd2 .faixa-dia { margin: 12px 0 0; padding: 10px 12px; background: rgba(255,255,255,.14); }
+.dia3 .grupo-titulo { display: flex; align-items: center; gap: 10px; margin: 14px 2px 2px; }
+.dia3 .grupo-titulo:first-child { margin-top: 2px; }
+.dia3 .grupo-titulo::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--n2-sep); }
+.dia3 .tarefa + .grupo-titulo { margin-top: 16px; }
+
+/* ── Ícones dos Desafios no padrão (pedido do Thomas na tela 4, 03/12): mesmo quadradinho dos ícones de categoria e dos
+   cartões de número: canto de 10px e as cores translúcidas das etiquetas (azul e mel), que já mudam no escuro. */
+.des-ic { border-radius: 10px; background: var(--tg-az-f); color: var(--tg-az-t); }
+.des-ic.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ═══ SEÇÃO: Layout novo, etapa 5 (03/12 Thomas aprovou as 23 telas): Desafios, Mural, Desejos/Vitrine e Cofrinho ═══
+   @decisao tela 4 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : as abas viram pastas num cabeçalho azul.
+   O cabeçalho é components/DesafiosTopo.js (.hd4). O <main> que tem esse cabeçalho vira o cartão branco de cantos
+   redondos, sem mexer no conteúdo de cada tela.
+   @cuidado main:has(> .hd4): se o cabeçalho sair de dentro do <main>, a tela volta ao desenho sem cartão. */
+main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 110px; padding: 0 14px 16px; background: var(--cartao); border-radius: 24px; overflow: clip; box-shadow: var(--n2-sombra); }
+.hd4 { margin: 0 -14px 14px; }
+.hd4 .hd2 { padding: 14px 14px 0; }
+.hd4 .hd2:not(:has(.tabs2)) { padding-bottom: 14px; }
+.hd4 .l3 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.hd4 .hd2:not(:has(.tabs2)) .l3 { margin-bottom: 0; }
+.hd4 .l3 h1 { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.hd4 .l3 .selo-beta { margin-right: auto; padding: 2px 9px; }
+.hd4 .l3 > .btn { flex: none; min-height: 40px; padding: 0 14px; gap: 6px; border-radius: 12px; background: #fff; color: #1a6fe0; font-weight: 800; white-space: nowrap; box-shadow: none; }
+.hd4 .l3 > .btn svg { stroke: currentColor; }
+.hd4 .l3 > .btn:disabled { opacity: .6; }
+@media print { main:has(> .hd4) { box-shadow: none; } }
+
+/* ═══ SEÇÃO: Layout novo, etapa 6 (03/12 Thomas aprovou as 23 telas): cartão de cabeçalho azul nas demais telas ═══
+   @decisao telas 5 a 11 e 16 a 20 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : Relatórios, Cadastros,
+   Pessoas, grupos, Nova tarefa, Tempo de tela, Avisos, Perfil, Ajuda. O título da tela (.cab ou .vt, o primeiro item
+   do <main>) vira o cabeçalho azul e o <main> vira o cartão branco de cantos redondos. O conteúdo não muda.
+   @cuidado só vale dentro de .lay-novo (app/(app)/layout.js liga pelo lib/layout.js). Ficam de fora o Painel
+   (.painel-tela, já aprovado com o título na parte branca) e as Ideias. Se o título não for o primeiro item do
+   <main>, a tela fica no desenho antigo. */
+.lay { display: contents; }
+.lay-novo main:not(.painel-tela):not(.ideias):has(> .cab:first-child, > .vt:first-child) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 110px; padding: 0 14px 16px; background: var(--cartao); border-radius: 24px; overflow: clip; box-shadow: var(--n2-sombra); }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child,
+.lay-novo main:not(.painel-tela):not(.ideias) > .vt:first-child { margin: 0 -14px 14px; padding: 14px; background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; align-items: center; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child .vt { margin: 0; flex: 1 1 200px; min-width: 0; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child .vt > div, .lay-novo main:not(.painel-tela):not(.ideias) > .vt:first-child > div { min-width: 0; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child :is(h1, h1.titulo) { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child .sub { margin: 2px 0 0; font-size: var(--f-apoio); color: #e6f0fe; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child a.volta { width: 40px; height: 40px; background: rgba(255,255,255,.18); color: #fff; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > .btn,
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > form > .btn { min-height: 40px; border-radius: 12px; background: #fff; color: #1a6fe0; border-color: #fff; font-weight: 800; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > .btn svg { stroke: currentColor; }
+@media print { .lay-novo main { box-shadow: none !important; } }
+
+/* ── "Antes de continuar" da criança (tela 15 da prévia das 23 telas): recados em linhas com ícone em quadradinho colorido. */
+.recados { padding: 6px 16px; }
+.recados .pt2 { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--n2-sep); font-size: var(--f-apoio); line-height: 1.45; }
+.recados .pt2:last-child { border-bottom: 0; }
+.recados .q { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--tg-az-f); color: var(--tg-az-t); }
+.recados .q.vd { background: var(--tg-vd-f); color: var(--tg-vd-t); }
+.recados .q.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
+.recados .q.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }

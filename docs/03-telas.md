@@ -102,3 +102,12 @@ Escolha do Thomas na prévia https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz. 
 - **Ícone da categoria num quadradinho**: `components/CatIcone.js`, usado em `components/Tarefa.js` e nas linhas de `components/AtencaoAbas.js` (a categoria vem de `lib/atencao.js`). Os cartões de número do Painel e dos Relatórios têm um ícone no canto (`.kpi-ic`).
 - **Barra de energia no escuro**: as letras usam as cores claras das etiquetas (correção T15 dos testes de 03/12).
 
+## Layout novo, etapa 4: Dia da pessoa e Hoje (03/12, telas 3 e 12 da prévia das 23 telas)
+
+`app/(app)/hoje/page.js` no layout novo (`lib/layout.js`, classe `.dia3`): um cartão com cabeçalho azul traz a setinha de voltar, o título ("Dia do Eduardo", "Dia da Ana" ou "Olá, Nome") numa linha só, a data, o botão "+ Tarefa" branco e a conta do dia (`.faixa-dia`). No corpo ficam a faixa de nomes e as tarefas em linhas com filete, com os grupos ("Ficou de outro dia", "A qualquer hora", "Com hora marcada") separados por uma linha. O layout Atual continua igual para o administrador que escolher "Atual". Os ícones dos Desafios (`.des-ic`) usam o mesmo quadradinho e as mesmas cores dos ícones de categoria.
+
+## Layout novo, etapas 5 e 6: Desafios e demais telas (03/12, prévia das 23 telas)
+
+- **Desafios, Mural, Desejos/Vitrine e Cofrinho**: `components/DesafiosTopo.js` desenha o cabeçalho azul com o título, o "+ Desafio" branco e as abas em pasta (`.hd4`). O `<main>` que tem esse cabeçalho vira o cartão branco.
+- **Demais telas** (Relatórios, Cadastros, Pessoas, grupos, Nova tarefa, Tempo de tela, Notificações, Perfil, Ajuda): o título da tela (`.cab` ou `.vt`, quando é o primeiro item do `<main>`) vira o cabeçalho azul e o `<main>` vira o cartão. É só CSS, ligado pela classe `.lay-novo` que `app/(app)/layout.js` põe em volta das telas quando `lib/layout.js` diz que o layout é o novo. Painel (`.painel-tela`) e Ideias ficam de fora.
+
