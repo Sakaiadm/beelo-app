@@ -1,6 +1,6 @@
 // @arquivo  layout.js: moldura de todas as telas com login: topo, menu de baixo, avisos, lâmpada de dicas e conexão.
 // @tipo     tela
-// @usa      components/ChaveLinha, lib/jeito, lib/sessao, lib/papeis, components/Icone, components/MenuUsuario, components/Menu, components/Avatar, components/Selo, lib/avatar, components/Progresso, components/LembrarInicio, components/Conexao, components/Festa, components/LampadaBtn, lib/util, lib/aceite
+// @usa      components/ChaveLinha, lib/jeito, lib/sessao, lib/papeis, components/Icone, components/MenuUsuario, components/Menu, components/Avatar, components/Selo, lib/avatar, components/Progresso, components/LembrarInicio, components/AvisosDono, components/Conexao, components/Festa, components/LampadaBtn, lib/util, lib/aceite
 // @cuidado  toda tela passa por aqui: exigirMembro() (lib/sessao.js) decide quem entra e o que o menu mostra.
 import ChaveLinha from '@/components/ChaveLinha';
 import { visaoCrianca, jeitoDe } from '@/lib/jeito';
@@ -16,6 +16,7 @@ import { urlsAvatares } from '@/lib/avatar';
 import { Suspense } from 'react';
 import Progresso from '@/components/Progresso';
 import LembrarInicio from '@/components/LembrarInicio';
+import AvisosDono from '@/components/AvisosDono';
 import Conexao from '@/components/Conexao';
 import Festa from '@/components/Festa';
 import LampadaBtn from '@/components/LampadaBtn';
@@ -59,6 +60,8 @@ export default async function AppLayout({ children }) {
     <>
       <Suspense fallback={null}><Progresso /></Suspense>
       <LembrarInicio caminho={a.painel ? '/painel' : '/hoje'} quem={eu.id} gerado={Date.now()} />
+      {/* T7: confere de quem são os avisos no celular deste aparelho (não mostra nada). Fica depois do LembrarInicio, que grava quem está usando. */}
+      <AvisosDono eu={eu.id} />
       <header className="topo">
         <div className="topo-in">
           <Link className="marca" href="/"><span className="logo-topo" role="img" aria-label="beelo" /></Link>
@@ -67,7 +70,7 @@ export default async function AppLayout({ children }) {
           <Link className="icone-btn manual" href="/ajuda" prefetch={false} aria-label="Ajuda e manual" title="Ajuda e manual">
             <Icone nome="livro" cor="#fff" />
           </Link>
-          <Link className="icone-btn sino" href="/notificacoes" aria-label={`Notificações, ${naoLidas} novas`}>
+          <Link className="icone-btn sino" href="/notificacoes" aria-label={`Notificações, ${naoLidas} ${naoLidas === 1 ? 'nova' : 'novas'}`}>
             <Icone nome="sino" cor="#fff" />{naoLidas > 0 && <span className="selo">{naoLidas > 99 ? '99+' : naoLidas}</span>}
           </Link>
           <MenuUsuario nome={eu.nome} familia={familia.nome} relato={{ familia: familia.id, membro: eu.id, papel: nomeFuncao(eu) }} eu={{ id: eu.id, nome: eu.nome, papel: eu.papel, cor: eu.cor, rotulo: nomeFuncao(eu) }}>

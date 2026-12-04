@@ -36,7 +36,7 @@ const ADOLESCENTE = [
   ['Dicas da Mel', 'Se o guia da Mel estiver ativo no seu grupo, aparecem dicas curtas quando você usa cada tela. Toque em Entendi ou Pular. Em Ajuda › Guia da Mel você recomeça o guia.', 'mel'],
   ['Evolução', 'Mostra como você está indo nesta semana ou neste mês: quantas tarefas fez, quantas no dia certo e o seu melhor dia.', 'evolucao'],
   ['Meu perfil, foto e modo escuro', 'Toque no seu nome ou foto no topo. Lá você escolhe uma foto sua ou um avatar e a sua cor. Vale na hora, sem botão Salvar. Também ativa os avisos no celular e o modo escuro.', 'seu-jeito'],
-  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho e permita. Use Enviar um teste para conferir. O sininho no topo guarda a lista de avisos. Tocar em um aviso o marca como lido.', 'seu-jeito'],
+  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho e permita. Use Enviar um teste para conferir. O sininho no topo guarda a lista de avisos. Tocar em um aviso o marca como lido. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
 ];
 
 // ═══ SEÇÃO: Perguntas da criança (modo criança, Divertido e Calmo): frases curtas ═══
@@ -84,7 +84,7 @@ const PAIS = [
   ['Tempo de tela', 'Na aba Tela, em “Quem lança tempo de tela”, ative para cada pessoa (e para você). Depois defina o previsto: tempo do celular e do computador e os dias. A pessoa lança o tempo de ontem na tarefa de Hoje e você acompanha a diferença.', 'tela'],
   ['Ideias (a lâmpada)', 'A lâmpada no topo abre ideias de conduta: como começar o combinado, o que fazer quando a pessoa resiste ou esquece, adolescentes e o que evitar. A aba Acompanhados mostra o que eles leem. De vez em quando, no Painel, aparece uma faixa com a ideia certa para o momento, no máximo uma por dia. Em Meu perfil você desliga essas dicas.', 'ideias'],
   ['Relatórios', 'Toque no período (Semana, Mês ou Outro) e na pessoa: muda na hora. Categoria e situação ficam em Mais filtros. Toque em cada parte para abrir. O botão Exportar PDF, no fim da tela, gera o relatório para guardar ou imprimir.', 'relatorios'],
-  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho. Faça isso em cada aparelho que quiser. Em Escolher quais avisos, escolha o que avisar. Vale na hora.', 'seu-jeito'],
+  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho. Faça isso em cada aparelho que quiser. Em Escolher quais avisos, escolha o que avisar. Vale na hora. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
 ];
 
 const ADMIN = [

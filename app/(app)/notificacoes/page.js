@@ -47,7 +47,8 @@ export default async function Notificacoes() {
     let m;
     if ((m = t.match(/^(.+?) pediu adiamento: (.+)$/))) return casa(adi, 'a', m, (p) => nome[p.membro_id] === m[1] && p.oc?.tarefa?.titulo === m[2]);
     if ((m = t.match(/^(.+?) justificou: (.+)$/))) return casa(jus, 'j', m, (p) => nome[p.membro_id] === m[1] && p.tarefa?.titulo === m[2]);
-    if ((m = t.match(/^(.+?) propôs outro previsto de tela/))) return casa(tel, 'p', m, (p) => nome[p.membro_id] === m[1]);
+    // "tempo de tela para DD/MM" é o texto de hoje (SQL 0045); "previsto de tela" é o dos avisos antigos, que continuam na lista.
+    if ((m = t.match(/^(.+?) propôs outro (?:tempo de tela|previsto de tela)/))) return casa(tel, 'p', m, (p) => nome[p.membro_id] === m[1]);
     return null;
   };
 

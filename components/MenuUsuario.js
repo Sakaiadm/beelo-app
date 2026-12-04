@@ -1,13 +1,14 @@
 'use client';
 // @arquivo  MenuUsuario.js: botão com o nome no topo: perfil, ajuda, modo escuro, sair.
 // @tipo     componente
-// @usa      ./Icone, lib/contas, ./Reportar (item "Reportar ou sugerir" e print da tela)
+// @usa      ./Icone, lib/contas, lib/aparelho, ./Reportar (item "Reportar ou sugerir" e print da tela)
 // @usado-por app/(app)/layout.js
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import Icone from './Icone';
 import Reportar, { capturarTela } from './Reportar';
 import { lerContas, trocaLigada, proxima, trocarPara, limparContas, uidAtual } from '@/lib/contas';
+import { inscricaoPush, esquecerConferencia } from '@/lib/aparelho';
 
 // Botão com o nome da pessoa no topo. Abre: Meu perfil, Ajuda, Modo escuro e Sair (Raio-X U67).
 // Sair pergunta antes (U68).
@@ -22,6 +23,7 @@ export default function MenuUsuario({ nome, familia, cadastros, relato, eu, chil
   const [relatar, setRelatar] = useState(false);
   const [print, setPrint] = useState(null);
   const raiz = useRef(null);
+  const aparelho = useRef(null); // promessa com o endereço de avisos deste aparelho (para o Sair)
 
   useEffect(() => { setContas(trocaLigada() ? lerContas() : []); uidAtual().then(setUid).catch(() => {}); }, [aberto]);
   useEffect(() => {
@@ -39,6 +41,22 @@ export default function MenuUsuario({ nome, familia, cadastros, relato, eu, chil
     document.documentElement.dataset.theme = novo;
     document.cookie = `tema=${novo}; path=/; max-age=31536000; samesite=lax`;
     setEscuro(!escuro);
+  }
+
+  // @regra T7 (testes de 03/12): ao sair, o aparelho sai do cadastro de avisos. O endereço dele vai junto no formulário do Sair
+  // (app/auth/sair/route.js tira antes de encerrar a sessão). Já começa a buscar quando a pergunta "Sair?" abre.
+  const enderecoAvisos = () => inscricaoPush().then((s) => s?.endpoint || '').catch(() => '');
+  function pedirSair() { aparelho.current = enderecoAvisos(); setSair(true); }
+  async function aoSair(e) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    limparContas(); esquecerConferencia();
+    // Espera o endereço por no máximo 1,5 s: o Sair nunca fica preso por causa dos avisos.
+    const end = await Promise.race([aparelho.current || enderecoAvisos(), new Promise((ok) => setTimeout(() => ok(''), 1500))]);
+    if (end && f.elements.aparelho) f.elements.aparelho.value = end;
+    // O menu pode ter fechado nesse meio tempo (toque fora): o formulário volta para a página, escondido, só para ser enviado.
+    if (!f.isConnected) { f.hidden = true; document.body.appendChild(f); }
+    f.submit();
   }
 
   function toque() {
@@ -77,11 +95,12 @@ export default function MenuUsuario({ nome, familia, cadastros, relato, eu, chil
           {relato && <button role="menuitem" type="button" onClick={async () => { setAberto(false); await new Promise((r) => setTimeout(r, 120)); setPrint(await capturarTela()); setRelatar(true); }}>Reportar ou sugerir<Icone nome="fala" tam={18} /></button>}
           <button role="menuitem" type="button" onClick={alternar}>Modo escuro<span className={`chave ${escuro ? 'on' : ''}`} aria-hidden="true" /></button>
           {sair ? (
-            <form action="/auth/sair" method="post" className="sair-conf" onSubmit={limparContas} role="alertdialog" aria-label="Sair do beelo">
+            <form action="/auth/sair" method="post" className="sair-conf" onSubmit={aoSair} role="alertdialog" aria-label="Sair do beelo">
+              <input type="hidden" name="aparelho" defaultValue="" />
               <p>Sair do beelo neste aparelho?</p>
               <div className="acoes"><button className="btn perigo peq">Sim, sair</button><button type="button" className="btn sec peq" onClick={() => setSair(false)}>Cancelar</button></div>
             </form>
-          ) : <button role="menuitem" type="button" className="sair" onClick={() => setSair(true)}><Icone nome="sair" tam={18} /> Sair</button>}
+          ) : <button role="menuitem" type="button" className="sair" onClick={pedirSair}><Icone nome="sair" tam={18} /> Sair</button>}
         </div>
       )}
       {relato && <Reportar {...relato} aberto={relatar} setAberto={setRelatar} print={print} setPrint={setPrint} />}

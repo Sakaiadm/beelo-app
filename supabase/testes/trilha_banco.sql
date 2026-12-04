@@ -315,14 +315,17 @@ begin
 
 
   -- ===== 8. Avisos no celular (push) =====
+  -- @cuidado desde o SQL 0045 só entram aparelhos dos serviços oficiais de aviso, por isso os endereços de teste usam o do Google.
+  --          Aqui ficam os casos da fila antiga (ra_push_pendentes / ra_push_concluir), que continua no banco. A fila nova,
+  --          por aparelho (ra_push_fila / ra_push_concluir2), é conferida em trilha_correcoes_0312.sql.
   execute 'reset role';
   update public.ra_familias set ativa = true where id = fam;   -- foi desativada no teste 7.8
   perform set_config('request.jwt.claims', json_build_object('sub', gU, 'email', 'teste-pai@teste.local', 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin perform public.ra_push_inscrever('http://inseguro.exemplo/x', 'a', 'b'); nfalha := nfalha + 1; r := r || E'FALHA 8.1 aceitou endereço sem https\n';
   exception when others then nok := nok + 1; r := r || E'OK  8.1 Recusa aparelho com endereço sem https\n'; end;
-  perform public.ra_push_inscrever('https://push.exemplo/pai-1', 'chave-p256', 'chave-auth', 'Celular do pai');
-  perform public.ra_push_inscrever('https://push.exemplo/pai-1', 'chave-p256-nova', 'chave-auth', 'Celular do pai');
+  perform public.ra_push_inscrever('https://fcm.googleapis.com/fcm/send/teste-pai-1', 'chave-p256', 'chave-auth', 'Celular do pai');
+  perform public.ra_push_inscrever('https://fcm.googleapis.com/fcm/send/teste-pai-1', 'chave-p256-nova', 'chave-auth', 'Celular do pai');
   select count(*) into n from public.ra_push_inscricoes;
   if n = 1 then nok := nok + 1; r := r || E'OK  8.2 Pai cadastra o aparelho (cadastrar de novo não duplica)\n'; else nfalha := nfalha + 1; r := r || 'FALHA 8.2 aparelhos=' || n || E'\n'; end if;
   execute 'reset role';
@@ -343,14 +346,14 @@ begin
   execute 'set local role anon';
   begin perform * from public.ra_push_pendentes('segredo-errado-segredo-errado-xx'); nfalha := nfalha + 1; r := r || E'FALHA 8.6 segredo errado aceito\n';
   exception when others then nok := nok + 1; r := r || E'OK  8.6 Segredo errado é recusado\n'; end;
-  select count(*) into n from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p where p.endpoint = 'https://push.exemplo/pai-1' and p.titulo like 'Teste:%';
+  select count(*) into n from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p where p.endpoint = 'https://fcm.googleapis.com/fcm/send/teste-pai-1' and p.titulo like 'Teste:%';
   if n = 1 then nok := nok + 1; r := r || E'OK  8.7 Servidor com o segredo certo recebe o aviso de teste para o aparelho do pai\n'; else nfalha := nfalha + 1; r := r || 'FALHA 8.7 pendentes=' || n || E'\n'; end if;
-  select count(*) into n from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p where p.endpoint <> 'https://push.exemplo/pai-1';
+  select count(*) into n from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p where p.endpoint <> 'https://fcm.googleapis.com/fcm/send/teste-pai-1';
   if n = 0 then nok := nok + 1; r := r || E'OK  8.8 Avisos de quem não tem aparelho não entram na fila\n'; else nfalha := nfalha + 1; r := r || E'FALHA 8.8\n'; end if;
-  perform public.ra_push_concluir('segredo-de-teste-com-mais-de-24-letras', (select array_agg(p.notif_id) from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p), array['https://push.exemplo/morto']);
+  perform public.ra_push_concluir('segredo-de-teste-com-mais-de-24-letras', (select array_agg(p.notif_id) from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras') p), array['https://fcm.googleapis.com/fcm/send/teste-morto']);
   select count(*) into n from public.ra_push_pendentes('segredo-de-teste-com-mais-de-24-letras');
   if n = 0 then nok := nok + 1; r := r || E'OK  8.9 Depois de enviado, o aviso sai da fila\n'; else nfalha := nfalha + 1; r := r || E'FALHA 8.9\n'; end if;
-  perform public.ra_push_concluir('segredo-de-teste-com-mais-de-24-letras', null, array['https://push.exemplo/pai-1']);
+  perform public.ra_push_concluir('segredo-de-teste-com-mais-de-24-letras', null, array['https://fcm.googleapis.com/fcm/send/teste-pai-1']);
   execute 'reset role';
   select count(*) into n from public.ra_push_inscricoes;
   if n = 0 then nok := nok + 1; r := r || E'OK  8.10 Aparelho que não existe mais (recusado pelo celular) é removido\n'; else nfalha := nfalha + 1; r := r || E'FALHA 8.10\n'; end if;
@@ -421,8 +424,9 @@ begin
   delete from public.ra_notificacoes where para_membro = F1 and titulo like 'Daqui a%';
   if ((now() at time zone 'America/Sao_Paulo') + interval '10 minutes')::date = (now() at time zone 'America/Sao_Paulo')::date then
     perform public.ra_gerar_lembretes(); perform public.ra_gerar_lembretes();
-    select count(*) into n from public.ra_notificacoes where para_membro = F1 and titulo like 'Daqui a 15 min:%';
-    if n = 1 then nok := nok + 1; r := r || E'OK  11.1 Prioritária gera um lembrete só, 15 min antes\n'; else nfalha := nfalha + 1; r := r || 'FALHA 11.1 n=' || n || E'\n'; end if;
+    -- @regra T26 (testes de 03/12): o lembrete é de 15 min, mas a tarefa começa em 10. O texto diz o tempo que falta de verdade.
+    select count(*) into n from public.ra_notificacoes where para_membro = F1 and titulo like 'Daqui a 10 min:%';
+    if n = 1 then nok := nok + 1; r := r || E'OK  11.1 Prioritária gera um lembrete só, com o tempo que falta de verdade (10 min)\n'; else nfalha := nfalha + 1; r := r || 'FALHA 11.1 n=' || n || E'\n'; end if;
   else nok := nok + 1; r := r || E'OK  11.1 (pulado perto da meia-noite)\n'; end if;
   update public.ra_ocorrencias set lembrete_em = null, hora_inicio = ((now() at time zone 'America/Sao_Paulo') + interval '40 minutes')::time where id = oc2;
   perform public.ra_gerar_lembretes();

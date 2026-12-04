@@ -790,10 +790,35 @@ export async function salvarAvisos(_, fd) {
 }
 
 // ===== Avisos no celular =====
+// Devolve também quem ligou (eu = id da pessoa): o aparelho guarda, para os avisos voltarem sozinhos quando ela entrar de novo (T7).
 export async function salvarAparelho(sub, aparelho) {
   const chaves = sub?.keys || {};
   if (!sub?.endpoint || !chaves.p256dh || !chaves.auth) return { erro: 'Aparelho inválido' };
-  return rpc('ra_push_inscrever', { p_endpoint: String(sub.endpoint), p_p256dh: String(chaves.p256dh), p_auth: String(chaves.auth), p_aparelho: String(aparelho || '').slice(0, 80) });
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc('ra_push_inscrever', { p_endpoint: String(sub.endpoint), p_p256dh: String(chaves.p256dh), p_auth: String(chaves.auth), p_aparelho: String(aparelho || '').slice(0, 80) });
+  if (error) return traduzirErro(error);
+  const { data: eu } = await supabase.rpc('ra_meu_id');
+  revalidar();
+  return { ok: true, eu: eu || null };
+}
+// @rpc ra_push_conferir (SQL 0045) · @regra T7: de quem é este aparelho no servidor? estado = meu | outro | livre.
+// dono = quem ligou os avisos neste aparelho (guardado no aparelho). Se o cadastro sumiu e quem entrou é o próprio dono, os avisos voltam sozinhos.
+// tirar = o cadastro de OUTRA pessoa neste aparelho sai (ela não está mais aqui). Com contas de teste guardadas vem desligado.
+// @cuidado não chama revalidar(): roda sozinho ao abrir o app e não pode fazer a tela piscar.
+export async function conferirAparelho(sub, aparelho, dono, tirar) {
+  const supabase = await supabaseServer();
+  const { data: eu } = await supabase.rpc('ra_meu_id');
+  if (!eu || !sub?.endpoint) return { estado: null, eu: eu || null };
+  const { data, error } = await supabase.rpc('ra_push_conferir', { p_endpoint: String(sub.endpoint), p_tirar: !!tirar });
+  // Banco ainda sem o SQL 0045 (função não existe): vale o que o aparelho diz, como era antes. Outra falha: sem resposta agora.
+  if (error) return { estado: /PGRST202|could not find the function/i.test(`${error.code || ''} ${error.message || ''}`) ? 'antigo' : null, eu };
+  let estado = data;
+  const chaves = sub.keys || {};
+  if (estado === 'livre' && dono === eu && chaves.p256dh && chaves.auth) {
+    const r = await supabase.rpc('ra_push_inscrever', { p_endpoint: String(sub.endpoint), p_p256dh: String(chaves.p256dh), p_auth: String(chaves.auth), p_aparelho: String(aparelho || '').slice(0, 80) });
+    if (!r.error) estado = 'meu';
+  }
+  return { estado, eu };
 }
 export async function removerAparelho(endpoint) { return rpc('ra_push_cancelar', { p_endpoint: String(endpoint || '') }); }
 export async function enviarTeste() { return rpc('ra_push_teste', {}); }

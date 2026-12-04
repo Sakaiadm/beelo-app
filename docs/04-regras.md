@@ -88,3 +88,15 @@ Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz
 - Títulos da folha do seletor (30/11): Tarefa e editar = "Horário" (com intervalo vira "Início e término"); Chegada = "Horário esperado"; Adiar = "Novo horário"; Resumo do dia = "Hora do resumo do dia"; Tempo de tela = "Horário de lançamento" (campos "Lançar de" e "Até"). Sem reticências nos títulos.
 
 - @regra 30/11: o ícone Tela saiu da barra de baixo para todos; o acesso à tela do Combinado é por Nova tarefa > Tela (veja docs/03-telas.md).
+
+## Avisos: quem recebe e para onde levam (03/12, SQL 0045)
+@decisao 03/12 Thomas (testes do layout novo: T20, T24, T25, T26, T29, D6, D7, D12).
+- **Quem fez a ação não recebe o próprio aviso** (T20): o Responsável que conclui a própria tarefa não recebe "Fulano concluiu". Os outros Responsáveis recebem. Aviso automático, sem ninguém logado, continua indo para todos os Responsáveis (`ra_notificar_gestores_tipo`).
+- **Quem confere também é avisado** (D6): a pessoa que não é Responsável mas tem a chave "Confere tarefas" recebe "Fulano concluiu: …" e o aviso abre na Agenda. Em Meu perfil ela vê só as duas chaves desse aviso ("Quando alguém concluir uma tarefa" e "Também quando concluir sem foto"), para poder desligar (`components/AvisosGestor.js`, prop `so`).
+- **Desafio novo e combinado de tela novo avisam a pessoa** (D7; gatilhos `ra_tg_desafio_novo` e `ra_tg_tela_combinado_novo`): "Você tem um desafio novo: …"; no desafio da família, "A família tem um desafio novo: …" para todos, menos quem criou; "Tempo de tela: tem combinado novo para você." (1 aviso por vez que o Responsável salva). Não sai aviso quando a própria pessoa escolhe o desafio ou define o combinado dela, nem quando o combinado nasce de um pedido aprovado (esse já tem o aviso "Pedido … aprovado").
+- **Lembrete diz o tempo que falta de verdade** (T26): lembrete de 30 min criado faltando 20 diz "Daqui a 20 min" (`ra_txt_falta`: de 5 em 5 minutos; abaixo de 10 minutos, o número exato; menos de 2 minutos vira "Daqui a pouco").
+- **Avisos do tempo de tela** (T29): "Fulano propôs outro tempo de tela para DD/MM" abre o Painel, onde se responde. "Pedido de tempo de tela para DD/MM aprovado" (ou "recusado") e o aviso de combinado novo abrem a tela do Combinado só para quem tem essa tela; para os outros, abrem Hoje (`ra_link_tela`, que repete a regra de `telaVisivel`: mudou lá, mude aqui). "Hora de lançar o tempo de tela" abre Hoje, onde está a tarefa.
+- **Conferência automática** (depois de 2 dias) não vale para a tarefa que o próprio Acompanhado criou (T2): essa espera um Responsável.
+- **"Avisar tudo"** em Meu perfil (D12): com só alguns avisos desligados, a linha diz "5 de 7 avisos ligados. Toque para ligar todos."
+- Sino: "1 nova" ou "N novas" (T24). Teste do aviso no celular: "Teste enviado. Chega em até 1 minuto, mesmo com o app fechado." (T25).
+- Aparelhos, fila e envio no celular: `docs/05-avisos-offline.md`.

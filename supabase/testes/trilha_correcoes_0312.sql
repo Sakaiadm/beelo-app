@@ -12,6 +12,12 @@ declare
   tfA uuid; tfP uuid; tfO uuid; tfN uuid; ocP uuid; ocO uuid;
   d1 uuid; d2 uuid; o1 uuid; o2 uuid; g1 uuid; oX uuid; p1 uuid; p2 uuid; p3 uuid; p4 uuid;
   d public.ra_desafios; per public.ra_desafio_periodos;
+  -- Avisos (migração 0045)
+  mU uuid := gen_random_uuid(); vU uuid := gen_random_uuid(); mae_id uuid; vo_id uuid; mae text; vovo text;
+  tk1 uuid; tk2 uuid; tk3 uuid; tk4 uuid; oc1 uuid; oc2 uuid; ap1 uuid; ap2 uuid; ap3 uuid; nt1 uuid; n3 int; txt text;
+  sgr text := 'segredo-da-trilha-com-mais-de-24-letras';
+  agora timestamp := now() at time zone 'America/Sao_Paulo';
+  e_pai1 text := 'https://fcm.googleapis.com/fcm/send/co-pai-1';
 begin
   -- ═══ Montagem: um Responsável (Pai) e um adolescente (Caio), com os desafios ligados ═══
   insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
@@ -185,6 +191,294 @@ begin
   execute 'reset role';
   ok := (select meta from public.ra_desafios where id = g1) = 2 and (select ciclo_semanas from public.ra_desafios where id = g1) = 8;
   r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T11f O Responsável continua mudando meta e ciclo\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══════════════════════════════════════════════════════════════════════════════════════
+  -- ═══ SEÇÃO: Avisos (migração 0045): T3, T6, T7, T20, T26, T29, T30 e decisões D6, D7 ═══
+  execute 'reset role';
+  insert into auth.users(id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
+    (mU, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'co-mae@teste.local', '{}', '{}', now(), now()),
+    (vU, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'co-vovo@teste.local', '{}', '{}', now(), now());
+  insert into public.ra_membros(familia_id, email, nome, papel, user_id, funcao) values (fam, 'co-mae@teste.local', 'Mãe', 'gestor', mU, 'pai') returning id into mae_id;
+  -- Vovó: papel "Outro" com a chave "Confere tarefas" ligada e tempo de tela ligado.
+  insert into public.ra_membros(familia_id, email, nome, papel, user_id, funcao, permissoes, tela_ativo)
+  values (fam, 'co-vovo@teste.local', 'Vovó', 'filho', vU, 'outro', '{"conferir": true}', true) returning id into vo_id;
+  mae := json_build_object('sub', mU, 'email', 'co-mae@teste.local', 'role', 'authenticated')::text;
+  vovo := json_build_object('sub', vU, 'email', 'co-vovo@teste.local', 'role', 'authenticated')::text;
+  update public.ra_membros set tela_ativo = true where id = A;
+
+  -- ═══ T20 e D6: quem recebe o aviso de tarefa concluída ═══
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, criada_por) values (fam, 'Pagar a conta de luz', G, 'pontual', hoje, G) returning id into tk1;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status) values (tk1, fam, G, hoje, 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente' returning id into oc1;
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, criada_por) values (fam, 'Regar as plantas', A, 'pontual', hoje, G) returning id into tk2;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status) values (tk2, fam, A, hoje, 'pendente')
+    on conflict (tarefa_id, data) do update set status = 'pendente' returning id into oc2;
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  perform public.ra_concluir2(oc1, null, null);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where para_membro = G and titulo like 'Pai concluiu:%';
+  select count(*) into n2 from public.ra_notificacoes where para_membro = mae_id and titulo = 'Pai concluiu: Pagar a conta de luz' and link = '/painel';
+  ok := n = 0 and n2 = 1;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T20a Quem concluiu não recebe o próprio aviso; o outro Responsável recebe (%s para quem fez, %s para a Mãe)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*) into n from public.ra_notificacoes where para_membro = vo_id and titulo = 'Pai concluiu: Pagar a conta de luz' and link = '/agenda';
+  select count(*) into n2 from public.ra_notificacoes where para_membro = A and titulo like 'Pai concluiu:%';
+  ok := n = 1 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D6a Quem tem a chave "Confere tarefas" recebe "concluiu" e abre na Agenda; quem não tem não recebe (%s, %s)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- A Vovó desliga o aviso em Meu perfil; o Caio conclui a tarefa dele.
+  perform set_config('request.jwt.claims', vovo, true); execute 'set local role authenticated';
+  perform public.ra_minhas_notif('{"concluida": "nenhuma"}'::jsonb);
+  execute 'reset role';
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  perform public.ra_concluir2(oc2, null, null);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where para_membro in (G, mae_id) and titulo = 'Caio concluiu: Regar as plantas' and link = '/painel';
+  select count(*) into n2 from public.ra_notificacoes where para_membro in (vo_id, A) and titulo like 'Caio concluiu:%';
+  ok := n = 2 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D6b Quem confere pode desligar esse aviso; os Responsáveis continuam recebendo (%s Responsáveis, %s outros)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- Aviso automático: sem ninguém logado (é assim que o servidor de avisos chama).
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', '', true);
+  perform public.ra_notificar_gestores_tipo(fam, 'convite', 'Aviso automático de teste', '/config');
+  select count(*) into n from public.ra_notificacoes where para_membro in (G, mae_id) and titulo = 'Aviso automático de teste' and link = '/config';
+  select count(*) into n2 from public.ra_notificacoes where para_membro in (vo_id, A) and titulo = 'Aviso automático de teste';
+  ok := n = 2 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T20b Aviso automático continua indo para todos os Responsáveis, e só para eles (%s, %s)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T3 e T6: avisos no celular controlados por aparelho ═══
+  perform public.ra_push_definir_segredo(sgr);
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  begin perform public.ra_push_inscrever('https://push.exemplo/co-pai', 'k', 'a', 'Teste'); ok := false; msg := '';
+  exception when others then ok := true; get stacked diagnostics msg = message_text; end;
+  perform public.ra_push_inscrever(e_pai1, 'k', 'a', 'Android · Chrome');
+  perform public.ra_push_inscrever('https://web.push.apple.com/co-pai-2', 'k', 'a', 'iPhone/iPad · Safari');
+  perform public.ra_push_teste(); perform public.ra_push_teste();
+  execute 'reset role';
+  select id into ap1 from public.ra_push_inscricoes where endpoint = e_pai1;
+  select id into ap2 from public.ra_push_inscricoes where endpoint = 'https://web.push.apple.com/co-pai-2';
+  ok := ok and msg like 'Este navegador%' and ap1 is not null and ap2 is not null;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3a Só entram aparelhos dos serviços oficiais de aviso: Google e Apple aceitos, outro endereço recusado (%s)\n', msg);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*) into n from public.ra_notificacoes where para_membro = G and titulo like 'Teste:%';
+  select nf.id into nt1 from public.ra_notificacoes nf where nf.para_membro = G and nf.titulo like 'Teste:%' limit 1;
+  ok := n = 1;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3b "Enviar um teste" duas vezes seguidas cria um aviso só (%s)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*), count(distinct q.inscricao_id) into n, n2 from public.ra_push_fila(sgr, 200) q where q.notif_id = nt1;
+  ok := n = 2 and n2 = 2;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T6a A fila traz o aviso uma vez para cada aparelho da pessoa (%s linhas, %s aparelhos)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- O 1º aparelho recebeu; o 2º falhou.
+  perform public.ra_push_concluir2(sgr, jsonb_build_array(jsonb_build_object('n', nt1, 'i', ap1)), array[ap2], null);
+  select count(*) into n from public.ra_push_fila(sgr, 200) q where q.notif_id = nt1;
+  ok := n = 0 and (select nf.push_em is null from public.ra_notificacoes nf where nf.id = nt1)
+    and (select pi.falhas = 1 and pi.tentar_em > now() + interval '1 minute' and pi.tentar_em <= now() + interval '2 minutes' from public.ra_push_inscricoes pi where pi.id = ap2);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3c Aparelho que falhou fica esperando (2 minutos na 1ª vez) e o aviso continua guardado para ele (%s na fila)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  update public.ra_push_inscricoes set tentar_em = now() - interval '1 second' where id = ap2;
+  select count(*), count(*) filter (where q.inscricao_id = ap2) into n, n2 from public.ra_push_fila(sgr, 200) q where q.notif_id = nt1;
+  ok := n = 1 and n2 = 1;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T6b Passada a espera, o aviso volta só para o aparelho que não recebeu; o outro não recebe de novo (%s linhas)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform public.ra_push_concluir2(sgr, jsonb_build_array(jsonb_build_object('n', nt1, 'i', ap2)), null, null);
+  select count(*) into n from public.ra_push_fila(sgr, 200) q where q.notif_id = nt1;
+  ok := n = 0 and (select nf.push_em is not null from public.ra_notificacoes nf where nf.id = nt1)
+    and (select pi.falhas = 0 and pi.tentar_em is null from public.ra_push_inscricoes pi where pi.id = ap2)
+    and (select count(*) from public.ra_push_envios where notif_id = nt1) = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T6c Entregue em todos os aparelhos, o aviso sai da fila e o aparelho que tinha falhado volta ao normal\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  -- 15 avisos para o Pai, com o 2º aparelho em espera.
+  insert into public.ra_notificacoes(familia_id, para_membro, titulo, link) select fam, G, 'Aviso ' || x, '/painel' from generate_series(1, 15) x;
+  update public.ra_push_inscricoes set falhas = 3, tentar_em = now() + interval '5 minutes' where id = ap2;
+  select count(*), count(*) filter (where q.inscricao_id = ap1) into n, n2 from public.ra_push_fila(sgr, 200) q where q.inscricao_id in (ap1, ap2);
+  ok := n = 10 and n2 = 10;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3d Aparelho em espera fica fora da fila e cada aparelho leva no máximo 10 avisos por volta (%s linhas, %s do aparelho bom)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  update public.ra_push_inscricoes set tentar_em = now() - interval '1 second' where id = ap2;
+  select count(*), max(f.pos) filter (where f.inscricao_id = ap1), min(f.pos) filter (where f.inscricao_id = ap2) into n, n2, n3
+    from public.ra_push_fila(sgr, 200) with ordinality as f(notif_id, inscricao_id, titulo, link, endpoint, p256dh, auth, nao_lidas, pos)
+   where f.inscricao_id in (ap1, ap2);
+  ok := n = 20 and n2 < n3;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3e Aparelho que já falhou vai para o fim da fila: quem está bom é atendido primeiro (%s linhas, bom até %s, ruim desde %s)\n', n, n2, n3);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform public.ra_push_concluir2(sgr, null, null, array[ap2]);
+  ok := not exists (select 1 from public.ra_push_inscricoes where id = ap2);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T3f Aparelho que não existe mais sai do cadastro\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  perform public.ra_push_inscrever('https://updates.push.services.mozilla.com/wpush/v2/co-pai-3', 'k', 'a', 'Windows · Firefox');
+  execute 'reset role';
+  select id into ap3 from public.ra_push_inscricoes where endpoint = 'https://updates.push.services.mozilla.com/wpush/v2/co-pai-3';
+  select count(*) into n from public.ra_push_fila(sgr, 200) q where q.inscricao_id = ap3;
+  insert into public.ra_notificacoes(familia_id, para_membro, titulo, link) values (fam, G, 'Aviso depois do aparelho novo', '/painel');
+  select count(*) into n2 from public.ra_push_fila(sgr, 200) q where q.inscricao_id = ap3;
+  ok := ap3 is not null and n = 0 and n2 = 1;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T6d Aparelho que acabou de ligar os avisos não recebe os antigos de uma vez; recebe do próximo em diante (%s antigos, %s novo)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  ok := true;
+  begin perform * from public.ra_push_fila('segredo-errado-segredo-errado-xx'); ok := false; exception when others then null; end;
+  begin perform public.ra_push_concluir2('segredo-errado-segredo-errado-xx', null, null, null); ok := false; exception when others then null; end;
+  execute 'set local role anon';   -- o servidor de avisos chama como visitante, com o segredo
+  begin perform * from public.ra_push_fila(sgr); exception when others then ok := false; end;
+  execute 'reset role';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T3g A fila nova só responde a quem tem o segredo do servidor\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T7: de quem é o aparelho ═══
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  v := public.ra_push_conferir(e_pai1);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  msg := public.ra_push_conferir(e_pai1);
+  txt := public.ra_push_conferir('https://fcm.googleapis.com/fcm/send/nao-existe');
+  execute 'reset role';
+  ok := v = 'meu' and msg = 'outro' and txt = 'livre' and exists (select 1 from public.ra_push_inscricoes where id = ap1);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T7a O app sabe de quem é o aparelho: meu, de outra pessoa ou livre. Só perguntar não muda nada (%s, %s, %s)\n', v, msg, txt);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  v := public.ra_push_conferir(e_pai1, true);
+  execute 'reset role';
+  ok := v = 'livre' and not exists (select 1 from public.ra_push_inscricoes where id = ap1);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T7b Outra pessoa entrou no aparelho: o cadastro de quem saiu é tirado e os avisos dela param de chegar ali (%s)\n', v);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  perform public.ra_push_inscrever(e_pai1, 'k2', 'a2', 'Android · Chrome');
+  v := public.ra_push_conferir(e_pai1);
+  for x in 1..11 loop perform public.ra_push_inscrever('https://fcm.googleapis.com/fcm/send/co-caio-' || x, 'k', 'a', 'Aparelho ' || x); end loop;
+  execute 'reset role';
+  ok := v = 'meu' and (select pi.membro_id from public.ra_push_inscricoes pi where pi.endpoint = e_pai1 limit 1) is not distinct from A
+     or v = 'meu' and not exists (select 1 from public.ra_push_inscricoes pi where pi.endpoint = e_pai1);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T7c Quem entrou liga os avisos e o aparelho passa a ser dele (%s)\n', v);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*) into n from public.ra_push_inscricoes where membro_id = A;
+  ok := n = 10 and exists (select 1 from public.ra_push_inscricoes where endpoint = 'https://fcm.googleapis.com/fcm/send/co-caio-11');
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T3h No máximo 10 aparelhos por pessoa, e o que acabou de entrar nunca é o que sai (%s)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T30: quem usa o app não muda o link do aviso ═══
+  insert into public.ra_notificacoes(familia_id, para_membro, titulo, link) values (fam, G, 'Aviso com link', '/painel') returning id into nt1;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  begin update public.ra_notificacoes set link = 'https://exemplo.invalid/' where id = nt1; ok := false; exception when others then ok := true; end;
+  update public.ra_notificacoes set lida = true where id = nt1;
+  execute 'reset role';
+  ok := ok and (select nf.link = '/painel' and nf.lida from public.ra_notificacoes nf where nf.id = nt1);
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T30a Pelo app só dá para marcar o aviso como lido; o link não muda\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ D7: aviso quando nasce um desafio ou um combinado de tempo de tela ═══
+  update public.ra_desafios set ativo = false where familia_id = fam;   -- libera o limite de desafios por pessoa
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  insert into public.ra_desafios(familia_id, membro_id, titulo, tipo, alvo, meta, recompensa, criado_por) values (fam, A, 'Rei da leitura', 'dias', 'todas', 3, 'nenhuma', G);
+  insert into public.ra_desafios(familia_id, membro_id, titulo, tipo, alvo, meta, recompensa, criado_por) values (fam, null, 'Jantar sem telas', 'dias', 'todas', 3, 'nenhuma', G);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  insert into public.ra_desafios(familia_id, membro_id, titulo, tipo, alvo, meta, recompensa, criado_por) values (fam, A, 'Meu desafio', 'dias', 'todas', 3, 'nenhuma', A);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where para_membro = A and titulo = 'Você tem um desafio novo: Rei da leitura' and link = '/desafios';
+  select count(*) into n2 from public.ra_notificacoes where para_membro = G and titulo like '%desafio novo:%';
+  ok := n = 1 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D7a Desafio criado pelo Responsável avisa a pessoa; quem criou não recebe (%s, %s)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  select count(*) into n from public.ra_notificacoes where para_membro in (A, mae_id, vo_id) and titulo = 'A família tem um desafio novo: Jantar sem telas' and link = '/desafios';
+  select count(*) into n2 from public.ra_notificacoes where titulo in ('Você tem um desafio novo: Meu desafio', 'A família tem um desafio novo: Meu desafio');
+  ok := n = 3 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D7b Desafio da família avisa todos, menos quem criou; o que a própria pessoa escolheu não gera aviso (%s, %s)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  delete from public.ra_notificacoes where familia_id = fam;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  -- O mesmo Salvar pode gravar mais de uma linha (o combinado novo e o resto do antigo).
+  insert into public.ra_tela_previsto(familia_id, membro_id, formato, dias_semana, vigencia_inicio, fixado, min_celular, criado_por) values (fam, A, 'aparelho', '{1,2,3}', hoje, true, 120, G);
+  insert into public.ra_tela_previsto(familia_id, membro_id, formato, dias_semana, vigencia_inicio, fixado, min_celular, criado_por) values (fam, A, 'aparelho', '{4,5}', hoje, true, 90, G);
+  insert into public.ra_tela_previsto(familia_id, membro_id, formato, dias_semana, vigencia_inicio, fixado, min_celular, criado_por) values (fam, vo_id, 'aparelho', '{1}', hoje, true, 60, G);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', vovo, true); execute 'set local role authenticated';
+  insert into public.ra_tela_previsto(familia_id, membro_id, formato, dias_semana, vigencia_inicio, fixado, min_celular, criado_por) values (fam, vo_id, 'aparelho', '{2}', hoje, true, 60, vo_id);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where para_membro = A and titulo = 'Tempo de tela: tem combinado novo para você.' and link = '/hoje';
+  select count(*) into n2 from public.ra_notificacoes where para_membro = vo_id and titulo = 'Tempo de tela: tem combinado novo para você.' and link = '/tela';
+  select count(*) into n3 from public.ra_notificacoes where familia_id = fam and titulo = 'Tempo de tela: tem combinado novo para você.';
+  ok := n = 1 and n2 = 1 and n3 = 2;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'D7c Combinado de tela definido por outra pessoa avisa uma vez só; o próprio não avisa (Caio %s em Hoje, Vovó %s na tela do Combinado, total %s)\n', n, n2, n3);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T29: avisos do tempo de tela com o texto de hoje e o destino certo ═══
+  delete from public.ra_notificacoes where familia_id = fam;
+  txt := to_char(hoje + 1, 'DD/MM');
+  perform set_config('request.jwt.claims', ado, true); execute 'set local role authenticated';
+  perform public.ra_propor_tela(hoje + 1, 180, null, null, 'Trabalho da escola');
+  execute 'reset role';
+  select id into d1 from public.ra_tela_proposta where membro_id = A and status = 'pendente' limit 1;
+  select count(*) into n from public.ra_notificacoes where para_membro in (G, mae_id) and titulo = 'Caio propôs outro tempo de tela para ' || txt and link = '/painel';
+  ok := n = 2;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T29a Pedido de tempo de tela: texto de hoje e abre no Painel, onde se responde (%s)\n', n);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  perform set_config('request.jwt.claims', pai, true); execute 'set local role authenticated';
+  perform public.ra_responder_tela(d1, true);
+  execute 'reset role';
+  select count(*) into n from public.ra_notificacoes where para_membro = A and titulo = 'Pedido de tempo de tela para ' || txt || ' aprovado' and link = '/hoje';
+  select count(*) into n2 from public.ra_notificacoes where para_membro = A and titulo = 'Tempo de tela: tem combinado novo para você.';
+  ok := n = 1 and n2 = 0;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T29b Resposta ao pedido: texto de hoje, abre em Hoje e não repete o aviso de combinado novo (%s, %s)\n', n, n2);
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  ok := public.ra_link_tela(G) = '/tela' and public.ra_link_tela(A) = '/hoje' and public.ra_link_tela(vo_id) = '/tela';
+  update public.ra_membros set permissoes = permissoes || '{"lancar_previsto": true}' where id = A;
+  ok := ok and public.ra_link_tela(A) = '/tela';
+  update public.ra_membros set modo_crianca = true where id = A;
+  ok := ok and public.ra_link_tela(A) = '/hoje';
+  update public.ra_membros set modo_crianca = false, permissoes = permissoes - 'lancar_previsto' where id = A;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T29c O aviso de tela abre na tela do Combinado só para quem tem essa tela; para os outros abre em Hoje\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+
+  -- ═══ T26, T29 e T2: lembretes automáticos (ra_gerar_lembretes) ═══
+  delete from public.ra_notificacoes where familia_id = fam;
+  update public.ra_familias set conferir_auto = true where id = fam;
+  -- Duas tarefas do Caio concluídas há 3 dias, sem foto: uma criada pelo Pai, outra criada pelo próprio Caio.
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, criada_por) values (fam, 'Criada pelo Pai', A, 'pontual', hoje - 3, G) returning id into tk1;
+  insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, criada_por) values (fam, 'Criada pelo Caio', A, 'pontual', hoje - 3, A) returning id into tk2;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status, concluida_em) values (tk1, fam, A, hoje - 3, 'cumprida', now() - interval '3 days')
+    on conflict (tarefa_id, data) do update set status = 'cumprida', concluida_em = now() - interval '3 days', conferido = null returning id into oc1;
+  insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, status, concluida_em) values (tk2, fam, A, hoje - 3, 'cumprida', now() - interval '3 days')
+    on conflict (tarefa_id, data) do update set status = 'cumprida', concluida_em = now() - interval '3 days', conferido = null returning id into oc2;
+  -- Perto da meia-noite não dá para montar "daqui a 20 minutos" no mesmo dia: esses dois casos ficam para a próxima rodada.
+  if agora::time between time '00:10' and time '23:30' then
+    insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, data_inicio, hora_inicio, prioritaria, lembrete_min, criada_por)
+    values (fam, 'Dentista', A, 'pontual', hoje, (agora + interval '20 minutes')::time, true, 30, G) returning id into tk3;
+    insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, hora_inicio, status) values (tk3, fam, A, hoje, (agora + interval '20 minutes')::time, 'pendente')
+      on conflict (tarefa_id, data) do update set hora_inicio = excluded.hora_inicio, status = 'pendente', lembrete_em = null;
+    update public.ra_tarefas set ativa = false where responsavel_id = A and especial = 'tela';
+    insert into public.ra_tarefas(familia_id, titulo, responsavel_id, tipo, recorrencia, data_inicio, hora_inicio, especial, criada_por)
+    values (fam, 'Lançar tempo de tela', A, 'recorrente', 'diaria', hoje, (agora - interval '5 minutes')::time, 'tela', G) returning id into tk4;
+    insert into public.ra_ocorrencias(tarefa_id, familia_id, membro_id, data, hora_inicio, status) values (tk4, fam, A, hoje, (agora - interval '5 minutes')::time, 'pendente')
+      on conflict (tarefa_id, data) do update set hora_inicio = excluded.hora_inicio, status = 'pendente', lembrete_em = null;
+  end if;
+  perform set_config('request.jwt.claims', '', true);
+  perform public.ra_gerar_lembretes();
+  ok := (select conferido from public.ra_ocorrencias where id = oc1) = 'conferido' and (select conferido from public.ra_ocorrencias where id = oc2) is null;
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T2d A conferência automática não vale para a tarefa que o próprio Acompanhado criou: essa espera um Responsável\n';
+  if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  if tk3 is not null then
+    select nf.titulo into msg from public.ra_notificacoes nf where nf.para_membro = A and nf.titulo like '%: Dentista (às %' limit 1;
+    ok := msg like 'Daqui a 20 min: Dentista (às %';
+    r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T26a O lembrete diz o tempo que falta de verdade: lembrete de 30 min, criado faltando 20 (%s)\n', coalesce(msg, 'sem aviso'));
+    if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+    select count(*) into n from public.ra_notificacoes where para_membro = A and titulo = 'Hora de lançar o tempo de tela' and link = '/hoje';
+    ok := n = 1;
+    r := r || case when ok then 'OK  ' else 'FALHOU ' end || format(E'T29d "Hora de lançar o tempo de tela" abre em Hoje, onde está a tarefa (%s)\n', n);
+    if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
+  else
+    r := r || E'--  T26a e T29d não rodaram agora (perto da meia-noite). Rode de novo em outro horário.\n';
+  end if;
+  ok := public.ra_txt_falta(interval '14 minutes 20 seconds') = 'Daqui a 15 min' and public.ra_txt_falta(interval '59 minutes') = 'Daqui a 1 h'
+    and public.ra_txt_falta(interval '7 minutes 30 seconds') = 'Daqui a 8 min' and public.ra_txt_falta(interval '50 seconds') = 'Daqui a pouco';
+  r := r || case when ok then 'OK  ' else 'FALHOU ' end || E'T26b O tempo que falta é arredondado de 5 em 5 minutos (15 min, 1 h, 8 min, daqui a pouco)\n';
   if ok then nok := nok + 1; else nfalha := nfalha + 1; end if;
 
   execute 'reset role';
