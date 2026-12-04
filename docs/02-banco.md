@@ -99,11 +99,13 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | 0040 | Quem cria tarefa para si pode excluir e editar o horário da própria tarefa (`ra_excluir_tarefa`, `ra_ajustar_ocorrencias_tarefa`) |
 | 0041 | O lembrete "fulano está esperando o prêmio" (`ra_gerar_lembretes`) só sai com a chave dos desafios (`desafios_beta`) ligada. Edita a função por troca de texto. Seguro rodar de novo. |
 | 0042 | Quem tem a chave "Lança o tempo combinado" (`ra_membros.permissoes->>'lancar_previsto'`; adulto "Outro" vale ligada se não houver chave) pode gravar o PRÓPRIO combinado em `ra_tela_previsto` (policy `ra_tp_adulto`). Seguro rodar de novo. |
+| 0043 | Categorias fixas para todas as famílias (sem cadastro): cria Música, garante Cursos e Outros, tira Recados/Rua (passam para Outros) e atualiza `ra_seed_categorias`. Seguro rodar de novo. |
+| 0044 | Moedas e desafios mais justos (testes de 03/12). Desafio só conta o que foi feito depois que ele existe (`ra_desafio_calc`, `ra_desafio_base`). Desafio escolhido pela própria pessoa paga moedas 1 vez por semana (índice `ra_cofrinho_proprio`; coluna `ra_desafio_periodos.moedas` guarda o que o período pagou). Bônus do dia não some quando chega tarefa nova (`ra_moedas_dia`); sai ao desfazer ou mandar refazer (`ra_desfazer`, `ra_conferir`). Tarefa criada pelo próprio Acompanhado só vale moeda depois de conferida (`ra_moedas_atualizar`; gatilho `ra_tarefa_criador` impede trocar quem criou). Gatilho `ra_desafio_travas`: quem não é Responsável não muda meta para baixo, ciclo, título nem descanso direto no banco. Texto "não dá mais para cumprir". Seguro rodar de novo. |
 
 ⚠️ Ordem importa: algumas migrações dizem no cabeçalho "rode ANTES do app novo" (0021 A, 0022) ou "SÓ DEPOIS" (0020). Leia a primeira linha de cada arquivo antes de rodar.
 
 ## Como testar o banco
-`bash testes/banco-local.sh` sobe um PostgreSQL local descartável (não toca no Supabase real) e roda as trilhas de `supabase/testes/` (`trilha_banco.sql`, `trilha_desafios.sql`, `trilha_desafios_ciclo.sql` (14 testes), `trilha_desejos.sql`).
+`bash testes/banco-local.sh` sobe um PostgreSQL local descartável (não toca no Supabase real) e roda as trilhas de `supabase/testes/` (`trilha_banco.sql`, `trilha_desafios.sql`, `trilha_desafios_ciclo.sql` (14 testes), `trilha_desejos.sql`, `trilha_correcoes_0312.sql` (correções dos testes de 03/12, SQL 0044 em diante)).
 
 ## Aviso de chegada (migração 0027)
 
