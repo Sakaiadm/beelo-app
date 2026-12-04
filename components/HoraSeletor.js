@@ -25,7 +25,7 @@ export const maisUmaHora = (h) => { const [a, b] = String(h || '08:00').split(':
 // - abaInicial: 'i' ou 'f' (qual horário abre sendo editado)
 // - rotuloInicio / rotuloFim: nomes das abas do intervalo
 // - aoErro(temErro): avisa quando o que foi digitado não é um horário (true) e quando voltou a ser (false)
-export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, alterna = true, abaInicial = 'i', rotuloInicio = 'Começa', rotuloFim = 'Termina', aoErro }) {
+export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, alterna = true, abaInicial = 'i', maisUsados = [], aoAtalho, rotuloInicio = 'Começa', rotuloFim = 'Termina', aoErro }) {
   const [aba, setAba] = useState(abaInicial === 'f' && fim ? 'f' : 'i');
   const [marcado, setMarcado] = useState(false); // linha de cima destacada = editável
   const [erro, setErro] = useState(false);
@@ -44,7 +44,8 @@ export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, 
     if (aba === 'f' && fim) aoMudar(inicio, v);
     else aoMudar(v, fim && fim <= v ? maisUmaHora(v) : fim); // mexeu no início: o fim acompanha se ficar para trás
   };
-  const atalho = (x) => { poe(x); setMarcado(true); setErro(false); };
+  // @decisao 04/12 Thomas (N8): com `aoAtalho` (e sem intervalo), tocar num horário pronto já grava e fecha. No intervalo continua jogando para a linha de cima, para ajustar os dois.
+  const atalho = (x) => { poe(x); setErro(false); if (aoAtalho && !intervalo) { aoAtalho(); return; } setMarcado(true); };
   const trocarModo = (vaiIntervalo) => { setMarcado(false); setAba('i'); aoMudar(inicio, vaiIntervalo ? (fim || maisUmaHora(inicio)) : ''); };
   const trocarAba = (a) => { setAba(a); setMarcado(false); };
 
@@ -90,6 +91,12 @@ export default function HoraSeletor({ inicio, fim = '', aoMudar, comFim = true, 
           onFocus={(e) => { e.target.select(); setMarcado(true); }} onChange={digitaM} onBlur={soltou} />
       </div>
       {erro ? <p className="erro-campo hs-dica">Use de 00:00 até 23:59.</p> : <p className={`hs-dica ${marcado ? 'on' : ''}`}>Toque na hora ou nos minutos para digitar</p>}
+      {maisUsados.length > 0 && (
+        <div className="hs-mais" role="group" aria-label="Mais usados">
+          <span>Mais usados</span>
+          {maisUsados.map((x) => <button key={x} type="button" className={x === valor ? 'on' : ''} aria-pressed={x === valor} onClick={() => atalho(x)}>{x}</button>)}
+        </div>
+      )}
       <div className="hs-lista" role="group" aria-label="Horários comuns">
         {ATALHOS.map((x) => <button key={x} type="button" className={x === valor ? 'on' : ''} aria-pressed={x === valor} onClick={() => atalho(x)}>{x}</button>)}
       </div>

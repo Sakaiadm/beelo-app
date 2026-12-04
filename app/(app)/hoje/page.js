@@ -1,6 +1,7 @@
 // @arquivo  page.js: tela Hoje: as tarefas do dia da pessoa, com concluir, foto, adiar e justificar.
 // @tipo     tela
 // @usa      lib/energia, components/Vazio, components/ChegadaLembrete, components/MoedasGanhas, components/MoedaHex, banco ra_tela_real, rpc ra_tela_previsto_dia, components/AvisosConvite, lib/jeito, lib/sessao, lib/papeis, lib/dados, lib/util, components/Tarefa, components/Icone, components/LampadaFlutuante, lib/dicas, lib/desafiosDados, lib/desafios, components/DesafioCartao, components/Comemorar, lib/layout
+// @decisao  04/12 Thomas (N11): o dia de Pai/Mãe abre na última pessoa vista e a faixa de nomes põe primeiro quem a pessoa mais abre (cookies do aparelho, sem banco).
 // @usado-por Next.js (rota /hoje)
 import AvisosConvite from '@/components/AvisosConvite';
 import { visaoCrianca } from '@/lib/jeito';
@@ -25,6 +26,8 @@ import MoedasGanhas from '@/components/MoedasGanhas';
 import MoedaHex from '@/components/MoedaHex';
 import SegRola from '@/components/SegRola';
 import { layoutNovo } from '@/lib/layout';
+import { lembrado } from '@/lib/lembrar';
+import Lembrar from '@/components/Lembrar';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,8 +45,11 @@ export default async function Hoje({ searchParams }) {
   const a = acesso(eu);
   const veTodos = gestor || a.painel;
   // Abas do dia: os filhos primeiro, depois você e os outros responsáveis (Raio-X E1).
-  const pessoasDia = veTodos ? [...filhos, ...membros.filter((m) => m.ativo && m.papel !== 'filho')] : [];
-  const alvo = veTodos ? (pessoasDia.find((f) => f.id === sp.m) || (gestor ? filhos[0] || eu : eu)) : eu;
+  // N11: a faixa põe primeiro quem a pessoa mais abre (empate: ordem de antes) e o dia abre em quem foi visto por último, ao entrar sem escolher.
+  const abertas = Object.fromEntries((await lembrado('hoje_n')).split('_').filter(Boolean).map((p) => p.split('.')));
+  const ultimo = sp.m === undefined && veTodos ? await lembrado('hoje') : '';
+  const pessoasDia = veTodos ? [...filhos, ...membros.filter((m) => m.ativo && m.papel !== 'filho')].sort((p, q) => (Number(abertas[q.id]) || 0) - (Number(abertas[p.id]) || 0)) : [];
+  const alvo = veTodos ? (pessoasDia.find((f) => f.id === (sp.m || ultimo)) || (gestor ? pessoasDia[0] || eu : eu)) : eu;
   if (!alvo) return <main><div className="card">Cadastre as pessoas em Cadastros.</div></main>;
 
   // Semana de segunda a domingo (para a barra da semana). A busca já cobre os 7 dias antes, para as atrasadas.
@@ -116,12 +122,13 @@ export default async function Hoje({ searchParams }) {
   );
 
   // ═══ SEÇÃO: Pedaços usados nos dois layouts (atual e novo) ═══
-  const pessoasFaixa = veTodos && pessoasDia.length > 1 && (
+  const pessoasFaixa = veTodos && pessoasDia.length > 1 && (<>
+        <Lembrar nome="hoje" valor={alvo.id} conta={alvo.id} />
         // Pessoas em abas, no mesmo padrão da Agenda (pedido do Thomas, 24/11).
         <SegRola rotulo="Pessoa">
           {pessoasDia.map((f) => <Link prefetch={false} key={f.id} href={`/hoje?m=${f.id}${dia !== hoje ? `&d=${dia}` : ''}`} className={f.id === alvo.id ? 'on' : ''} aria-current={f.id === alvo.id ? 'page' : undefined}>{f.id === eu.id ? 'Eu' : f.nome}</Link>)}
         </SegRola>
-      );
+      </>);
   // Tarefas primeiro (U1): o quadro azul vira uma faixa fina. No layout novo ela fica dentro do cabeçalho azul do cartão.
   const faixaDia = (
     <div className="faixa-dia" aria-label={`${feitas} de ${total} tarefas feitas${porEnquanto ? ', por enquanto' : ''}`}>

@@ -3,6 +3,7 @@
 // @tipo     componente
 // @usa      ./Icone, ./HoraSeletor
 // @usado-por components/Tarefa.js, components/TarefaForm.js, components/AutomacoesGestor.js
+// @decisao  04/12 Thomas (N8): com `fechaNoAtalho`, tocar num horário pronto já fecha a folha (2 toques no total) e `maisUsados` põe no alto os horários que a família mais grava. Só a Nova tarefa liga isso; os outros usos ficam como eram.
 // @regra    T21 (testes de 03/12): com horário digitado errado na tela, o "Pronto" fica travado (antes gravava 08:00 sem a pessoa escolher).
 import { useState } from 'react';
 import Icone from './Icone';
@@ -12,7 +13,7 @@ import HoraSeletor from './HoraSeletor';
 // Com nomes.fim: dá para escolher "Só horário" ou "Com intervalo". Sem nomes.fim (ex.: adiar): só um horário.
 // Envia com_horario, hora_inicio e hora_fim.
 // - textoVazio: nome do "sem horário" (ex.: "Desativado").  aoConcluir(i, f): chamado ao tocar em Pronto ou no texto vazio (para quem salva na hora).
-export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: fim0 = '', nomes = { com: 'com_horario', inicio: 'hora_inicio', fim: 'hora_fim' }, aoMudar, textoVazio = 'Sem horário', rotulo = 'Horário', aoConcluir }) {
+export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: fim0 = '', nomes = { com: 'com_horario', inicio: 'hora_inicio', fim: 'hora_fim' }, aoMudar, textoVazio = 'Sem horário', rotulo = 'Horário', aoConcluir, fechaNoAtalho = false, maisUsados = [] }) {
   const [inicio, setInicio] = useState(ini0 || '');
   const [fim, setFim] = useState(fim0 || '');
   const [aberto, setAberto] = useState(false);
@@ -37,7 +38,7 @@ export default function HorarioCampo({ id = 'horario', inicio: ini0 = '', fim: f
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => { if (!antes.i && inicio === '08:00' && !fim) mudar('', ''); setAberto(false); }}><Icone nome="esq" tam={26} /></button><h2>{titulo}</h2></div>
             <div className="card" style={{ margin: 0 }}>
-              <HoraSeletor inicio={inicio || '08:00'} fim={fim} comFim={!!nomes.fim} aoMudar={mudar} aoErro={setErrado} />
+              <HoraSeletor inicio={inicio || '08:00'} fim={fim} comFim={!!nomes.fim} aoMudar={mudar} aoErro={setErrado} maisUsados={maisUsados} aoAtalho={fechaNoAtalho ? () => { setAberto(false); aoConcluir?.(); } : undefined} />
               {invalido && <p className="erro-campo">O fim deve ser depois do início.</p>}
             </div>
             <button type="button" className="btn bloco" disabled={invalido || errado} onClick={() => { setAberto(false); aoConcluir?.(inicio, fim); }}>Pronto</button>

@@ -4,6 +4,7 @@
 // @usa      ./Icone, ./HorarioCampo, ./Form, app/acoes, lib/util, lib/sugestoes
 // @usado-por app/(app)/tarefas/[id]/editar/page.js, app/(app)/tarefas/nova/page.js
 // @decisao  "O que é": Tarefa ou Chegada (um toque de aviso aos pais, migração 0027). Só aparece para Pai e Mãe.
+// @decisao  04/12 Thomas (análise de navegação): N2 Salvar preso embaixo; N3 "Suas tarefas" nas Sugestões; N4 sugestões logo abaixo do campo ao digitar; N6 Sugestões abrem na categoria mais usada e na idade de quem recebe; N7 horário aprendido por pessoa; N8 horário fecha ao tocar num atalho, com "Mais usados".
 // @decisao  01/12: categoria abre para baixo em grade de ícones ("Sem categoria" primeiro, "Outros" por último).
 // @decisao  30/11: sem "Mais opções"; todos os campos ficam à mostra, com rolagem da tela.
 // @decisao  D1 (testes de 03/12, Thomas): a semana começa na segunda em tudo. O resumo de "Personalizar" também ("Seg., Qua. e Dom.").
@@ -46,7 +47,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultimasPessoa, proprias = [], maisUsados = [], catMais = '', gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -66,8 +67,13 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
   const [chegada, setChegada] = useState(t?.especial === 'chegada' || tipoInicial === 'chegada');
   const [lembrarPessoa, setLembrarPessoa] = useState(t ? t.chegada_lembrar !== false : true);
   const [avisarPais, setAvisarPais] = useState(!!t?.chegada_avisar_pais);
-  const [fCat, setFCat] = useState('Casa');
-  const [fIdade, setFIdade] = useState('');
+  const [para, setPara] = useState(t?.responsavel_id || paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id || '');
+  const pessoaAtual = filhos.find((f) => f.id === para);
+  const SUAS = 'Suas tarefas';
+  // @regra N6: abre em "Suas tarefas" (se a família já tem), senão na categoria mais usada, senão em Casa; a idade é a de quem recebe a tarefa.
+  const [fCat, setFCat] = useState(proprias.length ? SUAS : (catMais || 'Casa'));
+  const [fIdade, setFIdade] = useState(pessoaAtual?.faixa || '');
+  const [sugOculta, setSugOculta] = useState(false); // N4: some depois de escolher uma linha
   const [inicio, setInicio] = useState(t?.data_inicio || hoje);
   const ROTULO = rotulos(inicio);
   const uma = opcao === 'uma';
@@ -84,29 +90,40 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
   };
   const usar = (s0) => {
     const x = dados(s0);
+    setSugOculta(true);
     setTitulo(x.nome); setOpcao(x.rec); setDias(x.dias || SEG_SEX); setFoto(!!x.foto);
-    setCat(categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '');
+    // N3: tarefa com nome próprio traz a categoria da última vez (a categoria é obrigatória).
+    setCat(x.cat ? (categorias.find((c) => c.nome.toLowerCase().startsWith(x.cat.toLowerCase()))?.id || '') : (ultimasPessoa?.[para]?.[x.nome]?.categoria_id || ultimas?.[x.nome]?.categoria_id || cat || ''));
     setHora((h) => ({ i: x.hora || '', f: '', n: h.n + 1 })); setFolha(null);
   };
   // @regra Chegada também lembra a última gravação do grupo (horário, frequência e dias) para aquele destino.
   const usarChegada = (n) => {
-    const u = ultimas?.[n];
+    const u = ultimasPessoa?.[para]?.[n] || ultimas?.[n];
     setTitulo(n);
     if (u) { setOpcao(opcaoInicial(u)); setDias(u.dias_semana?.length ? u.dias_semana : SEG_SEX); setHora((h) => ({ i: u.hora || '', f: '', n: h.n + 1 })); }
     setFolha(null);
   };
-  const catsSug = [...new Set(SUGESTOES.map((x) => x.cat))];
+  // N3: tarefa com nome próprio vira uma sugestão com a última gravação (da pessoa ou do grupo).
+  const suasSug = proprias.map((nome) => ({ nome, cat: '', idade: 'caj', rec: 'diaria', propria: true }));
+  const catsSug = [...(suasSug.length ? [SUAS] : []), ...new Set(SUGESTOES.map((x) => x.cat))];
+  // N4: ao digitar 2 letras, até 3 linhas (primeiro as que começam com o texto; tarefas da família antes das fixas).
+  const norm = (z) => z.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const q = norm(titulo.trim());
+  const achadas = (!t?.id && !chegada && !sugOculta && q.length >= 2)
+    ? [...suasSug, ...SUGESTOES].filter((x) => norm(x.nome).includes(q) && norm(x.nome) !== q)
+        .sort((a, b) => (norm(b.nome).startsWith(q) - norm(a.nome).startsWith(q))).slice(0, 3)
+    : [];
   // @regra Mais usadas sobem: com 2 usos ou mais na família, a sugestão vai para o topo (mais usada primeiro); o resto segue a ordem de "mais provável" do arquivo.
   // @regra Sugestão = última gravação do grupo: horário, frequência e dias da tarefa mais recente com o mesmo nome (`ultimas`). Sem histórico, vale o que vem no arquivo.
   const dados = (x) => {
-    const u = ultimas?.[x.nome];
+    const u = ultimasPessoa?.[para]?.[x.nome] || ultimas?.[x.nome];
     if (!u) return x;
     const rec = opcaoInicial(u);
     return { ...x, rec, dias: u.dias_semana?.length ? u.dias_semana : x.dias, hora: u.hora };
   };
   const pesoNome = (nome) => { const u = usos?.[nome] || 0; return u >= 2 ? u : 0; };
   const peso = (x) => pesoNome(x.nome);
-  const listaSug = SUGESTOES.map((x, k) => ({ x, k })).filter(({ x }) => x.cat === fCat && (!fIdade || x.idade.includes(fIdade)))
+  const listaSug = (fCat === SUAS ? suasSug : SUGESTOES).map((x, k) => ({ x, k })).filter(({ x }) => (fCat === SUAS || x.cat === fCat) && (fCat === SUAS || !fIdade || x.idade.includes(fIdade)))
     .sort((a, b) => peso(b.x) - peso(a.x) || a.k - b.k).map(({ x }) => x);
   const voltarPers = () => { if (dias.length === 0) setDias(SEG_SEX); setOpcao('pers'); setFolha('repetir'); };
   return (
@@ -142,17 +159,22 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
           <button type="button" className="btn peq sugestao-btn" onClick={() => setFolha('sug')}><Icone nome="lampada" tam={18} cor="#fff" />Sugestões</button>
         </div>
       )}
-      <input id="titulo" name="titulo" required maxLength={100} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={chegada ? 'Ex.: Chegar na escola' : 'Ex.: Arrumar o quarto'} />
+      <input id="titulo" name="titulo" required maxLength={100} value={titulo} onChange={(e) => { setTitulo(e.target.value); setSugOculta(false); }} placeholder={chegada ? 'Ex.: Chegar na escola' : 'Ex.: Arrumar o quarto'} autoComplete="off" />
+      {achadas.length > 0 && (
+        <div className="achadas" role="listbox" aria-label="Sugestões para o que você digitou">
+          {achadas.map((x) => <button key={x.nome} type="button" role="option" aria-selected="false" onClick={() => usar(x)}><span>{x.nome}</span><small>{resumoSugestao(dados(x))}</small></button>)}
+        </div>
+      )}
       {gestor && <>
         <label htmlFor="responsavel">Para quem</label>
-        <select id="responsavel" name="responsavel" defaultValue={t?.responsavel_id || paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id} required>
+        <select id="responsavel" name="responsavel" value={para} onChange={(e) => { setPara(e.target.value); setFIdade(filhos.find((f) => f.id === e.target.value)?.faixa || ''); }} required>
           {filhos.map((f) => <option key={f.id} value={f.id}>{f.id === euId ? `Eu mesmo (${f.nome})` : f.nome}</option>)}
         </select>
       </>}
       <label htmlFor="repetir">Repetir</label>
       <button id="repetir" type="button" className="campo-botao" onClick={() => setFolha('repetir')}><span>{resumo}</span><span aria-hidden="true">›</span></button>
       <label htmlFor="horario">{chegada ? 'Horário esperado (opcional)' : 'Horário'}</label>
-      <HorarioCampo key={hora.n} rotulo={chegada ? 'Horário esperado' : 'Horário'} inicio={hora.i} fim={hora.f} aoMudar={(i, f) => setHora((h) => ({ ...h, i, f }))} />
+      <HorarioCampo key={hora.n} fechaNoAtalho maisUsados={maisUsados} rotulo={chegada ? 'Horário esperado' : 'Horário'} inicio={hora.i} fim={hora.f} aoMudar={(i, f) => setHora((h) => ({ ...h, i, f }))} />
       {chegada && (
         <div className="chaves-form" style={{ marginTop: 14 }}>
           <label className="check"><input type="checkbox" name="chegada_lembrar" value="1" checked={lembrarPessoa} onChange={(e) => setLembrarPessoa(e.target.checked)} /><span>Lembrar a pessoa se não tocar<small style={{ display: 'block', color: 'var(--cinza)', fontWeight: 400 }}>15 minutos depois do horário. Só ela recebe.</small></span></label>
@@ -176,12 +198,12 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões</h2></div>
             <div className="grade-cat" role="group" aria-label="Categoria">
-              {catsSug.map((c) => { const k = corCat(categorias.find((x) => x.nome === c)); return <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><span className="cat-ic" style={{ background: k[0], color: k[1] }}><Icone nome={ICONE_CAT[c] || 'etiqueta'} tam={22} larg={1.8} /></span><span>{c}</span></button>; })}
+              {catsSug.map((c) => { const k = corCat(categorias.find((x) => x.nome === c)); return <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><span className="cat-ic" style={{ background: k[0], color: k[1] }}><Icone nome={c === SUAS ? 'estrela' : (ICONE_CAT[c] || 'etiqueta')} tam={22} larg={1.8} /></span><span>{c}</span></button>; })}
             </div>
-            <div className="seg ajusta" role="group" aria-label="Idade">
+            {fCat !== SUAS && <div className="seg ajusta" role="group" aria-label="Idade">
               <button type="button" className={fIdade === '' ? 'on' : ''} aria-pressed={fIdade === ''} onClick={() => setFIdade('')}>Todas</button>
               {IDADES.map(([k, n]) => <button key={k} type="button" className={fIdade === k ? 'on' : ''} aria-pressed={fIdade === k} onClick={() => setFIdade(k)}>{n}</button>)}
-            </div>
+            </div>}
             <div className="folha-lista">
               {listaSug.length === 0 && <div style={{ padding: 16, color: 'var(--cinza)' }}>Nenhuma sugestão para essa idade nesta categoria.</div>}
               {listaSug.map((x) => (
@@ -278,7 +300,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, gesto
         <textarea id="descricao" name="descricao" maxLength={1000} defaultValue={t?.descricao || ''} />
       </div>
       {!cat && <p className="aviso-cat" role="alert">Escolha uma categoria para salvar a tarefa.</p>}
-      <button className="btn bloco" style={{ marginTop: 16 }} disabled={!cat}>Salvar tarefa</button>
+      <div className="salvar-fixo"><button className="btn bloco" disabled={!cat}>Salvar tarefa</button></div>
     </Form>
   );
 }
