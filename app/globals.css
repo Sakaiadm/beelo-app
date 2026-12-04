@@ -1969,3 +1969,24 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .hd4 .l3 > .btn svg { stroke: currentColor; }
 .hd4 .l3 > .btn:disabled { opacity: .6; }
 @media print { main:has(> .hd4) { box-shadow: none; } }
+
+/* ═══ SEÇÃO: Layout novo, etapa 6 (03/12 Thomas aprovou as 23 telas): cartão de cabeçalho azul nas demais telas ═══
+   @decisao telas 5 a 11 e 16 a 20 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC : Relatórios, Cadastros,
+   Pessoas, grupos, Nova tarefa, Tempo de tela, Avisos, Perfil, Ajuda. O título da tela (.cab ou .vt, o primeiro item
+   do <main>) vira o cabeçalho azul e o <main> vira o cartão branco de cantos redondos. O conteúdo não muda.
+   @cuidado só vale dentro de .lay-novo (app/(app)/layout.js liga pelo lib/layout.js). Ficam de fora o Painel
+   (.painel-tela, já aprovado com o título na parte branca) e as Ideias. Se o título não for o primeiro item do
+   <main>, a tela fica no desenho antigo. */
+.lay { display: contents; }
+.lay-novo main:not(.painel-tela):not(.ideias):has(> .cab:first-child, > .vt:first-child) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 110px; padding: 0 14px 16px; background: var(--cartao); border-radius: 24px; overflow: clip; box-shadow: var(--n2-sombra); }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child,
+.lay-novo main:not(.painel-tela):not(.ideias) > .vt:first-child { margin: 0 -14px 14px; padding: 14px; background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; align-items: center; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child .vt { margin: 0; flex: 1 1 200px; min-width: 0; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child .vt > div, .lay-novo main:not(.painel-tela):not(.ideias) > .vt:first-child > div { min-width: 0; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child :is(h1, h1.titulo) { margin: 0; font-size: var(--f-cartao); font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child .sub { margin: 2px 0 0; font-size: var(--f-apoio); color: #e6f0fe; }
+.lay-novo main:not(.painel-tela):not(.ideias) > :is(.cab, .vt):first-child a.volta { width: 40px; height: 40px; background: rgba(255,255,255,.18); color: #fff; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > .btn,
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > form > .btn { min-height: 40px; border-radius: 12px; background: #fff; color: #1a6fe0; border-color: #fff; font-weight: 800; }
+.lay-novo main:not(.painel-tela):not(.ideias) > .cab:first-child > .btn svg { stroke: currentColor; }
+@media print { .lay-novo main { box-shadow: none !important; } }
