@@ -22,9 +22,6 @@ import HojeSemana from '@/components/HojeSemana';
 const feitaSt = (st) => st.startsWith('cumprida') || st === 'justificada';
 const atrasadaSt = (st) => st === 'atrasada' || st === 'nao_cumprida';
 
-// Setinha de voltar do botão Hoje quando se está em outro dia (mesmo desenho da prévia aprovada).
-const VOLTAR = <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>;
-
 export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lista, pessoas, eu, filtroM, veTodos, nome, porDia, cartao, novaHref, aviso, avatares, ordem }) {
   // ═══ SEÇÃO: Cabeçalho do cartão (data e setas) ═══
   const iniM = inicioMes(d), fimM = fimMes(d);
@@ -40,8 +37,8 @@ export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lis
       <div className="tp3">
         <h1 className="titulo">Agenda</h1>
         {emHoje
-          ? <HojeSemana icone={VOLTAR} />
-          : <Link prefetch={false} className="hj3" href={qs({ d: hoje })} title="Voltar para hoje">{VOLTAR}Hoje</Link>}
+          ? <HojeSemana />
+          : <Link prefetch={false} className="hj3" href={qs({ d: hoje })} title="Voltar para hoje">Hoje</Link>}
         <Link prefetch={false} className="btn tr3" href={novaHref}><Icone nome="mais" tam={20} cor="#fff" />Tarefa</Link>
       </div>
       {aviso && <div className="aviso ok" role="status">{aviso}</div>}
@@ -100,7 +97,7 @@ export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lis
                         <div key={o.id} className={`mini2${feitaSt(st) ? ' ok' : atrasadaSt(st) ? ' atr' : ''}${o.tarefa?.prioritaria ? ' prio' : ''}`}>
                           <strong>{o.hora_inicio ? hhmm(o.hora_inicio) : '—'}</strong>
                           <span className="t">{o.tarefa?.prioritaria && <Icone nome="bandeira" tam={12} cor="var(--prio)" rotulo="Prioritária" />}{o.tarefa?.titulo}</span>
-                          {!filtroM && veTodos && <small>{nome[o.membro_id]}</small>}
+                          {!filtroM && veTodos && <small style={{ color: avatares?.[o.membro_id]?.cor }}>{nome[o.membro_id]}</small>}
                         </div>
                       ))}
                     </Link>
