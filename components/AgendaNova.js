@@ -1,6 +1,6 @@
 // @arquivo  AgendaNova.js: a Agenda no layout NOVO (cartão com cabeçalho azul, abas em pasta, sanfona no Dia).
 // @tipo     componente (servidor)
-// @usa      lib/util, components/Icone, components/Avatar, components/Calendario, components/RolagemSemana, components/SegRola, components/SanfonaDia, components/Vazio
+// @usa      lib/util, components/Icone, components/Avatar, components/Calendario, components/RolagemSemana, components/SegRola, components/SanfonaDia, components/HojeSemana, components/Vazio
 // @usado-por app/(app)/agenda/page.js (só quando lib/layout diz que o layout é o novo)
 // @decisao  03/12 Thomas aprovou a prévia (versão 15) e disse "pode aplicar": "Agenda", Hoje e "+ Tarefa" na parte branca;
 //           cartão azul com a data, as setas e as abas Dia | Semana | Mês em pasta; faixa de pessoas que rola com bolinha azul;
@@ -17,6 +17,7 @@ import Calendario from '@/components/Calendario';
 import RolagemSemana from '@/components/RolagemSemana';
 import SegRola from '@/components/SegRola';
 import SanfonaDia from '@/components/SanfonaDia';
+import HojeSemana from '@/components/HojeSemana';
 
 const feitaSt = (st) => st.startsWith('cumprida') || st === 'justificada';
 const atrasadaSt = (st) => st === 'atrasada' || st === 'nao_cumprida';
@@ -39,7 +40,7 @@ export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lis
       <div className="tp3">
         <h1 className="titulo">Agenda</h1>
         {emHoje
-          ? <span className="hj3 on" aria-current="date" title="Você está vendo hoje">Hoje</span>
+          ? <HojeSemana icone={VOLTAR} />
           : <Link prefetch={false} className="hj3" href={qs({ d: hoje })} title="Voltar para hoje">{VOLTAR}Hoje</Link>}
         <Link prefetch={false} className="btn tr3" href={novaHref}><Icone nome="mais" tam={20} cor="#fff" />Tarefa</Link>
       </div>
