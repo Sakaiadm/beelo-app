@@ -79,7 +79,7 @@ SO=T04,T30 bash testes/bateria/h/r.sh e2e-04a-tarefas-criar.mjs                 
 | `e2e-08-visual.mjs`, `08b`, `08c` | Passada visual: contraste, sobra de largura, toque, letras (só leitura) | medidas |
 | `e2e-11-botao-gira.mjs` | Tempo do botão (T4) | medida |
 
-Em 04/12/2026, com a main até o PR 163: **269 de 274** casos passam. Os 5 que faltam são os da tabela abaixo.
+Em 04/12/2026, com a main até o PR 166 (Next.js 16 e os SQL 0049 e 0050): **269 de 274** casos passam. Os 5 que faltam são os da tabela abaixo.
 
 Passada visual: `TEMA=claro|escuro AP=celular|pequeno|pc bash h/r.sh e2e-08-visual.mjs`, depois `node h/analise-visual.mjs tudo`.
 

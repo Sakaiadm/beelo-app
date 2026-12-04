@@ -60,7 +60,7 @@ São três conjuntos. Nenhum toca na produção. Teste só o que mudou.
 - Criança no Supabase falso: `MOCK_CRIANCA=1` e `MOCK_JEITO=divertido|calmo`.
 - @cuidado alguns casos dependem da hora de verdade do dia (ex.: "Justificar" só aparece depois do horário da tarefa).
 
-**3. Trilhas do banco (`supabase/testes/`)**: `bash testes/banco-local.sh` monta um PostgreSQL local e roda a `trilha_banco.sql`; as outras rodam depois, uma por vez (tabela em `docs/02-banco.md`, seção "Como testar o banco"). Em 04/12/2026: 258 testes nas 7 trilhas.
+**3. Trilhas do banco (`supabase/testes/`)**: `bash testes/banco-local.sh` monta um PostgreSQL local e roda a `trilha_banco.sql`; as outras rodam depois, uma por vez (tabela em `docs/02-banco.md`, seção "Como testar o banco"). Em 04/12/2026: 271 testes nas 8 trilhas.
 
 ## Regras que não mudam
 

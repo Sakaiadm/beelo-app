@@ -22,8 +22,8 @@ lib/despachante.js  ── a cada 60 s ──►  rpc ra_push_fila  (pede o que 
 - "Enviar um teste": no máximo 1 por minuto.
 - `/notificacoes/abrir` só leva para endereços de dentro do app, e quem usa o app só consegue marcar o aviso como lido (o link não muda).
 - Número no ícone: `components/Selo.js`.
-- Teste: `SO=A node testes/push.mjs` (fila e envio) e `supabase/testes/trilha_correcoes_0312.sql` (regras do banco).
-- ⚠️ Ordem na hora de publicar: o SQL 0045 antes do comando da VPS. Se a VPS for atualizada antes, o app continua enviando pelo caminho antigo (`ra_push_pendentes` / `ra_push_concluir`, que continuam no banco) até o SQL rodar.
+- Teste: `SO=A node testes/push.mjs` (fila e envio), `supabase/testes/trilha_correcoes_0312.sql` (regras do banco) e `supabase/testes/trilha_permissoes.sql` (a VPS consegue chamar a fila sem login; quem está logado não troca o segredo).
+- ⚠️ Ordem na hora de publicar: o SQL 0045 antes do comando da VPS. Se a VPS for atualizada antes, o app continua enviando pelo caminho antigo (`ra_push_pendentes` / `ra_push_concluir`, que continuam no banco) até o SQL rodar. A fila nova só anda se a chave pública puder chamá-la: a 0045 dá essa permissão e a 0050 garante de novo depois da 0049 (que tira). Se o log da VPS mostrar `ra_push_fila: 401`, falta rodar a 0050.
 
 ## E-mail de convite
 `lib/convite.js` (nodemailer) envia o convite com o botão que abre o app. Precisa de `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_DE` no `.env` (configure com `bash deploy/config-email.sh`; a senha nunca vai para o GitHub). Sem SMTP, o convite mostra "O e-mail de envio ainda não foi configurado no servidor." (`app/acoes.js`, `reenviarConvite`). `lib/email.js` confere o endereço digitado e sugere correção de erro comum.

@@ -106,6 +106,8 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | 0046 | A tarefa de chegada e a de tempo de tela não são mais concluídas como tarefa comum (testes de 03/12, T27): `ra_concluir2` recusa as duas (a antiga `ra_concluir` chama essa e fica coberta). Chegada só por `ra_cheguei`; tempo de tela só pelo lançamento. Edita a função por troca de texto. Seguro rodar de novo. |
 | 0047 | Regras de lançar o tempo de tela também no banco (testes de 03/12, T10 e D2): o gatilho `ra_tg_tela_real` passa a recusar, para o Acompanhado, dia que não seja ontem (dia mais antigo só com justificativa esperando resposta), ontem antes da hora combinada e lançamento sem a foto de cada aparelho. Responsável e "Outro" como antes. Não muda dado nenhum. Seguro rodar de novo. |
 | 0048 | Sessão numa ida só (desempenho, 04/12): a função `ra_sessao()` devolve de uma vez o que o topo de toda tela precisa (a pessoa, o grupo, as pessoas, avisos não lidos, administrador geral e e-mails), com as mesmas regras do RLS. Não muda tabelas nem dados; sem ela o app usa as 7 consultas de antes. Independente das 0044 a 0047: pode rodar antes ou depois. |
+| 0049 | Segurança (auditoria de 03/12): funções `ra_*` só para quem entrou, token do Painel de Preços só por e-mail, travas do grupo (`ra_familia_travas`), dono do lançamento de tempo de tela, e-mail único sem diferenciar maiúscula, limite de relatos e hora da foto (`ra_foto_hora`). Detalhes na seção "Segurança do banco". @cuidado O bloco 1 dela abriu as funções internas para quem está logado: a 0050 fecha. Se esta rodar de novo, rodar a 0050 de novo logo depois. |
+| 0050 | Fecha de novo as funções internas que a 0049 abriu para quem está logado (`ra_moedas_dia`, `ra_desafio_premiar`, `ra_notificar`, `ra_push_definir_segredo` e as outras da lista no arquivo) e todas as funções de gatilho; deixa a fila de avisos aberta para a VPS, incluindo `ra_push_fila` e `ra_push_concluir2` da 0045. Só permissões: nenhuma função ou tabela muda. Rodar DEPOIS da 0049; antes ou depois das 0044 a 0047 dá o mesmo resultado. Seguro rodar de novo. |
 
 ⚠️ Ordem importa: algumas migrações dizem no cabeçalho "rode ANTES do app novo" (0021 A, 0022) ou "SÓ DEPOIS" (0020). Leia a primeira linha de cada arquivo antes de rodar.
 
@@ -121,6 +123,7 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | `trilha_desejos.sql` | Desejos e Vitrine | 22 |
 | `trilha_sugestao_desafio.sql` | Sugestão de desafio | 9 |
 | `trilha_correcoes_0312.sql` | Correções dos testes de 03/12 (SQL 0044 a 0047) | 67 |
+| `trilha_permissoes.sql` | Quem pode chamar cada função (SQL 0049 e 0050): internas fechadas para quem está logado, fila de avisos aberta só para a VPS | 13 |
 
 Os testes de tela (a bateria em `testes/bateria/`, com o app de verdade em cima de um banco local) estão descritos no `testes/bateria/LEIA-ME.md`.
 
@@ -139,9 +142,11 @@ Os testes de tela (a bateria em `testes/bateria/`, com o app de verdade em cima 
 
 @cuidado Coluna nova em `ra_membros` precisa de `grant select/insert/update (coluna)` na mesma migração; sem isso o app dá "Você não tem permissão para fazer isso" ao salvar (foi o caso do `parentesco`, corrigido na 0024).
 
-## Segurança do banco (auditoria de 03/12/2026, migração 0049)
+## Segurança do banco (auditoria de 03/12/2026, migrações 0049 e 0050)
 
-- @regra **Quem pode chamar as funções:** todas as `ra_*` aceitam só quem está logado (`authenticated`). Só `ra_push_pendentes` e `ra_push_concluir` ficam abertas ao público, porque a VPS chama com a chave pública e confere um segredo por dentro. Função nova `ra_*`: lembrar de fazer `revoke execute ... from public, anon` e `grant ... to authenticated`.
+- @regra **Quem pode chamar as funções:** nenhuma `ra_*` aceita quem não entrou, fora a fila de avisos do celular: `ra_push_pendentes`, `ra_push_concluir`, `ra_push_fila` e `ra_push_concluir2` ficam abertas ao público, porque a VPS chama com a chave pública e a função confere um segredo por dentro. Função nova `ra_*` que as telas chamam: `revoke execute ... from public, anon` e `grant ... to authenticated`.
+- @regra **Funções internas** (só outra função do banco, o agendador ou o editor SQL chama): fechadas também para quem está logado, porque não conferem quem pede. São `ra_moedas_dia`, `ra_desafio_base`, `ra_desafio_calc`, `ra_desafio_premiar`, `ra_notificar`, `ra_notificar_gestores`, `ra_notificar_gestores_tipo`, `ra_log`, `ra_seed_categorias`, `ra_gerar_lembretes`, `ra_push_definir_segredo`, `ra_push_segredo_ok`, `ra_push_host_ok`, `ra_link_tela`, `ra_txt_falta` e todas as funções de gatilho. Função interna nova: `revoke execute ... from public, anon, authenticated` na migração dela, e o nome entra na lista da `supabase/testes/trilha_permissoes.sql`.
+- @cuidado Nunca dar `grant ... to authenticated` em laço para todas as `ra_*`. O bloco 1 da 0049 fez isso e reabriu as internas (um Acompanhado logado conseguia se dar moedas chamando o banco direto); num banco montado na ordem dos números, ele também tirava a fila nova da VPS. A 0050 conserta os dois e a `trilha_permissoes.sql` confere.
 - @regra `ra_familias.guia_mel` e `ra_familias.ativa` só o administrador geral muda (gatilho `ra_familia_travas`); Pai e Mãe não mudam por fora da tela.
 - @regra `ra_tela_real`: o lançamento fica com o dono (`ra_tr_upd` confere `membro_id` também ao gravar).
 - @regra E-mail de pessoa é único sem diferenciar maiúscula (`ra_membros_email_lower_key`). `ra_relatar`: no máximo 10 relatos por pessoa por hora.
