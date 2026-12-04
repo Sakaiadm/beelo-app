@@ -8,7 +8,7 @@ Endereço: beeloapp.com. Escreva sempre "beelo" em minúsculo. (O nome antigo er
 
 | Camada | O que é | Onde |
 |---|---|---|
-| Telas | Next.js 15 + React 19, páginas no servidor | `app/` |
+| Telas | Next.js 16 + React 19, páginas no servidor | `app/` |
 | Peças de tela | botões, formulários, listas (a maioria roda no aparelho) | `components/` |
 | Regras | cálculos e decisões, sem desenho | `lib/` e `app/acoes*.js` |
 | Banco | Supabase (Postgres) com tabelas `ra_*` e segurança por família | `supabase/migrations/` |
