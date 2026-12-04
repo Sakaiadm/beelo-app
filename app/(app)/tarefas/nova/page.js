@@ -23,7 +23,7 @@ export default async function Nova({ searchParams }) {
   const ultimas = {}; // @decisao 01/12 Thomas: a sugestão vem com a ÚLTIMA gravação do grupo (horário, frequência e dias). A lista vem da mais nova para a mais antiga: vale a primeira de cada nome.
   const ultimasPessoa = {}; // @decisao 04/12 Thomas (N7): primeiro vale a última gravação DAQUELA pessoa; sem histórico dela, a do grupo. Forma: { pessoaId: { titulo: gravação } }.
   const horas = {}; // @decisao 04/12 Thomas (N8): horários que a família mais grava (linha "Mais usados" do seletor).
-  const propriasN = {}; // @decisao 04/12 Thomas (N3): tarefas com nome próprio da família (fora da lista fixa e de Chegada), com quantas vezes foram criadas.
+  const propriasN = {}; // @decisao 04/12 Thomas (N3): tarefas com nome próprio (fora da lista fixa e de Chegada), com quantas vezes foram criadas. 04/12 (Thomas, prévia aprovada): separado POR PESSOA (responsavel_id); 'Suas tarefas' começa vazia e enche só com o que cada pessoa usa.
   const fixos = new Set(SUGESTOES.map((x) => x.nome));
   const catPorNome = Object.fromEntries(SUGESTOES.map((x) => [x.nome, x.cat]));
   const catConta = {};
@@ -33,11 +33,11 @@ export default async function Nova({ searchParams }) {
     if (!(x.titulo in ultimas)) ultimas[x.titulo] = g;
     if (x.responsavel_id) { const m = (ultimasPessoa[x.responsavel_id] ||= {}); if (!(x.titulo in m)) m[x.titulo] = g; }
     if (g.hora && !x.especial) horas[g.hora] = (horas[g.hora] || 0) + 1;
-    if (!x.especial && !fixos.has(x.titulo)) { const o = (propriasN[x.titulo] ||= { n: 0, pontual: x.tipo === 'pontual' }); o.n += 1; }
+    if (x.responsavel_id && !x.especial && !fixos.has(x.titulo)) { const mapa = (propriasN[x.responsavel_id] ||= {}); const o = (mapa[x.titulo] ||= { n: 0, pontual: x.tipo === 'pontual' }); o.n += 1; }
     if (catPorNome[x.titulo]) catConta[catPorNome[x.titulo]] = (catConta[catPorNome[x.titulo]] || 0) + 1;
   }
   // Nome próprio de uma vez só (consulta, aniversário) não vira sugestão: precisa ter se repetido ou ser recorrente.
-  const proprias = Object.entries(propriasN).filter(([, o]) => o.n >= 2 || !o.pontual).sort((a, b) => b[1].n - a[1].n).slice(0, 20).map(([nome]) => nome);
+  const propriasPessoa = Object.fromEntries(Object.entries(propriasN).map(([pid, mapa]) => [pid, Object.entries(mapa).filter(([, o]) => o.n >= 2 || !o.pontual).sort((a, b) => b[1].n - a[1].n).slice(0, 20).map(([nome]) => nome)]));
   const maisUsados = Object.entries(horas).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([h]) => h).sort();
   const catMais = Object.entries(catConta).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
   const filhos = membros.filter((m) => m.papel === 'filho' && m.ativo);
@@ -56,7 +56,7 @@ export default async function Nova({ searchParams }) {
   return (
     <main className="estreito">
       <Voltar href={hrefVolta(voltar)} titulo="Nova tarefa" />
-      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} usos={usos} ultimas={ultimas} ultimasPessoa={ultimasPessoa} proprias={proprias} maisUsados={maisUsados} catMais={catMais} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
+      <TarefaForm paraId={gestor ? pessoas.find((p) => p.id === sp?.m)?.id : undefined} euId={eu.id} filhos={pessoas} categorias={categorias || []} usos={usos} ultimas={ultimas} ultimasPessoa={ultimasPessoa} propriasPessoa={propriasPessoa} maisUsados={maisUsados} catMais={catMais} gestor={gestor} hoje={/^\d{4}-\d{2}-\d{2}$/.test(sp?.d || '') ? sp.d : hojeISO()} voltar={voltar} telaHref={telaHref} tipoInicial={sp?.tipo === 'chegada' ? 'chegada' : undefined} />
     </main>
   );
 }

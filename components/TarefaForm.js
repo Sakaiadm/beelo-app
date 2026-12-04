@@ -47,7 +47,7 @@ function opcaoInicial(t) {
   return d === SEG_SEX.join() ? 'semana' : 'pers';
 }
 
-export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultimasPessoa, proprias = [], maisUsados = [], catMais = '', gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
+export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultimasPessoa, propriasPessoa = {}, maisUsados = [], catMais = '', gestor, hoje, voltar, euId, paraId, tipoInicial, telaHref }) {
   const [opcao, setOpcao] = useState(opcaoInicial(t));
   const [dias, setDias] = useState(t?.recorrencia === 'dias_semana' && t.dias_semana?.length ? [...t.dias_semana] : SEG_SEX);
   const [folha, setFolha] = useState(null); // null | 'repetir' | 'pers'
@@ -70,6 +70,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
   const [para, setPara] = useState(t?.responsavel_id || paraId || (filhos.find((f) => f.id !== euId) || filhos[0])?.id || '');
   const pessoaAtual = filhos.find((f) => f.id === para);
   const SUAS = 'Suas tarefas';
+  // 04/12 (Thomas): 'Suas tarefas' é da pessoa que recebe a tarefa; começa vazia e enche com o uso dela.
+  const proprias = propriasPessoa[para] || [];
   // @regra N6: abre em "Suas tarefas" (se a família já tem), senão na categoria mais usada, senão em Casa; a idade é a de quem recebe a tarefa.
   const [fCat, setFCat] = useState(proprias.length ? SUAS : (catMais || 'Casa'));
   const [fIdade, setFIdade] = useState(pessoaAtual?.faixa || '');
