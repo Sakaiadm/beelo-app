@@ -157,7 +157,11 @@ export default function PessoaForm({ m, familia, url, corInicial, usadas = [], e
             <span>Sou pai, mãe ou responsável legal de {nome.trim().split(' ')[0] || 'esta pessoa'} (ou tenho a autorização de quem é) e autorizo o uso dos dados no beelo, como explica o <a href="/consentimento" target="_blank" rel="noopener">Termo de consentimento</a>.</span>
           </label>
         )}
-        {m && <div className="lin-chave" style={{ marginTop: 14 }}><span>Acesso ativo<InfoI nome="Acesso ativo" texto={INFO_CHAVE.acesso} />{eu && <small>Você não pode desativar a si mesmo</small>}</span><button type="button" role="switch" aria-checked={ativo} aria-label="Acesso ativo" disabled={eu} className={`chave ${ativo ? 'on' : ''}`} onClick={() => setAtivo(!ativo)} /></div>}
+        {m && <div className="lin-chave" style={{ marginTop: 14 }}><span>Acesso ativo<InfoI nome="Acesso ativo" texto={INFO_CHAVE.acesso} />{eu && <small>Você não pode desativar a si mesmo</small>}</span>{ativo && !eu
+          /* @decisao 04/12 Thomas: desligar pergunta antes (balão padrão); ligar não pergunta. Só vale ao tocar em Salvar. */
+          ? <ConfirmarBotao aoSim={() => setAtivo(false)} rotulo={null} classe="chave on" gatilho={{ role: 'switch', 'aria-checked': true, 'aria-label': 'Acesso ativo' }}
+              icone="bloquear" titulo="Tirar o acesso?" nome={m.nome} pergunta="A pessoa não consegue mais entrar no app. Nada é apagado e dá para ligar de novo. Vale quando você tocar em Salvar." sim="Sim, tirar o acesso" />
+          : <button type="button" role="switch" aria-checked={ativo} aria-label="Acesso ativo" disabled={eu} className={`chave ${ativo ? 'on' : ''}`} onClick={() => setAtivo(!ativo)} />}</div>}
         {m && <p className="peq-cinza">{m.user_id ? 'Já entrou no app' : m.email ? 'Convite pendente' : 'Sem e-mail: não consegue entrar'}</p>}
         {convidar && <input type="hidden" name="enviar" value="1" />}
         {ja && <input type="hidden" name="existente" value={ja.id} />}

@@ -2060,3 +2060,16 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
   .hd4 .hd2, .lay-novo main > :is(.cab, .vt):first-child { background: none !important; }
   .hd4 .l3 h1, .lay-novo main > :is(.cab, .vt):first-child :is(h1, h1.titulo, .sub) { color: #000 !important; }
 }
+
+/* ── Sem internet (tela 23 da prévia das 23 telas, 04/12): faixa mel fina embaixo do topo e etiqueta "Vai enviar" na tarefa
+   guardada no aparelho. A fila em si (lib/fila.js) não mudou: é só o desenho do aviso. */
+.aviso.rede { align-items: center; gap: 8px; padding: 7px 12px; border-left: 0; border-radius: 10px; background: var(--tg-mel-f); color: var(--tg-mel-t); font-size: var(--f-apoio); line-height: 1.35; }
+.aviso.rede .ic-rede { margin-top: 0; }
+.selo-st.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ── Confirmações no mesmo balão (04/12): encaixes dos botões que agora abrem o balão padrão (components/Balao.js). */
+.vit-topo { flex-wrap: wrap; }
+.vit-x-form { display: contents; }
+.vit-x-form > .aviso { flex-basis: 100%; order: 5; margin: 0 0 8px; }
+.vit-x-form > fieldset { flex: none; }
+.balao label { display: block; font-size: var(--f-apoio); font-weight: 700; margin-bottom: 6px; text-align: left; }

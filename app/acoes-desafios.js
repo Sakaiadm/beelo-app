@@ -258,15 +258,18 @@ export async function desafioVisto(id) {
 // Vitrine: tirar/voltar um prêmio, acrescentar do banco ou um prêmio próprio.
 export async function alternarPremio(fd) {
   const supabase = await supabaseServer();
-  await supabase.from('ra_premios').update({ ativo: fd.get('ativo') === '1' }).eq('id', uuid(fd.get('id')));
+  // @cuidado devolve { erro } em português quando o banco recusa: a Vitrine mostra o aviso e volta a chave.
+  const { error } = await supabase.from('ra_premios').update({ ativo: fd.get('ativo') === '1' }).eq('id', uuid(fd.get('id')));
+  if (error) return erroDe(error);
   revalidatePath('/desafios/premios');
 }
 // @decisao 27/11 Thomas (prévia): "x" na Vitrine exclui o prêmio de vez. Pedidos já feitos guardam o nome (premio_id vira vazio) e a meta de quem juntava cai na sugestão do app.
 export async function excluirPremio(fd) {
   const supabase = await supabaseServer();
   const eu = await quemSou(supabase);
-  if (eu?.papel !== 'gestor') return;
-  await supabase.from('ra_premios').delete().eq('id', uuid(fd.get('id')));
+  if (eu?.papel !== 'gestor') return { erro: 'Só os responsáveis podem fazer isso' };
+  const { error } = await supabase.from('ra_premios').delete().eq('id', uuid(fd.get('id')));
+  if (error) return erroDe(error);
   revalidatePath('/desafios/premios');
 }
 export async function adicionarPremio(_, fd) {

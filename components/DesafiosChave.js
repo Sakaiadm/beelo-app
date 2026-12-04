@@ -7,12 +7,14 @@
 //           "Desligar os desafios" dos Ajustes; coluna ra_familias.desafios_beta). Nada é apagado.
 // @cuidado  Erros (sem internet, banco recusou, falta SQL) aparecem em português dentro do Form; a chave só muda se a ação deu certo
 //           (a tela é recarregada pelo servidor). Ligar já cria a vitrine padrão se estiver vazia (regra do ligarDesafios).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Form from './Form';
+import ConfirmarBotao from './ConfirmarBotao';
 import { ligarDesafios } from '@/app/acoes-desafios';
 
 export default function DesafiosChave({ ligado }) {
   const [info, setInfo] = useState(false);
+  const envio = useRef(null);
   return (
     <Form acao={ligarDesafios} className="card guia-chave">
       <div className="lin-chave" style={{ border: 0, padding: 0 }}>
@@ -23,7 +25,13 @@ export default function DesafiosChave({ ligado }) {
             style={{ marginLeft: 6, width: 20, height: 20, borderRadius: '50%', border: 0, background: 'var(--azul-claro, #e8f1fd)', color: 'var(--azul, #1a6fe0)', fontWeight: 800, fontSize: 12, cursor: 'pointer', padding: 0 }}>i</button>
           <small>{ligado ? 'Só você vê esta chave.' : 'Escondidos de todos.'}</small>
         </span>
-        <button className={`chave ${ligado ? 'on' : ''}`} role="switch" aria-checked={ligado} aria-label="Desafios, Mural e Vitrine (beta)" />
+        {ligado
+          /* @decisao 04/12 Thomas: desligar pergunta antes, com o mesmo balão e o mesmo texto dos Ajustes dos desafios. */
+          ? <ConfirmarBotao aoSim={() => envio.current?.click()} rotulo={null} classe="chave on" gatilho={{ role: 'switch', 'aria-checked': true, 'aria-label': 'Desafios, Mural e Vitrine (beta)' }}
+              icone="bloquear" titulo="Desligar os desafios?" pergunta="Os desafios somem das telas de todos. Nada se perde: ao ligar de novo, tudo volta como estava." sim="Sim, desligar" />
+          : <button className="chave" role="switch" aria-checked={false} aria-label="Desafios, Mural e Vitrine (beta)" />}
+        {/* botão escondido: é ele que envia o formulário quando a pessoa confirma no balão */}
+        <button ref={envio} hidden tabIndex={-1} aria-hidden="true" />
       </div>
       {info && (
         <p className="sub" role="note" style={{ fontSize: 'var(--f-apoio)', margin: '10px 0 0' }}>
