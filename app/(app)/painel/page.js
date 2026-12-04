@@ -198,10 +198,10 @@ export default async function Painel({ searchParams }) {
 
       {/* U30 e U31: os 4 números em 2 por 2, e cada um abre o que conta. */}
       <div className="kpis k4">
-        <a href="#hoje" className="kpi destaque"><small>Cumpridas hoje</small><strong>{kHoje.feitas} <span style={{ fontSize: 'var(--f-texto)' }}>de {kHoje.total}</span></strong></a>
-        <a href={atrasadas.length ? '#atrasadas' : '#hoje'} className="kpi"><small>Atrasadas hoje</small><strong style={{ color: atrasadas.length ? 'var(--erro)' : undefined }}>{atrasadas.length}</strong><em>{justif.length === 0 ? 'nada para avaliar' : justif.length === 1 ? '1 justificativa' : `${justif.length} justificativas`}</em></a>
-        <a href={nPedidos ? '#pedidos' : '#hoje'} className="kpi"><small>Pedidos aguardando</small><strong style={{ color: pend ? 'var(--aviso)' : undefined }}>{pend}</strong><em>adiamentos, justificativas e tela</em></a>
-        <Link prefetch={false} href="/relatorios?per=semana" className="kpi"><small>Semana</small><strong>{pctSem}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong>
+        <a href="#hoje" className="kpi destaque"><span className="kpi-ic" aria-hidden="true"><Icone nome="hoje" tam={19} /></span><small>Cumpridas hoje</small><strong>{kHoje.feitas} <span style={{ fontSize: 'var(--f-texto)' }}>de {kHoje.total}</span></strong></a>
+        <a href={atrasadas.length ? '#atrasadas' : '#hoje'} className={`kpi${atrasadas.length ? ' atr' : ''}`}><span className="kpi-ic vm" aria-hidden="true"><Icone nome="alerta" tam={19} /></span><small>Atrasadas hoje</small><strong style={{ color: atrasadas.length ? 'var(--erro)' : undefined }}>{atrasadas.length}</strong><em>{justif.length === 0 ? 'nada para avaliar' : justif.length === 1 ? '1 justificativa' : `${justif.length} justificativas`}</em></a>
+        <a href={nPedidos ? '#pedidos' : '#hoje'} className="kpi"><span className="kpi-ic mel" aria-hidden="true"><Icone nome="fala" tam={19} /></span><small>Pedidos aguardando</small><strong style={{ color: pend ? 'var(--aviso)' : undefined }}>{pend}</strong><em>adiamentos, justificativas e tela</em></a>
+        <Link prefetch={false} href="/relatorios?per=semana" className="kpi"><span className="kpi-ic" aria-hidden="true"><Icone nome="grafico" tam={19} /></span><small>Semana</small><strong>{pctSem}<span style={{ fontSize: 'var(--f-texto)' }}>%</span></strong>
           <div className="barra" style={{ marginTop: 10 }}><div style={{ width: `${pctSem}%` }} /></div></Link>
       </div>
 

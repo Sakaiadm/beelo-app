@@ -2,7 +2,7 @@
 // @arquivo  Tarefa.js: cartão de uma tarefa do dia: concluir, foto, adiar, justificar, conferir.
 // @tipo     componente
 // @decisao  Tarefa de chegada (especial = 'chegada', migração 0027): em vez da bolinha, um botão grande "Cheguei" (criança) ou "Tudo certo" (adolescente e adultos).
-// @usa      ./HorarioCampo, ./Icone, ./Form, ./Foto, app/acoes, lib/util, ./Motivos, ./Responder, lib/respostas, lib/fila, lib/festa, ./TelaForms
+// @usa      ./HorarioCampo, ./Icone, ./CatIcone, ./Form, ./Foto, app/acoes, lib/util, ./Motivos, ./Responder, lib/respostas, lib/fila, lib/festa, ./TelaForms
 // @usado-por app/(app)/agenda/page.js, app/(app)/hoje/page.js
 // @cuidado  é a peça mais usada do app; mexer aqui afeta Hoje, Agenda e Painel.
 // @decisao  03/12 Thomas (Agenda nova): com a prop `lembrar`, a tarefa atrasada de outra pessoa ganha o sininho laranja do Painel;
@@ -15,6 +15,7 @@ import Form from './Form';
 import Foto from './Foto';
 import { concluir, trocarFoto, cheguei, desfazer, justificar, pedirAdiamento, adiarLivre, definirHorario, conferir, lembrarTarefa } from '@/app/acoes';
 import { CORES_CAT, STATUS_TXT, hhmm, DIAS, diaSemana, addDias } from '@/lib/util';
+import CatIcone from '@/components/CatIcone';
 import Motivos from './Motivos';
 import Responder from './Responder';
 import { CONFERIR } from '@/lib/respostas';
@@ -110,6 +111,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
         ) : (
           <span className={`circulo${crianca ? ' grande' : ''}`}><Icone nome={ic} cor={cor} tam={crianca ? 40 : 26} rotulo={STATUS_TXT[st]} /></span>
         )}
+        <CatIcone cat={cat} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="tt">{oc.tarefa?.prioritaria && <span className="prio-ic" title="Prioritária"><Icone nome="bandeira" tam={15} cor="var(--prio)" rotulo="Prioritária" /></span>}{oc.tarefa?.titulo}</div>
           {(oc.tarefa?.especial === 'tela' || nomeMembro) && <div className="meta">{[oc.tarefa?.especial === 'tela' ? 'tempo de ontem' : '', nomeMembro || ''].filter(Boolean).join(' · ')}</div>}

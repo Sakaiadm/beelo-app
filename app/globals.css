@@ -1868,3 +1868,50 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .seg.pessoas, .agn .seg.pessoas { background: var(--nm-trilho); border: 0; border-radius: 14px; padding: 4px; gap: 4px; }
 .seg.pessoas > a:not(.on), .seg.pessoas > button:not(.on), .agn .seg.pessoas > a:not(.on) { background: var(--nm-casa); box-shadow: none; border-radius: 10px; }
 .seg.pessoas > .on { border-radius: 10px; }
+
+/* ═══ SEÇÃO: Padrão visual escolhido na prévia do Figma (03/12 Thomas: "pode atualizar tudo") ═══
+   @decisao escolha dele em https://claude.ai/artifact/CQAb7aS7bf8YxKUFCiyfrz : Cores e Sombras como estão;
+   Avisos "Com borda"; Transparência "Barra e topo" (com o azul perto do de antes); Ícones "Quadrado".
+   Vale no app todo, claro e escuro. Só desenho: nenhuma regra, dado ou texto de tela muda aqui. */
+
+/* ── Vidro na barra de cima: o mesmo degradê oficial, com um brilho bem leve no canto e os botões num quadradinho translúcido.
+   @cuidado Thomas pediu para NÃO clarear o azul: o brilho fica em 10%. */
+.topo { background: radial-gradient(60% 140% at 88% -30%, rgba(255,255,255,.1), transparent 60%), linear-gradient(100deg, #124A9E, #1a6fe0); }
+.topo .icone-btn { background: rgba(255,255,255,.1); }
+
+/* ── Vidro no menu de baixo (só celular): a barra fica solta, com cantos redondos, e o conteúdo passa desfocado por trás.
+   @cuidado o que fica preso acima do menu (.festa-msg, .lamp-fixa, .guia-balao) usa 80 a 84px: a barra solta tem que caber abaixo disso. */
+:root { --vd-fundo: rgba(255,255,255,.66); --vd-borda: rgba(255,255,255,.95); --vd-sombra: 0 12px 30px -14px rgba(19,60,130,.55); --vd-on: rgba(26,111,224,.12); --vd-solido: rgba(255,255,255,.96); }
+:root[data-theme="escuro"] { --vd-fundo: rgba(20,32,52,.66); --vd-borda: rgba(255,255,255,.14); --vd-sombra: 0 12px 30px -14px rgba(0,0,0,.9); --vd-on: rgba(91,155,255,.18); --vd-solido: rgba(27,42,69,.97); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) { --vd-fundo: rgba(20,32,52,.66); --vd-borda: rgba(255,255,255,.14); --vd-sombra: 0 12px 30px -14px rgba(0,0,0,.9); --vd-on: rgba(91,155,255,.18); --vd-solido: rgba(27,42,69,.97); } }
+@media (max-width: 760px) {
+  .navbaixo { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); padding: 5px 4px; border: 1px solid var(--vd-borda); border-radius: 20px; background: var(--vd-fundo); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: var(--vd-sombra); }
+  .navbaixo a { border-radius: 14px; }
+  .navbaixo a.ativo { background: var(--vd-on); }
+  main { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  /* Celular antigo sem desfoque: barra quase sólida, para o texto de trás não atrapalhar a leitura. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .navbaixo { background: var(--vd-solido); } }
+}
+
+/* ── Etiquetas com borda: fundo, letra e um contorno fino da mesma cor da letra, iguais em todas as telas.
+   @cuidado os números na barra dos nomes (.nn) continuam cheios, nas cores de antes (pedido do Thomas). */
+.selo-st, .tg.vm, .tg.vd, .tg.mel { box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 34%, transparent); }
+.tg.ideias-mais-n { box-shadow: none; }
+.atn2 .rw2 .tx small .etq-l { margin-left: 6px; padding: 1px 8px; vertical-align: 1px; }
+.kpi.atr { border-color: color-mix(in srgb, var(--erro) 40%, var(--cartao)); }
+
+/* ── Ícone da categoria num quadradinho (components/CatIcone.js) e ícone no canto dos cartões de número. */
+.cat-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; }
+/* Tela bem estreita: a tarefa já tem a bolinha de marcar e a setinha; o quadradinho sai para o título não espremer. */
+@media (max-width: 379px) { .tarefa .cat-ic { display: none; } }
+.kpi { position: relative; }
+.kpi .kpi-ic { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--tg-az-f); color: var(--tg-az-t); }
+.kpi .kpi-ic.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
+.kpi .kpi-ic.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+.kpi.destaque .kpi-ic { background: rgba(255,255,255,.22); color: #fff; }
+.kpi:has(> .kpi-ic) small { padding-right: 40px; }
+
+/* ── Abas de trás do cartão azul no claro: fundo um pouco mais escuro, para a letra branca ler melhor
+   (achado na bateria de testes de 03/12; no escuro o cabeçalho já é o azul mais fundo). */
+:root:not([data-theme="escuro"]) .atn2 .tabs2 button:not(.on), :root:not([data-theme="escuro"]) .agn .tabs2 a:not(.on) { background: rgba(10,50,120,.3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .atn2 .tabs2 button:not(.on), :root:not([data-theme="claro"]) .agn .tabs2 a:not(.on) { background: rgba(255,255,255,.14); } }
