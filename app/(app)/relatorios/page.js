@@ -1,6 +1,6 @@
 // @arquivo  page.js: relatórios por período, pessoa, categoria e situação, com gráfico e impressão.
 // @tipo     tela
-// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, components/Imprimir, components/Icone
+// @usa      banco ra_categorias, banco ra_adiamentos, lib/sessao, lib/jeito, lib/papeis, lib/relatorio, lib/tela, lib/util, lib/layout, components/Imprimir, components/Icone
 // @usado-por Next.js (rota /relatorios)
 import Icone from '@/components/Icone';
 import { exigirMembro } from '@/lib/sessao';
@@ -12,6 +12,7 @@ import TelaGrafico from '@/components/TelaGrafico';
 import Link from 'next/link';
 import { hojeISO, dataComAno, dataCurta, fmtMin, STATUS_TXT, CORES_VIVAS, inicioSemana, DIAS, hhmm, addDias } from '@/lib/util';
 import Imprimir from '@/components/Imprimir';
+import { layoutNovo } from '@/lib/layout';
 import SegRola from '@/components/SegRola';
 
 export const dynamic = 'force-dynamic';
@@ -93,11 +94,13 @@ export default async function Relatorios({ searchParams }) {
   const totalTela = (l) => { const t = telas[l.id] || []; return { t, prev: t.reduce((a, r) => a + (r.previsto?.min_total || 0), 0), real: t.reduce((a, r) => a + totalReal(r), 0), n: t.filter((r) => r.previsto).length || 1 }; };
   const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
+  // @decisao 03/12 Thomas (tela 5 da prévia aprovada): no layout novo, para os Responsáveis, Semana | Mês | Outro viram abas
+  // em pasta no cabeçalho azul e o "Exportar PDF" sobe para o cabeçalho. O layout Atual e a Evolução do Acompanhado ficam como eram.
+  const novo = gestor && await layoutNovo(s0.superAdmin);
+  const linksPer = PERS.map(([k, t]) => <Link prefetch={false} key={k} href={url({ per: k === 'livre' && f.per !== 'livre' ? 'livre' : k })} className={perAtual === k ? 'on' : ''} aria-current={perAtual === k ? 'page' : undefined}>{t}</Link>);
   const periodo = (
     <div className="nao-imprimir">
-      <div className="seg per-seg" role="navigation" aria-label="Período">
-        {PERS.map(([k, t]) => <Link prefetch={false} key={k} href={url({ per: k === 'livre' && f.per !== 'livre' ? 'livre' : k })} className={perAtual === k ? 'on' : ''} aria-current={perAtual === k ? 'page' : undefined}>{t}</Link>)}
-      </div>
+      {!novo && <div className="seg per-seg" role="navigation" aria-label="Período">{linksPer}</div>}
       {gestor && perAtual === 'livre' && (
         <form method="get" className="card filtros datas-livre">
           <input type="hidden" name="per" value="livre" />
@@ -114,7 +117,14 @@ export default async function Relatorios({ searchParams }) {
 
   return (
     <main>
-      <div className="cab"><div><h1 className="titulo">Relatórios</h1></div></div>
+      {novo ? (
+        <div className="hd4 atn2 agn">
+          <div className="hd2">
+            <div className="l3"><h1 style={{ marginRight: 'auto' }}>Relatórios</h1><span className="nao-imprimir"><Imprimir curto /></span></div>
+            <div className="tabs2 nao-imprimir" role="navigation" aria-label="Período">{linksPer}</div>
+          </div>
+        </div>
+      ) : <div className="cab"><div><h1 className="titulo">Relatórios</h1></div></div>}
       {periodo}
       <div className="nao-imprimir">
         <SegRola rotulo="Pessoa">
@@ -210,7 +220,7 @@ export default async function Relatorios({ searchParams }) {
       </details>
 
       {/* U48: exportar fica no fim, junto do que será impresso. */}
-      <div className="rel-fim nao-imprimir"><Imprimir /></div>
+      {!novo && <div className="rel-fim nao-imprimir"><Imprimir /></div>}
     </main>
   );
 }
