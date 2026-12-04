@@ -405,7 +405,7 @@ body:has(.progresso.on) main { opacity: .6; transition: opacity .15s .25s; }
 .link-teste:disabled { opacity: .5; cursor: default; }
 
 /* Cartão da tarefa (opção 48 A): resumo com selo e detalhes ao tocar na setinha */
-/* T23 (testes de 03/12): a etiqueta de estado "aviso" (Adiada, Justificada, Aguardando internet) herdava a margem de baixo da
+/* T23 (testes de 03/12): a etiqueta de estado "aviso" (Adiada, Justificada) herdava a margem de baixo da
    caixa de aviso (.aviso) e esticava as etiquetas vizinhas (37 contra 23 pontos). Sem margem e alinhadas pelo meio, todas ficam
    da mesma altura. O desenho das etiquetas não muda. */
 .tarefa .selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }

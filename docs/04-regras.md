@@ -120,7 +120,7 @@ Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz
 - **Chegada e tempo de tela não são concluídos como tarefa comum** (T27, SQL 0046): `ra_concluir2` recusa as duas. A chegada só fica pronta por `ra_cheguei` (botão "Cheguei" ou "Tudo certo") e a de tempo de tela quando o tempo é lançado. As telas nunca usaram esse caminho: nada muda para quem usa o app.
 - **Horário digitado errado** (T21): com um horário impossível (25:99), o seletor avisa e o botão "Pronto" fica travado até corrigir (`HoraSeletor.js`, `HorarioCampo.js`, `HoraIntervalo.js`).
 - **"Lembrado às 16h40"** (T22): a hora do lembrete é escrita do mesmo jeito na Agenda e no Painel (`horaCurtaDe` em `lib/util.js`).
-- **Etiquetas da tarefa com a mesma altura** (T23): a etiqueta amarela ("Adiada", "Justificada", "Aguardando internet") herdava a margem da caixa de aviso e esticava as vizinhas. Corrigido em `.selo-st` (`app/globals.css`); o desenho não muda.
+- **Etiquetas da tarefa com a mesma altura** (T23): a etiqueta amarela ("Adiada", "Justificada") herdava a margem da caixa de aviso e esticava as vizinhas. Corrigido em `.selo-st` (`app/globals.css`); o desenho não muda.
 
 ## Tempo de tela e relatórios (03/12, SQL 0047)
 @decisao 03/12 Thomas (testes do layout novo: T8, T10, D2, D11, D13).

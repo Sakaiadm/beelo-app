@@ -51,6 +51,8 @@ bash testes/bateria/h/bateria.sh 07b 12                                         
 SO=T04,T30 bash testes/bateria/h/r.sh e2e-04a-tarefas-criar.mjs                           # só alguns casos de um roteiro
 ```
 
+@cuidado `SO=` vale do roteiro 04a em diante. Os três primeiros (01, 02 e 03) rodam sempre inteiros, porque cada caso deles depende do anterior: para repetir um caso deles, rode a cadeia desde o 01.
+
 - **A ordem importa.** Os três primeiros criam a Família Teste Colmeia (Pai Teste, Mãe Teste, Lia criança, Caio adolescente, Vovó Nena "Outro", Bebê Sem Email), a Família Vizinha e o administrador de teste. Os outros usam essas pessoas e o que os anteriores deixaram.
 - **Um dia de teste por cadeia.** O relógio de teste começa sempre em quinta, 03/12/2026, 19:30 (Brasília) e só anda enquanto um roteiro roda. Para repetir do começo, use o `cadeia.sh` (ele recria o banco e volta o relógio).
 - **Uma bateria por vez.** As portas são fixas.
@@ -61,7 +63,7 @@ SO=T04,T30 bash testes/bateria/h/r.sh e2e-04a-tarefas-criar.mjs                 
 |---|---|---|
 | `e2e-01-cadastro.mjs` | Cadastro e login | 24 de 24 |
 | `e2e-02-pessoas.mjs` | Pessoas e convites | 34 de 35 |
-| `e2e-03-grupos.mjs` | Grupos e administrador (espera 31 s de propósito) | 25 de 27 |
+| `e2e-03-grupos.mjs` | Grupos e administrador (espera 31 s de propósito) | 26 de 27 |
 | `e2e-04a-tarefas-criar.mjs` | Tarefas: criar, editar, excluir | 24 de 25 |
 | `e2e-04b-tarefas-fazer.mjs` | Concluir, foto, conferir (cria as fotos de teste) | 22 de 22 |
 | `e2e-04c-tarefas-pedidos.mjs` | Adiar, justificar, horário | 21 de 22 |
@@ -70,12 +72,14 @@ SO=T04,T30 bash testes/bateria/h/r.sh e2e-04a-tarefas-criar.mjs                 
 | `e2e-06-cheguei.mjs` | Cheguei | 13 de 13 |
 | `prep` (`prep-desafios.mjs`) | Liga os desafios no grupo de teste (preparo, sem casos) | |
 | `e2e-07a-desafios.mjs` | Desafios, moedas, Vitrine, desejos | 17 de 17 |
-| `e2e-07b-relatorios-tela.mjs` | Relatórios e tempo de tela | NN de NN |
-| `e2e-12-toque-letras-esc.mjs` | Área de toque, letras em tela estreita, tecla Esc (só leitura) | NN de NN |
-| `e2e-09-seguranca.mjs` | Segurança (só na cópia local) | NN de NN |
-| `e2e-10-offline.mjs` | Sem internet e internet lenta | NN de NN |
+| `e2e-07b-relatorios-tela.mjs` | Relatórios e tempo de tela | 20 de 21 |
+| `e2e-12-toque-letras-esc.mjs` | Área de toque, letras em tela estreita, tecla Esc (só leitura) | 10 de 10 |
+| `e2e-09-seguranca.mjs` | Segurança (só na cópia local) | 17 de 17 |
+| `e2e-10-offline.mjs` | Sem internet e internet lenta | 6 de 6 |
 | `e2e-08-visual.mjs`, `08b`, `08c` | Passada visual: contraste, sobra de largura, toque, letras (só leitura) | medidas |
 | `e2e-11-botao-gira.mjs` | Tempo do botão (T4) | medida |
+
+Em 04/12/2026, com a main até o PR 163: **269 de 274** casos passam. Os 5 que faltam são os da tabela abaixo.
 
 Passada visual: `TEMA=claro|escuro AP=celular|pequeno|pc bash h/r.sh e2e-08-visual.mjs`, depois `node h/analise-visual.mjs tudo`.
 
@@ -94,7 +98,7 @@ São itens do relatório que ainda esperam a prévia e a aprovação do Thomas. 
 
 - Mudou só código: `bash testes/bateria/reconstruir.sh`.
 - Mudou o banco (migração nova): `bash testes/bateria/reconstruir.sh banco` e rode a cadeia do começo.
-- Teste só o que mudou. A cadeia inteira leva uns 25 minutos.
+- Teste só o que mudou. A cadeia inteira leva uns 20 minutos.
 - Antes de compilar, rode `bash testes/bateria/conferir-nomes.sh`: ele acha nome usado sem existir (variável esquecida), que a compilação não acusa. Em 04/12 a tela de Relatórios quebrou assim.
 
 @cuidado O `montar-ambiente.sh` e o `reconstruir.sh` compilam o app com o endereço e a chave **de teste** dentro da pasta `.next` do repositório. Um `npm run build` comum desfaz isso: depois dele, rode o `reconstruir.sh` de novo antes de testar. Na VPS isso não tem efeito, porque o `deploy/instalar.sh` compila de novo.

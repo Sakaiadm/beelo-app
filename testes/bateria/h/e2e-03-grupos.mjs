@@ -5,7 +5,7 @@
 // Roteiro 3: grupos e administrador geral: Meu grupo, trocar responsável, áreas só do administrador,
 // criar grupo pelo administrador, desativar/reativar grupo, seletor de layout, apagar grupo.
 import { APP, abrir, caso, nota, conferir, igual, sql, um, ultimoLink, foto, texto, definirSuite, fechar, dormir,
-  emailsPara, erroForm, okForm, chave, salvarEstado, estadoDe, entrarPelaTela, W, H, emailsEnviados } from './lib/t.mjs';
+  emailsPara, erroForm, okForm, chave, simDoBalao, salvarEstado, estadoDe, entrarPelaTela, W, H, emailsEnviados } from './lib/t.mjs';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 
@@ -47,21 +47,28 @@ await caso('G12', 'Meu grupo: nome vazio não salva', async () => {
   conferir(await page.locator('.acoes button.btn.peq:has-text("Salvar")').isDisabled(), 'Salvar liberado com nome vazio');
 });
 
-await caso('G13', 'Trocar responsável: escolher a Mãe mostra "Responsável trocado." e o grupo passa a mostrar a Mãe', async () => {
+await caso('G13', 'Trocar responsável: escolher a Mãe pergunta antes, e o grupo passa a mostrar a Mãe como "atual"', async () => {
   await page.goto(`${APP}/config/familias/${fam.id}`);
   await page.click('button.link-btn:has-text("Trocar")');
   const folha = page.locator('.folha[role=dialog]');
   await folha.waitFor();
   await foto(page, '03/trocar-responsavel', { inteira: false });
   await folha.locator('button.cartao-l', { hasText: 'Mãe Teste' }).click();
-  await folha.locator('.aviso.ok').first().waitFor();
+  // Desde 04/12 trocar o Responsável pergunta antes, no balão padrão ("Trocar o responsável?").
+  await page.locator('.balao:has-text("Trocar o responsável?")').waitFor();
+  await foto(page, '03/trocar-responsavel-balao', { inteira: false });
+  conferir(await simDoBalao(page), 'sem o botão de confirmar no balão');
+  // Entre pessoas que já estão no grupo não aparece mais o texto "Responsável trocado.": a marca "atual" muda de linha.
+  await folha.locator('.cartao-l', { hasText: 'Mãe Teste' }).locator('.pilula:has-text("atual")').waitFor();
   const mae = await um(`select id from ra_membros where nome='Mãe Teste'`);
   igual((await um(`select responsavel_id from ra_familias where id=$1`, [fam.id])).responsavel_id, mae.id, 'responsável no banco');
   // volta para o Pai
   await page.goto(`${APP}/config/familias/${fam.id}`);
   await page.click('button.link-btn:has-text("Trocar")');
   await page.locator('.folha button.cartao-l', { hasText: 'Pai Teste' }).click();
-  await page.locator('.folha .aviso.ok').first().waitFor();
+  conferir(await simDoBalao(page, 4000), 'sem o botão de confirmar no balão (volta para o Pai)');
+  await page.locator('.folha .cartao-l', { hasText: 'Pai Teste' }).locator('.pilula:has-text("atual")').waitFor();
+  igual((await um(`select responsavel_id from ra_familias where id=$1`, [fam.id])).responsavel_id, (await um(`select id from ra_membros where nome='Pai Teste'`)).id, 'responsável de volta para o Pai no banco');
 });
 
 await caso('G14', 'Responsável comum não abre as áreas do administrador (Grupos, Novo grupo, Relatos, Contas) nem o grupo de outra família', async () => {

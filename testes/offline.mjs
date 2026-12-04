@@ -59,7 +59,7 @@ await caso('Abrir pelo ícone sem internet mostra a última tela e a faixa "Sem 
   await p.goto(BASE + '/', { waitUntil: 'load' }).catch(() => {});
   await p.waitForTimeout(5000);
   await semIngles(p);
-  await p.getByText('Sem internet', { exact: true }).first().waitFor({ timeout: 3000 });
+  await p.getByText('Sem internet.', { exact: true }).first().waitFor({ timeout: 3000 });
   if (!(await p.getByText('Estudar 1h').count())) throw new Error('não mostrou as tarefas');
   await tela(p, '1-abrir-sem-internet');
 });
@@ -71,8 +71,8 @@ await caso('Concluir sem internet guarda no aparelho e envia quando volta', asyn
   await p.goto(BASE + '/hoje', { waitUntil: 'load' }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Concluir Estudar 1h', exact: true }).first().click();
-  await p.getByText('Aguardando internet').first().waitFor({ timeout: 4000 });
-  await p.getByText('1 ação está guardada no aparelho').waitFor({ timeout: 4000 });
+  await p.getByText('Vai enviar', { exact: true }).first().waitFor({ timeout: 4000 });
+  await p.getByText('1 ação guardada: enviamos quando voltar.').waitFor({ timeout: 4000 }); // texto curto da faixa nova (04/12)
   await semIngles(p);
   await tela(p, '2-concluir-sem-internet');
   if ((await lerLog()).length) throw new Error('enviou sem internet?');
@@ -90,12 +90,12 @@ await caso('Concluir e desfazer sem internet se anulam (nada é enviado)', async
   await p.goto(BASE + '/hoje', { waitUntil: 'load' }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Concluir Estudar 1h', exact: true }).first().click();
-  await p.getByText('Aguardando internet').first().waitFor({ timeout: 4000 });
+  await p.getByText('Vai enviar', { exact: true }).first().waitFor({ timeout: 4000 });
   // @cuidado  No cartão de hoje o "Desfazer" fica dentro dos detalhes da tarefa.
   await p.getByRole('button', { name: 'Ver detalhes de Estudar 1h' }).first().click();
   await p.getByRole('button', { name: 'Desfazer', exact: true }).first().click();
   await p.waitForTimeout(800);
-  if (await p.getByText('Aguardando internet').count()) throw new Error('selo continuou');
+  if (await p.getByText('Vai enviar', { exact: true }).count()) throw new Error('selo continuou');
   await ctx.setOffline(false); await p.waitForTimeout(6000);
   if ((await lerLog()).length) throw new Error('enviou algo');
 });
@@ -138,7 +138,7 @@ await caso('Trocar de tela sem internet (Agenda já aberta antes) mostra a cópi
   await p.waitForTimeout(4000);
   await semIngles(p);
   if (!/\/agenda/.test(p.url())) throw new Error('não abriu a agenda: ' + p.url());
-  await p.getByText('Sem internet', { exact: true }).first().waitFor({ timeout: 3000 });
+  await p.getByText('Sem internet.', { exact: true }).first().waitFor({ timeout: 3000 });
 });
 
 await caso('Internet cai com o app aberto (falha de rede no envio): guarda e não quebra a tela', async (ctx, erros) => {
@@ -146,7 +146,7 @@ await caso('Internet cai com o app aberto (falha de rede no envio): guarda e nã
   await p.goto(BASE + '/hoje', { waitUntil: 'networkidle' });
   await ctx.route('**/*', (r) => (r.request().method() === 'POST' ? r.abort('internetdisconnected') : r.continue()));
   await p.getByRole('button', { name: 'Concluir Estudar 1h', exact: true }).first().click();
-  await p.getByText('Aguardando internet').first().waitFor({ timeout: 6000 });
+  await p.getByText('Vai enviar', { exact: true }).first().waitFor({ timeout: 6000 });
   await semIngles(p);
   await ctx.unroute('**/*');
   await p.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -205,7 +205,7 @@ await caso('Mensagem do próprio app (conflito) aparece clara ao enviar o que es
   await p.goto(BASE + '/hoje', { waitUntil: 'load' }).catch(() => {});
   await p.waitForTimeout(2500);
   await p.getByRole('button', { name: 'Concluir Estudar 1h', exact: true }).first().click();
-  await p.getByText('Aguardando internet').first().waitFor({ timeout: 4000 });
+  await p.getByText('Vai enviar', { exact: true }).first().waitFor({ timeout: 4000 });
   await falha('?rpc=ra_concluir2&code=400&msg=Justifique%20o%20atraso%20antes%20de%20concluir');
   await ctx.setOffline(false);
   await p.getByText('Não deu para enviar Concluir “Estudar 1h”: Justifique o atraso antes de concluir.').waitFor({ timeout: 15000 });
@@ -249,6 +249,8 @@ await caso('Entrar sem internet: explica em vez de "Google não ativado"', async
   await ctx.clearCookies();
   const p = await nova(ctx, erros);
   await p.goto(BASE + '/login', { waitUntil: 'networkidle' });
+  // Desde 04/12 a tela Entrar abre na aba Google; o campo de e-mail fica na aba "Link por e-mail".
+  await p.getByRole('tab', { name: 'Link por e-mail' }).click();
   await ctx.setOffline(true);
   await p.locator('#email').fill('a@b.com');
   await p.getByRole('button', { name: /Receber link/ }).click();

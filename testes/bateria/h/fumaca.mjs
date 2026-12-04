@@ -38,7 +38,8 @@ await tenta('navegador abre a tela de entrada', async () => {
   const { ctx, page } = await t.abrir({ etiqueta: 'fumaca' });
   await page.goto(`${t.APP}/login`); await page.waitForLoadState('networkidle').catch(() => {});
   const txt = await t.texto(page); await ctx.close();
-  return [/Receber link de entrada por e-mail/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 70)];
+  // A tela Entrar abre na aba "Google" (a do e-mail é a segunda aba).
+  return [/Entrar com Google/.test(txt) && /Link por e-mail/.test(txt), txt.replace(/\s+/g, ' ').slice(0, 70)];
 });
 console.log(falhas ? `\n${falhas} conferência(s) falharam` : '\nambiente pronto');
 await t.fechar();

@@ -214,7 +214,7 @@ const donoComp = () => sql(`select m.nome from ra_push_inscricoes i join ra_memb
 async function sairPeloMenu(x) {
   await x.page.locator('button:has(.usuario-nome)').click();
   await x.page.locator('.usuario-menu button.sair').click();
-  await x.page.locator('.usuario-menu .sair-conf button:has-text("Sim, sair")').click();
+  await x.page.locator('.balao button:has-text("Sim, sair")').click();
   await x.page.waitForURL((u) => u.pathname === '/login', { timeout: 15000 });
 }
 await c('B08', 'Celular compartilhado: a Mãe liga os avisos neste aparelho pela tela "Meu perfil" e o aviso dela chega nele', async () => {

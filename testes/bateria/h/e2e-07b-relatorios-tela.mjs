@@ -157,7 +157,7 @@ await c('R05', 'Acompanhada (Lia) vê só a própria "Minha evolução"; forçar
   const m2 = tx2.match(/(\d+) tarefas? feitas? de (\d+)/);
   igual([+m2[1], +m2[2]], [e.feitas, e.validas], 'com ?m=Caio continua mostrando só a Lia');
   conferir(!/Caio/.test(tx2), 'aparece o nome do Caio na evolução da Lia');
-  const filtros = await lia.page.locator('#st, #cat, button:has-text("Exportar PDF")').count();
+  const filtros = await lia.page.locator('#st, #cat, button.pdf3, button:has-text("Exportar PDF")').count();
   igual(filtros, 0, 'filtros e exportar na tela da criança');
   return `"${tx.replace(/\s+/g, ' ').slice(0, 230)}"`;
 });
@@ -199,10 +199,11 @@ await c('R07', 'Vovó (pessoa "Outro") com a permissão "ver relatórios" vê os
 });
 
 telaAtual = pai.page;
-await c('R08', '"Exportar PDF" chama a impressão; na versão impressa somem menu, filtros e botões', async () => {
+await c('R08', 'O botão "PDF" chama a impressão; na versão impressa somem menu, filtros e botões', async () => {
   await ir(pai, '/relatorios');
   await pai.page.evaluate(() => { window.__imprimiu = 0; window.print = () => { window.__imprimiu++; }; });
-  await pai.page.locator('button:has-text("Exportar PDF")').click();
+  // Desde 04/12 (layout novo dos Relatórios) o botão fica no cabeçalho azul e se chama só "PDF". No layout Atual é "Exportar PDF".
+  await pai.page.locator('button.pdf3, button:has-text("Exportar PDF")').first().click();
   await pai.page.waitForTimeout(800);
   igual(await pai.page.evaluate(() => window.__imprimiu), 1, 'chamadas de impressão');
   await pai.page.emulateMedia({ media: 'print' });

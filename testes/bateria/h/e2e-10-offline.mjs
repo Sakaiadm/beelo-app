@@ -42,16 +42,17 @@ await c('O01', 'Sem internet: concluir e desfazer se anulam (nada é enviado qua
   await preparar(); conferir((await oc('Offline A'))?.status === 'pendente', 'cenário: A deveria estar pendente');
   await caio.ctx.setOffline(true);
   await p.locator('button[aria-label="Concluir Offline A"]').click();
-  await cartao('Offline A').getByText('Aguardando internet').waitFor({ timeout: 6000 });
+  await cartao('Offline A').getByText('Vai enviar').waitFor({ timeout: 6000 });
   const corpo = await t.texto(p);
-  conferir(/guardada no aparelho/.test(corpo), 'não avisou que a ação ficou guardada: ' + corpo.slice(0, 200));
+  // A faixa mel diz: "Sem internet. 1 ação guardada: enviamos quando voltar." (tela 23 da prévia, 04/12).
+  conferir(/1 ação guardada/.test(corpo), 'não avisou que a ação ficou guardada: ' + corpo.slice(0, 200));
   await foto(p, '10/O01-aguardando', { inteira: false });
   // Desfazer fica dentro dos detalhes do cartão
   let des = cartao('Offline A').locator('button', { hasText: /^Desfazer$/ });
   if (!(await des.count()) || !(await des.first().isVisible())) { await cartao('Offline A').locator('button.abre').first().click(); await p.waitForTimeout(400); des = cartao('Offline A').locator('button', { hasText: /^Desfazer$/ }); }
   conferir(await des.count(), 'não há botão Desfazer para a ação guardada (nem dentro dos detalhes)');
   await des.first().click(); await p.waitForTimeout(900);
-  conferir(!(await cartao('Offline A').getByText('Aguardando internet').count()), 'o selo "Aguardando internet" continuou depois de desfazer');
+  conferir(!(await cartao('Offline A').getByText('Vai enviar').count()), 'o selo "Vai enviar" continuou depois de desfazer');
   await caio.ctx.setOffline(false); await dormir(7000);
   const d = await oc('Offline A');
   conferir(d.status === 'pendente' && !d.concluida_em, `algo foi enviado: status ${d.status}`);
@@ -61,7 +62,7 @@ await c('O02', 'Sem internet: tarefa concluída fica guardada e é enviada sozin
   await preparar();
   await caio.ctx.setOffline(true);
   await p.locator('button[aria-label="Concluir Offline B"]').click();
-  await cartao('Offline B').getByText('Aguardando internet').waitFor({ timeout: 6000 });
+  await cartao('Offline B').getByText('Vai enviar').waitFor({ timeout: 6000 });
   conferir((await oc('Offline B')).status === 'pendente', 'foi enviada mesmo sem internet?');
   await caio.ctx.setOffline(false);
   let d; const t0 = Date.now();
@@ -69,7 +70,7 @@ await c('O02', 'Sem internet: tarefa concluída fica guardada e é enviada sozin
   conferir(d.concluida_em, 'não foi enviada em 30 s depois de a internet voltar');
   nota('O02t', 'Tempo até a ação guardada chegar ao banco depois de a internet voltar', `${Math.round((Date.now() - t0) / 1000)} s`);
   await p.waitForTimeout(1500);
-  conferir(!(await cartao('Offline B').getByText('Aguardando internet').count()), 'o selo "Aguardando internet" não saiu depois do envio');
+  conferir(!(await cartao('Offline B').getByText('Vai enviar').count()), 'o selo "Vai enviar" não saiu depois do envio');
 });
 
 await c('O03', 'Sem internet: justificativa (motivo pronto) não se perde e chega aos Responsáveis depois', async () => {
@@ -84,7 +85,7 @@ await c('O03', 'Sem internet: justificativa (motivo pronto) não se perde e cheg
   await car.locator('button', { hasText: 'Enviar justificativa' }).click();
   await p.waitForTimeout(1200);
   const txt = await t.texto(p);
-  conferir(/Aguardando internet|guardada no aparelho/.test(txt), 'não mostrou que a justificativa ficou guardada: ' + txt.slice(0, 260));
+  conferir(/Vai enviar|ação guardada|Salvo no aparelho/.test(txt), 'não mostrou que a justificativa ficou guardada: ' + txt.slice(0, 260));
   await foto(p, '10/O03-justificativa-guardada', { inteira: false });
   await caio.ctx.setOffline(false);
   let d; for (let i = 0; i < 30; i++) { d = await oc('Offline C'); if (d.justificativa) break; await dormir(1000); }

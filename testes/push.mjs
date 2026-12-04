@@ -87,9 +87,11 @@ await ctx.addCookies([{ name: 'sb-127-auth-token', value: sess('tok-pai'), url: 
 const page = await ctx.newPage();
 const erros = []; page.on('pageerror', (e) => erros.push(e.message));
 await page.goto(BASE + '/perfil', { waitUntil: 'networkidle' });
-await page.getByRole('button', { name: 'Ativar avisos neste aparelho' }).waitFor({ timeout: 4000 }).catch(() => {});
-ok(await page.getByText('Avisos no celular').count() > 0, 'B1 Tela "Avisos no celular" aparece no perfil');
-ok(await page.getByRole('button', { name: 'Ativar avisos neste aparelho' }).count() === 1 || await page.getByText('ainda não foram ligados no servidor').count() === 1, 'B2 Mostra o botão de ativar (ou avisa que o servidor ainda não tem as chaves)');
+// O cartão "Avisos" do perfil tem a chave "Receber avisos neste aparelho" (antes era o botão "Ativar avisos neste aparelho").
+const chaveAvisos = page.getByRole('switch', { name: 'Receber avisos neste aparelho' });
+await chaveAvisos.or(page.getByText('ainda não foram ligados no servidor')).first().waitFor({ timeout: 4000 }).catch(() => {});
+ok(await page.getByRole('heading', { name: 'Avisos', exact: true }).count() > 0, 'B1 Cartão "Avisos" aparece no perfil');
+ok(await chaveAvisos.count() === 1 || await page.getByText('ainda não foram ligados no servidor').count() === 1, 'B2 Mostra a chave "Receber avisos neste aparelho" (ou avisa que o servidor ainda não tem as chaves)');
 const man = await (await page.request.get(BASE + '/manifest.json')).json();
 const imgs = await Promise.all(['/icone-192.png', '/icone-512.png', '/apple-touch-icon.png'].map(async (u) => (await page.request.get(BASE + u)).status()));
 ok(man.display === 'standalone' && man.icons.some((i) => i.sizes === '512x512' && i.type === 'image/png') && imgs.every((s) => s === 200), 'B3 App instalável: manifesto e ícones PNG no ar', JSON.stringify(imgs));

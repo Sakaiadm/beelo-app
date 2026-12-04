@@ -239,12 +239,12 @@ await c('F15', 'Lia toca numa tarefa de amanhã na Agenda: o app explica que só
   return av;
 });
 
-await c('F16', 'Lia sem internet: conclui mesmo assim, fica "Aguardando internet" e envia sozinho quando a conexão volta', async () => {
+await c('F16', 'Lia sem internet: conclui mesmo assim, fica "Vai enviar" e envia sozinho quando a conexão volta', async () => {
   await lia.page.goto(`${APP}/hoje`); await lia.page.waitForLoadState('networkidle');
   await lia.ctx.setOffline(true);
   const k = cartao(lia.page, 'Dar comida ao gato');
   await k.locator('button.circulo').click();
-  await lia.page.waitForFunction(() => /Aguardando internet/.test(document.body.innerText), null, { timeout: 10000 });
+  await lia.page.waitForFunction(() => /Vai enviar/.test(document.body.innerText), null, { timeout: 10000 });
   await foto(lia.page, '04b/F16-sem-internet');
   const corpo = await texto(lia.page, 'body');
   igual((await oc('Dar comida ao gato')).status, 'pendente', 'banco enquanto está sem internet');

@@ -4,7 +4,7 @@
 // @usado-por h/r.sh, h/bateria.sh e h/cadeia.sh
 // Roteiro 1: cadastro e login pela tela de verdade (link por e-mail), criar grupo, aceite dos termos, sair.
 import fs from 'node:fs';
-import { APP, API, abrir, caso, nota, conferir, igual, sql, um, entrarPelaTela, ultimoLink, correio, foto, texto, assentar, definirSuite, fechar, dormir, estadoDe } from './lib/t.mjs';
+import { APP, API, abrir, caso, nota, conferir, igual, sql, um, entrarPelaTela, abaEmail, ultimoLink, correio, foto, texto, assentar, definirSuite, fechar, dormir, estadoDe } from './lib/t.mjs';
 
 definirSuite('01-cadastro-login');
 const PAI = 'pai.teste@beelo.test';
@@ -20,10 +20,16 @@ await caso('L01', 'Sem login, abrir o app leva para a tela Entrar', async () => 
   conferir(await page.locator('h2:has-text("Entrar")').count() === 1, 'sem título Entrar');
   await foto(page, '01/login-claro');
 });
-await caso('L02', 'Tela Entrar: logo, slogan, botão Google, campo de e-mail, links de Privacidade e Termos', async () => {
-  for (const t of ['Entrar com Google', 'Receber link de entrada por e-mail', 'Você não precisa de senha.', 'Privacidade', 'Termos de uso', 'Relatar um problema', 'Versão beta']) conferir(await page.getByText(t, { exact: false }).count() > 0, `faltou "${t}"`);
+await caso('L02', 'Tela Entrar: logo, slogan, abas Google e Link por e-mail, botão Google, campo de e-mail, links de Privacidade e Termos', async () => {
+  // Abre na aba "Google"; o campo do e-mail fica na aba "Link por e-mail".
+  for (const t of ['Entrar com Google', 'Você não precisa de senha.', 'Privacidade', 'Termos de uso', 'Relatar um problema', 'Versão beta']) conferir(await page.getByText(t, { exact: false }).count() > 0, `faltou "${t}"`);
+  igual(await page.getByRole('tab').allTextContents(), ['Google', 'Link por e-mail'], 'abas da tela Entrar');
   conferir(await page.locator('img[alt="beelo"]').count() >= 1, 'sem logo');
-  const corpo = await texto(page);
+  const comGoogle = await texto(page);
+  await abaEmail(page);
+  for (const t of ['Receber link de entrada por e-mail', 'Chega um link no e-mail']) conferir(await page.getByText(t, { exact: false }).count() > 0, `faltou "${t}" na aba do e-mail`);
+  await foto(page, '01/login-aba-email');
+  const corpo = comGoogle + ' ' + await texto(page);
   conferir(!/rotina ativa/i.test(corpo), 'aparece "Rotina Ativa"');
 });
 await caso('L03', 'Páginas públicas abrem sem login: Privacidade, Termos, Consentimento, Manual', async () => {
@@ -39,6 +45,7 @@ await caso('L03', 'Páginas públicas abrem sem login: Privacidade, Termos, Cons
 });
 await caso('L04', 'E-mail vazio não envia (campo obrigatório)', async () => {
   await page.goto(`${APP}/login`);
+  await abaEmail(page);
   await page.click('button:has-text("Receber link de entrada por e-mail")');
   await page.waitForTimeout(400);
   conferir(await page.getByText('Abra seu e-mail').count() === 0, 'enviou com e-mail vazio');
@@ -171,14 +178,19 @@ await caso('S01', 'Menu do usuário abre com Meu perfil, Ajuda, Reportar, Modo e
   await foto(page, '01/menu-usuario', { inteira: false });
 });
 await caso('S02', 'Sair pergunta antes; "Cancelar" mantém logado', async () => {
+  // Desde 04/12 o Sair pergunta no balão padrão das confirmações (o menu fecha e o balão abre por cima).
   await page.click('.usuario-menu button.sair');
-  await page.waitForSelector('text=Sair do beelo neste aparelho?');
-  await page.click('.sair-conf button:has-text("Cancelar")');
-  conferir(await page.getByText('Sair do beelo neste aparelho?').count() === 0, 'pergunta continua');
+  await page.waitForSelector('.balao:has-text("Sair do beelo?")');
+  await foto(page, '01/sair-balao', { inteira: false });
+  await page.click('.balao button:has-text("Cancelar")');
+  await page.waitForTimeout(400);
+  conferir(await page.locator('.balao').count() === 0, 'pergunta continua');
+  conferir(!page.url().includes('/login'), 'saiu mesmo com Cancelar');
 });
 await caso('S03', '"Sim, sair" volta para Entrar e o Painel passa a pedir login', async () => {
+  await page.click('button.usuario-btn');
   await page.click('.usuario-menu button.sair');
-  await page.click('.sair-conf button:has-text("Sim, sair")');
+  await page.click('.balao button:has-text("Sim, sair")');
   await page.waitForURL(/\/login/);
   await page.goto(`${APP}/painel`);
   await page.waitForURL(/\/login/);

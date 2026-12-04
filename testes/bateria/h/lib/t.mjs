@@ -131,9 +131,20 @@ export async function abrir({ sessao, tema = 'claro', aparelho = CELULAR, etique
   page.on('response', (r) => { if (r.status() >= 400 && !/favicon/.test(r.url())) anotar('http', `${r.status()} ${r.request().method()} ${r.url()}`); });
   return { ctx, page };
 }
+// @cuidado  Desde 04/12 a tela Entrar tem duas abas: "Google" (a que abre) e "Link por e-mail". O campo do e-mail só existe
+//           na segunda. Quem chega por convite, com e-mail no endereço ou com link vencido já cai nela.
+//           O toque na aba é repetido porque, logo que a tela abre, ela ainda pode não responder ao toque.
+export async function abaEmail(page) {
+  for (let i = 0; i < 24 && !(await page.locator('#email').count()); i++) {
+    await page.getByRole('tab', { name: 'Link por e-mail' }).click({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(250);
+  }
+  await page.waitForSelector('#email');
+}
 // Entrar pela tela de verdade: digita o e-mail, pede o link e abre o link "do e-mail".
 export async function entrarPelaTela(page, email) {
   await page.goto(`${APP}/login`);
+  await abaEmail(page);
   await page.fill('#email', email);
   await page.click('button:has-text("Receber link de entrada por e-mail")');
   await page.waitForSelector('text=Abra seu e-mail');
@@ -184,11 +195,20 @@ export const ultimoConvite = (email) => { const t = emailsPara(email); return t.
 // ───────── atalhos de tela ─────────
 export const erroForm = async (page, ms = 8000) => { const l = page.locator('.aviso.erro[role=alert]').first(); await l.waitFor({ timeout: ms }); return (await l.innerText()).trim(); };
 export const okForm = async (page, ms = 8000) => { const l = page.locator('.aviso.ok[role=status]').first(); await l.waitFor({ timeout: ms }); return (await l.innerText()).trim(); };
+// @cuidado  Desde 04/12 desligar algumas chaves pergunta antes, no balão padrão das confirmações (ex.: "Tirar o acesso?").
+//           Quando o balão aparece, o atalho confirma no botão vermelho ("Sim, ...").
+export async function simDoBalao(page, ms = 800) {
+  const sim = page.locator('.balao button.btn.perigo').first();
+  if (!(await sim.waitFor({ state: 'visible', timeout: ms }).then(() => true).catch(() => false))) return false;
+  await sim.click();
+  await page.locator('.balao').first().waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
+  return true;
+}
 export async function chave(page, rotulo, ligar) {
-  const c = page.locator(`[role=switch][aria-label="${rotulo}"]`).first();
-  await c.waitFor();
-  if (((await c.getAttribute('aria-checked')) === 'true') !== ligar) await c.click();
-  return (await c.getAttribute('aria-checked')) === 'true';
+  const c = () => page.locator(`[role=switch][aria-label="${rotulo}"]`).first();
+  await c().waitFor();
+  if (((await c().getAttribute('aria-checked')) === 'true') !== ligar) { await c().click(); await simDoBalao(page); }
+  return (await c().getAttribute('aria-checked')) === 'true';
 }
 export const salvarEstado = async (ctx, nome) => { const arq = `${W}/run/estados/${nome}.json`; await ctx.storageState({ path: arq }); return arq; };
 export const estadoDe = (nome) => `${W}/run/estados/${nome}.json`;
@@ -208,7 +228,7 @@ export async function entrarComoConvidado(page, email, { aceitar = true } = {}) 
   const c = ultimoConvite(email);
   if (!c?.link) throw new Error('sem e-mail de convite para ' + email);
   await page.goto(c.link);
-  await page.waitForSelector('#email');
+  await abaEmail(page);
   const banner = await texto(page);
   await page.click('button:has-text("Receber link de entrada por e-mail")');
   await page.waitForSelector('text=Abra seu e-mail');
