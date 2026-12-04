@@ -200,7 +200,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
           <div className="folha-in">
             <div className="folha-cab"><button type="button" className="folha-volta" aria-label="Voltar" onClick={() => setFolha(null)}><Icone nome="esq" tam={26} /></button><h2>Sugestões</h2></div>
             <div className="grade-cat" role="group" aria-label="Categoria">
-              {catsSug.map((c) => { const k = corCat(categorias.find((x) => x.nome === c)); return <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><span className="cat-ic" style={{ background: k[0], color: k[1] }}><Icone nome={c === SUAS ? 'estrela' : (ICONE_CAT[c] || 'etiqueta')} tam={22} larg={1.8} /></span><span>{c}</span></button>; })}
+              {catsSug.map((c) => { const k = corCat(categorias.find((x) => x.nome === c)); return <button key={c} type="button" className={fCat === c ? 'on' : ''} aria-pressed={fCat === c} onClick={() => setFCat(c)}><span className={`cat-ic${c === SUAS ? ' estrela-ic' : ''}`} style={c === SUAS ? { background: '#FFF6DC', color: '#F5B82E' } : { background: k[0], color: k[1] }}><Icone nome={c === SUAS ? 'estrela' : (ICONE_CAT[c] || 'etiqueta')} tam={22} larg={1.8} /></span><span>{c}</span></button>; })}
             </div>
             {fCat !== SUAS && <div className="seg ajusta" role="group" aria-label="Idade">
               <button type="button" className={fIdade === '' ? 'on' : ''} aria-pressed={fIdade === ''} onClick={() => setFIdade('')}>Todas</button>

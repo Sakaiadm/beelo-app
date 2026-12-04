@@ -1803,6 +1803,8 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .tarefa .meta { font-size: var(--f-etq); margin-top: 0; }
 .agn .tarefa .selos { margin-top: 2px; gap: 4px; }
 /* 04/12 (Thomas, prévia A): botão "+" redondo ao lado de cada linha de Cadastros */
+/* 04/12 (Thomas): a estrela de Suas tarefas fica amarela (mel) e preenchida. */
+.cat-ic.estrela-ic svg { fill: #F5B82E; }
 .cartao-l.duplo .mais-redondo { margin-right: 4px; }
 .cartao-l.duplo > .seta { padding: 0 14px 0 4px; }
 .mais-redondo { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--azul-claro); color: var(--azul); display: inline-flex; align-items: center; justify-content: center; flex: none; text-decoration: none; cursor: pointer; }
