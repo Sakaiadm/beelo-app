@@ -1,9 +1,11 @@
 'use client';
 // @arquivo  TelaErro.js: tela de erro amigável com tentar de novo.
 // @tipo     componente
+// @usa      components/Vazio (hexágono com ícone, telas 22 e 23 da prévia aprovada em 03/12)
 // @usado-por app/error.js, app/global-error.js, app/not-found.js
 import { startTransition, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Vazio from './Vazio';
 
 // Tela de erro do app, em português, no lugar da tela branca ou de mensagens em inglês.
 // Sem internet: explica e tenta de novo sozinha quando a conexão volta.
@@ -27,13 +29,11 @@ export default function TelaErro({ reset, tipo }) {
       : ['Algo não deu certo', 'Não foi possível abrir esta tela agora. Isso costuma ser passageiro. Toque em Tentar de novo. Se continuar, feche o app e abra de novo daqui a alguns minutos.'];
   return (
     <main className="estreito" style={{ paddingTop: 60 }}>
-      <div className="card" role="alert">
-        <h1 className="titulo">{titulo}</h1>
-        <p className="sub">{texto}</p>
-        <div className="acoes" style={{ marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="card">
+        <Vazio alerta icone={tipo === 'naoEncontrada' ? 'x' : 'alerta'} cor={tipo === 'naoEncontrada' ? '' : 'ml'} titulo={titulo} texto={texto}>
           {tipo !== 'naoEncontrada' && <button type="button" className="btn" onClick={tentar}>Tentar de novo</button>}
-          <a className="btn sec" href="/">Ir para o início</a>
-        </div>
+          <a className={tipo === 'naoEncontrada' ? 'btn' : 'btn sec'} href="/">Ir para o início</a>
+        </Vazio>
       </div>
     </main>
   );

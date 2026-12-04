@@ -1999,3 +1999,64 @@ main:has(> .hd4) { width: calc(100% - 28px); margin-top: 16px; margin-bottom: 11
 .recados .q.vd { background: var(--tg-vd-f); color: var(--tg-vd-t); }
 .recados .q.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
 .recados .q.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ── Entrar (tela 14 da prévia das 23 telas, 03/12): Google | Link por e-mail em abas, no padrão das abas segmentadas. */
+.entrar-abas { display: flex; margin: 0 0 16px; }
+.entrar-abas > button { flex: 1; }
+
+/* ═══ SEÇÃO: Layout novo, etapa 7 (03/12 Thomas aprovou as 23 telas): o miolo das telas ═══
+   @decisao telas 4, 5, 6 e 12 da prévia https://claude.ai/artifact/SHJx6y5XJqP7fXxSpjASMC e escolha "Ícones: Quadrado".
+   @cuidado tudo aqui só vale dentro de .lay-novo ou em peças que só o layout novo desenha (.en3, .des-sanf). */
+
+/* ── Hoje do Acompanhado: barra de energia de tracinhos dentro do cabeçalho azul (cores em lib/energia.js). */
+.en3 .trc { display: flex; gap: 5px; }
+.en3 .trc i { flex: 1; height: 12px; border-radius: 4px; background: rgba(255,255,255,.25); transition: background .3s; }
+.en3 .trc.cheia { filter: drop-shadow(0 0 5px rgba(63,211,138,.55)); }
+
+/* ── Ícone em quadradinho colorido nas linhas de Cadastros e Relatórios (mesmo desenho do .cat-ic e do .des-ic). */
+.lay-novo .icone-cad { width: 36px; height: 36px; border-radius: 10px; background: var(--tg-az-f); color: var(--tg-az-t); }
+.lay-novo .icone-cad.vd { background: var(--tg-vd-f); color: var(--tg-vd-t); }
+.lay-novo .icone-cad.vm { background: var(--tg-vm-f); color: var(--tg-vm-t); }
+.lay-novo .icone-cad.mel { background: var(--tg-mel-f); color: var(--tg-mel-t); }
+
+/* ── Cadastros e listas: dentro do cartão branco, as linhas ficam lisas, separadas pela linha forte. */
+.lay-novo main:has(> :is(.cab, .vt):first-child) > .cartao-l { background: transparent; border: 0; border-bottom: 2px solid var(--n2-sep); border-radius: 0; margin: 0; padding: 12px 2px; }
+.lay-novo main:has(> :is(.cab, .vt):first-child) > a.cartao-l:hover { border-color: var(--n2-sep); }
+.lay-novo main:has(> :is(.cab, .vt):first-child) > .cartao-l + :not(.cartao-l) { margin-top: 14px; }
+
+/* ── Relatórios: as seções que abrem e fecham viram linhas com ícone, sem caixa em volta. */
+.lay-novo main > details.card.rel-sec { background: transparent; border: 0; box-shadow: none; border-bottom: 2px solid var(--n2-sep); border-radius: 0; margin: 0; padding-left: 2px; padding-right: 2px; }
+.lay-novo main > details.card.rel-sec:last-of-type { border-bottom: 0; }
+.rel-sec > summary .icone-cad { color: var(--tg-az-t); font-size: 0; }
+.rel-sec > summary .icone-cad.vd { color: var(--tg-vd-t); }
+.rel-sec > summary .icone-cad.vm { color: var(--tg-vm-t); }
+.rel-sec > summary .icone-cad.mel { color: var(--tg-mel-t); }
+@media print { .rel-sec > summary .icone-cad { display: none; } }
+
+/* ── Desafios: cada pessoa numa faixa de sanfona (a mesma faixa do Painel e da Agenda). */
+.des-sanf { margin-top: 8px; }
+.des-sanf > summary.des-pessoa { list-style: none; cursor: pointer; margin: 0; min-height: 54px; padding: 8px 10px; border-radius: 14px; background: var(--fundo); }
+.des-sanf > summary.des-pessoa::-webkit-details-marker { display: none; }
+.des-sanf[open] > summary.des-pessoa { background: var(--azul-claro); margin-bottom: 10px; }
+.des-sanf > summary .cv { flex: none; width: 22px; display: inline-flex; justify-content: center; color: var(--cinza); transition: transform .15s; }
+.des-sanf[open] > summary .cv { transform: rotate(180deg); }
+:root[data-theme="escuro"] .des-sanf[open] > summary.des-pessoa { background: var(--fundo); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="claro"]) .des-sanf[open] > summary.des-pessoa { background: var(--fundo); } }
+
+/* ── Telas vazias e de erro (telas 22 e 23 da prévia das 23 telas, 03/12): hexágono colorido com ícone, frase curta e o próximo passo.
+   Desenhado por components/Vazio.js. Azul é o padrão; .vd verde ("tudo em dia"); .ml mel (Desafios, criança, erro). */
+.vaz { text-align: center; padding: 22px 12px 10px; }
+.vaz .ic { width: 72px; height: 80px; margin: 0 auto 10px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; background: linear-gradient(160deg, #124A9E, #1a6fe0); color: #fff; }
+.vaz .ic.vd { background: linear-gradient(160deg, #3fd38a, #16a34a); }
+.vaz .ic.ml { background: linear-gradient(160deg, #ffd96a, #f07c12); }
+.vaz b { display: block; font-size: 18px; font-weight: 800; color: var(--texto); }
+.vaz p { margin: 6px auto 14px; max-width: 34em; color: var(--cinza); font-size: var(--f-apoio); line-height: 1.45; }
+.vaz .vaz-ac { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* ── Relatórios no layout novo (tela 5 da prévia das 23 telas): abas em pasta e "PDF" branco no cabeçalho azul. */
+.hd4 .l3 .pdf3 { flex: none; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #fff; color: #1a6fe0; border-color: #fff; font-weight: 800; box-shadow: none; }
+/* @cuidado no papel o fundo azul não sai: o título do cabeçalho precisa ficar escuro para aparecer no PDF. */
+@media print {
+  .hd4 .hd2, .lay-novo main > :is(.cab, .vt):first-child { background: none !important; }
+  .hd4 .l3 h1, .lay-novo main > :is(.cab, .vt):first-child :is(h1, h1.titulo, .sub) { color: #000 !important; }
+}

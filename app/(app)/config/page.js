@@ -12,10 +12,11 @@ import { layoutEscolhido } from '@/lib/layout';
 
 export const dynamic = 'force-dynamic';
 
-function Item({ href, icone, titulo, sub }) {
+// @decisao 03/12 Thomas (tela 6 da prévia aprovada): linhas com ícone em quadradinho colorido (cor = az, vd ou mel, as cores das etiquetas).
+function Item({ href, icone, titulo, sub, cor = '' }) {
   return (
     <Link prefetch={false} href={href} className="cartao-l">
-      <span className="icone-cad"><Icone nome={icone} tam={22} /></span>
+      <span className={`icone-cad ${cor}`}><Icone nome={icone} tam={22} /></span>
       <span className="corpo"><b>{titulo}</b><small className="peq-cinza">{sub}</small></span>
       <span className="seta" aria-hidden="true">›</span>
     </Link>
@@ -39,9 +40,9 @@ export default async function Config({ searchParams }) {
       {superAdmin
         ? <Item href="/config/familias" icone="familia" titulo="Grupos" sub={`${adm.data?.length ?? 0} grupos · só você vê`} />
         : <Item href={`/config/familias/${familia.id}`} icone="familia" titulo="Meu grupo" sub={familia.nome} />}
-      <Item href="/config/pessoas" icone="pessoa" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} />
-      {superAdmin && <Item href="/config/relatos" icone="fala" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}
-      {superAdmin && <Item href="/config/contas" icone="pessoa" titulo="Contas para alternar (teste)" sub="Troque de usuário com 2 toques · só você vê" />}
+      <Item href="/config/pessoas" icone="pessoa" cor="vd" titulo="Pessoas" sub={`${n} ${n === 1 ? 'pessoa' : 'pessoas'}`} />
+      {superAdmin && <Item href="/config/relatos" icone="fala" cor="mel" titulo="Relatos dos testadores" sub={nRel ? `${nRel} ${nRel === 1 ? 'novo' : 'novos'}` : 'nenhum novo'} />}
+      {superAdmin && <Item href="/config/contas" icone="sair" titulo="Contas para alternar (teste)" sub="Troque de usuário com 2 toques · só você vê" />}
       {superAdmin && <GuiaChave familiaId={familia.id} ligado={familia.guia_mel === true} />}
       {/* @decisao 30/11 Thomas: chave dos Desafios à mão (antes só nos Ajustes dos desafios). */}
       {superAdmin && <DesafiosChave ligado={familia.desafios_beta === true} />}

@@ -1,6 +1,6 @@
 // @arquivo  AgendaNova.js: a Agenda no layout NOVO (cartão com cabeçalho azul, abas em pasta, sanfona no Dia).
 // @tipo     componente (servidor)
-// @usa      lib/util, components/Icone, components/Avatar, components/Calendario, components/RolagemSemana, components/SegRola, components/SanfonaDia
+// @usa      lib/util, components/Icone, components/Avatar, components/Calendario, components/RolagemSemana, components/SegRola, components/SanfonaDia, components/Vazio
 // @usado-por app/(app)/agenda/page.js (só quando lib/layout diz que o layout é o novo)
 // @decisao  03/12 Thomas aprovou a prévia (versão 15) e disse "pode aplicar": "Agenda", Hoje e "+ Tarefa" na parte branca;
 //           cartão azul com a data, as setas e as abas Dia | Semana | Mês em pasta; faixa de pessoas que rola com bolinha azul;
@@ -11,6 +11,7 @@
 import Link from 'next/link';
 import { addDias, dataLonga, periodoSemana, diaSemana, hhmm, mesAno, inicioMes, fimMes, DIAS } from '@/lib/util';
 import Icone from '@/components/Icone';
+import Vazio from '@/components/Vazio';
 import Avatar from '@/components/Avatar';
 import Calendario from '@/components/Calendario';
 import RolagemSemana from '@/components/RolagemSemana';
@@ -68,7 +69,7 @@ export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lis
 
           {/* ═══ SEÇÃO: Dia ═══ */}
           {v === 'dia' && (lista.length === 0
-            ? <p className="vazio2">Nenhuma tarefa neste dia.</p>
+            ? <Vazio icone="agenda" titulo="Dia livre" texto="Nenhuma tarefa neste dia." />
             : veTodos && !filtroM
               ? (() => {
                 const faixas = [], paineis = [];

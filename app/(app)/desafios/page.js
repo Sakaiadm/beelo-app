@@ -1,6 +1,6 @@
 // @arquivo   desafios/page.js: tela Desafios (opção A, 25/11): Pai/Mãe veem abas Desafios | Mural | Vitrine; os outros veem "Desafios" com abas (e o troféu no menu de baixo, 28/11).
 // @tipo      tela
-// @usa       components/MoedaHex, lib/desafiosDados.js, lib/desafios.js, lib/sugestoesDesafio.js, components/DesafiosTopo, DesafiosVazio, SugerirDesafio, app/acoes-desafios.js; tabelas ra_desafio*, ra_premios, ra_cofrinho*
+// @usa       components/MoedaHex, lib/desafiosDados.js, lib/desafios.js, lib/sugestoesDesafio.js, components/DesafiosTopo, lib/layout, DesafiosVazio, SugerirDesafio, app/acoes-desafios.js; tabelas ra_desafio*, ra_premios, ra_cofrinho*
 // @usado-por menu de baixo (Desafios), cartões do Hoje e do Painel
 // @cuidado   Abas e "Ajustes" só no ramo do gestor (Ajustes fica discreto no pé). Sem setinha de voltar para Pai/Mãe; o filho mantém a setinha.
 //            Desligado: gestor vê o cartão "Ligar os desafios"; os outros vão para /hoje. Sugestão da criança: tabela ra_desafio_sugestoes (SQL 0028).
@@ -27,6 +27,8 @@ import Form from '@/components/Form';
 import ConfirmarBotao from '@/components/ConfirmarBotao';
 import ComoFunciona, { ComoFuncionaBotao } from '@/components/ComoFunciona';
 import DesafiosTopo from '@/components/DesafiosTopo';
+import { layoutNovo } from '@/lib/layout';
+import Vazio from '@/components/Vazio';
 import DesafiosVazio from '@/components/DesafiosVazio';
 import SugerirDesafio from '@/components/SugerirDesafio';
 import Comemorar from '@/components/Comemorar';
@@ -64,6 +66,7 @@ const precisaDecidir = (d) => !d.descansando_em && (d.dia_bom_pct ?? 100) < 100 
 export default async function Desafios({ searchParams }) {
   const sp = await searchParams;
   const { supabase, eu, membros, gestor, familia, superAdmin } = await exigirMembro();
+  const novo = await layoutNovo(superAdmin);
 
   if (!desafiosLigados(familia)) {
     if (!gestor) redirect('/hoje');
@@ -206,18 +209,23 @@ export default async function Desafios({ searchParams }) {
 
         {nenhum && <DesafiosVazio itens={itensVazio} />}
 
-        {pessoas.filter((m) => deQuem(m.id).length > 0).map((m) => {
+        {pessoas.filter((m) => deQuem(m.id).length > 0).map((m, i) => {
           const ds = deQuem(m.id);
+          // @decisao 03/12 Thomas (tela 4 da prévia aprovada): no layout novo cada pessoa é uma faixa de sanfona (abre e fecha).
+          // Começa aberta a primeira e quem tem algo para decidir; no layout Atual fica tudo aberto, como era.
+          const Caixa = novo ? 'details' : 'section';
+          const Faixa = novo ? 'summary' : 'div';
           // @regra 26/11 Thomas: ideal 1 por pessoa, no máximo 2 (o desafio que descansa não conta). O banco também confere.
           const nAtivos = ds.filter(contaNoLimite).length;
           return (
-            <section key={m.id}>
-              <div className="des-pessoa">
+            <Caixa key={m.id} className={novo ? 'des-sanf' : undefined} open={novo ? (i === 0 || ds.some(precisaDecidir)) : undefined}>
+              <Faixa className="des-pessoa">
                 <Avatar nome={m.nome} cor={m.cor} url={urls[m.avatar]} avatar={m.avatar} tam={34} />
                 <b>{m.nome}{m.id === eu.id ? ' (você)' : ''}</b>
                 <small className="peq-cinza">{nAtivos} de {MAX_POR_PESSOA} desafios</small>
                 {m.perfil !== 'j' && <Link prefetch={false} href={`/desafios/cofrinho?m=${m.id}`} style={{ textDecoration: 'none' }}><Saldo m={m} saldo={saldo[m.id]} /></Link>}
-              </div>
+                {novo && <span className="cv" aria-hidden="true"><Icone nome="baixo" tam={20} /></span>}
+              </Faixa>
               {ds.map((d) => (
                 <DesafioCartao key={d.id} d={d} p={d.atual} pf={m.perfil} energia animar={m.id === eu.id}>
                   {precisaDecidir(d) && <DecidirSemana d={d} pf={m.perfil} quem={m.id === eu.id ? '' : m.nome} />}
@@ -238,7 +246,7 @@ export default async function Desafios({ searchParams }) {
                   <p className="des-limite">O ideal é 1 por vez. O segundo é um extra.</p>
                 </>
               ) : <p className="des-limite">{m.nome} já tem {MAX_POR_PESSOA} desafios. Menos é mais: termine ou troque um para começar outro.</p>}
-            </section>
+            </Caixa>
           );
         })}
 
@@ -288,7 +296,9 @@ export default async function Desafios({ searchParams }) {
             : pf !== 'c' && d.criado_por === eu.id && <div className="des-acoes"><ConfirmarBotao acao={encerrarDesafio} campos={{ id: d.id }} rotulo="Encerrar" titulo="Encerrar desafio?" nome={d.titulo} pergunta="O que você já conquistou continua guardado. Trocar de desafio no meio do ciclo vale 1 vez por semana." sim="Sim, encerrar" icone="bloquear" /></div>}
         </DesafioCartao>
       ))}
-      {meus.length === 0 && <div className="card vazio">{pf === 'c' ? 'Ainda não tem desafio. Combine um com seus responsáveis!' : 'Você ainda não tem desafio.'}</div>}
+      {meus.length === 0 && (novo
+        ? <Vazio icone="trofeu" cor="ml" titulo={pf === 'c' ? 'Ainda não tem desafio' : 'Você ainda não tem desafio'} texto={pf === 'c' ? 'Combine um com seus responsáveis!' : 'Um desafio por semana, com prêmio combinado.'} />
+        : <div className="card vazio">{pf === 'c' ? 'Ainda não tem desafio. Combine um com seus responsáveis!' : 'Você ainda não tem desafio.'}</div>)}
       {pf !== 'c' && meus.length === 0 && <Link prefetch={false} className="btn sec bloco" style={{ borderStyle: 'dashed', marginBottom: 16 }} href="/desafios/novo"><Icone nome="mais" tam={18} />Escolher meu desafio</Link>}
       {pf === 'c' && meus.length === 0 && paraSugerir.length > 0 && <SugerirDesafio itens={paraSugerir} esperando={sugsMinhas.map((x) => x.titulo)} />}
       {cartaoFamilia}
