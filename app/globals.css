@@ -294,9 +294,6 @@ section:first-child > .ajuda-sec { margin-top: 0; }
 .grade-cat button .cat-ic { width: 30px; height: 30px; border-radius: 9px; }
 .grade-cat button .cat-ic svg { color: inherit; }
 /* 04/12 (Thomas): categoria obrigatória. Botão Salvar desligado e aviso logo acima. */
-.aviso-cat { margin: 12px 0 0; font-size: var(--f-apoio); font-weight: 800; color: #b45309; }
-:root[data-theme="escuro"] .aviso-cat { color: #f6c27a; }
-:root:not([data-theme="claro"]) .aviso-cat { color: #f6c27a; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 374px) { .grade-cat { gap: 5px; } .grade-cat button { font-size: var(--f-etq); letter-spacing: -.1px; } }
 @media (min-width: 480px) { .grade-cat button { font-size: var(--f-etq); } }
@@ -1421,6 +1418,12 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .cat-campo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
 .cat-campo svg { color: var(--azul); flex: none; }
 .cat-campo span { flex: 1; }
+/* @cuidado o quadradinho do ícone não pode esticar: ".cat-campo span" acima vencia o "flex: none" do .cat-ic. */
+.cat-campo .cat-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; }
+/* @decisao 05/12 Thomas (caminho 1): sem categoria, o toque no Salvar traz a pessoa até aqui. Contorno mel e um brilho que some sozinho. */
+.cat-campo.falta { border-color: var(--mel); box-shadow: 0 0 0 3px var(--mel-fundo); animation: cat-pisca 1.1s ease-out 1; }
+@keyframes cat-pisca { 0% { box-shadow: 0 0 0 0 rgba(245,184,46,0); } 30% { box-shadow: 0 0 0 7px rgba(245,184,46,.45); } 100% { box-shadow: 0 0 0 3px var(--mel-fundo); } }
+@media (prefers-reduced-motion: reduce) { .cat-campo.falta { animation: none; } }
 .cat-painel { margin-top: 8px; padding: 10px; border: 1.5px solid var(--borda); border-radius: 14px; background: var(--cartao); }
 
 /* @cuidado 01/12 correção: grade nunca passa da largura (colunas minmax(0,1fr)); em tela estreita usa menos colunas e o texto quebra */
