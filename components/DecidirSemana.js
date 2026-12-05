@@ -18,7 +18,7 @@ export default function DecidirSemana({ d, pf = 'j', quem = '' }) {
     <Form acao={decidirSemana}>
       <input type="hidden" name="id" value={d.id} /><input type="hidden" name="decisao" value={decisao} />
       <button className={`btn bloco${sec ? ' sec' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start', height: 'auto', padding: '10px 14px', textAlign: 'left' }}>
-        <b>{rotulo}</b><small style={{ fontWeight: 500, opacity: .85 }}>{detalhe}</small>
+        <b>{rotulo}</b><small style={{ fontWeight: 500 }}>{detalhe}</small>
       </button>
     </Form>
   );

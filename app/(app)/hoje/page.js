@@ -217,7 +217,11 @@ export default async function Hoje({ searchParams }) {
           {novo && dia !== hoje && <Link prefetch={false} className="btn sec peq" style={{ marginBottom: 10 }} href={`/hoje${veTodos ? `?m=${alvo.id}` : ''}`}>Voltar para hoje</Link>}
           {novo && pessoasFaixa}
           {crianca ? (
-            [...pendentesAntes, ...semHora, ...comHora].map((x) => <Tarefa key={x.o.id} {...props(x)} />)
+            /* @decisao 04/12 Thomas (prévia das correções, D9 A): no Hoje da criança, o que falta fazer vem primeiro e as feitas vão para o fim da lista, sem título. */
+            <>
+              {[...pendentesAntes, ...semHora, ...comHora].filter((x) => !x.st.startsWith('cumprida')).map((x) => <Tarefa key={x.o.id} {...props(x)} />)}
+              {[...pendentesAntes, ...semHora, ...comHora].filter((x) => x.st.startsWith('cumprida')).map((x) => <Tarefa key={x.o.id} {...props(x)} />)}
+            </>
           ) : <>
             {pendentesAntes.length > 0 && <>
               <div className="grupo-titulo">Ficou de outro dia</div>

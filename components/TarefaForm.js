@@ -303,10 +303,10 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
           {gestor && adiar && <label className="check"><input type="checkbox" name="adiar_livre" value="1" checked={livre} onChange={(e) => setLivre(e.target.checked)} /><span>Pode adiar 1 dia sem pedir<small>Uma vez por semana. Você só recebe o aviso.</small></span></label>}
           {gestor && <label className="check"><input type="checkbox" name="exige_justificativa" value="1" checked={justif} onChange={(e) => setJustif(e.target.checked)} /><span>Exige justificativa se atrasar{justif && <small>Sem ela, a tarefa atrasada não conclui.</small>}</span></label>}
           <label className="check"><input type="checkbox" name="prioritaria" value="1" checked={prio} onChange={(e) => setPrio(e.target.checked)} /><span>Prioritária <Icone nome="bandeira" tam={16} cor="var(--prio)" />{prio && <small>Vem primeiro na lista.</small>}</span></label>
-          {prio && comHora && (
+          {comHora && (
             <div>
-              <label style={{ marginTop: 0 }}>Lembrete extra</label>
-              <LembreteExtra inicial={t?.lembrete_min} />
+              <label style={{ marginTop: 0 }}>Lembrete</label>
+              <Lembrete inicial={t?.lembrete_min} />
             </div>
           )}
         </div>}
@@ -319,13 +319,14 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
   );
 }
 
-// Lembrete extra: 4 opções lado a lado (Raio-X V6: até 5 opções, sem lista suspensa).
-function LembreteExtra({ inicial }) {
-  const [v, setV] = useState(String(inicial || 15));
-  const ops = [['15', '15 min'], ['30', '30 min'], ['60', '1 h'], ['0', 'Nenhum']];
+// Lembrete (D5, prévia das correções, 04/12): 5 opções lado a lado, para toda tarefa com horário (Raio-X V6: sem lista suspensa).
+// "Nenhum" deixa o campo vazio (sem lembrete). "Na hora" é 0 minutos: o aviso sai no horário marcado.
+function Lembrete({ inicial }) {
+  const [v, setV] = useState(inicial == null ? '' : String(inicial));
+  const ops = [['', 'Nenhum'], ['0', 'Na hora'], ['15', '15 min'], ['30', '30 min'], ['60', '1 h']];
   return (
     <>
-      <div className="seg" role="radiogroup" aria-label="Lembrete extra">
+      <div className="seg ajusta" role="radiogroup" aria-label="Lembrete">
         {ops.map(([k, r]) => <button key={k} type="button" role="radio" aria-checked={v === k} className={v === k ? 'on' : ''} onClick={() => setV(k)}>{r}</button>)}
       </div>
       <input type="hidden" name="lembrete_min" value={v} />

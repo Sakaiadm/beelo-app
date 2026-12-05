@@ -108,6 +108,8 @@ Agrupadas pelo assunto (arquivo que chama entre parênteses):
 | 0048 | Sessão numa ida só (desempenho, 04/12): a função `ra_sessao()` devolve de uma vez o que o topo de toda tela precisa (a pessoa, o grupo, as pessoas, avisos não lidos, administrador geral e e-mails), com as mesmas regras do RLS. Não muda tabelas nem dados; sem ela o app usa as 7 consultas de antes. Independente das 0044 a 0047: pode rodar antes ou depois. |
 | 0049 | Segurança (auditoria de 03/12): funções `ra_*` só para quem entrou, token do Painel de Preços só por e-mail, travas do grupo (`ra_familia_travas`), dono do lançamento de tempo de tela, e-mail único sem diferenciar maiúscula, limite de relatos e hora da foto (`ra_foto_hora`). Detalhes na seção "Segurança do banco". @cuidado O bloco 1 dela abriu as funções internas para quem está logado: a 0050 fecha. Se esta rodar de novo, rodar a 0050 de novo logo depois. |
 | 0050 | Fecha de novo as funções internas que a 0049 abriu para quem está logado (`ra_moedas_dia`, `ra_desafio_premiar`, `ra_notificar`, `ra_push_definir_segredo` e as outras da lista no arquivo) e todas as funções de gatilho; deixa a fila de avisos aberta para a VPS, incluindo `ra_push_fila` e `ra_push_concluir2` da 0045. Só permissões: nenhuma função ou tabela muda. Rodar DEPOIS da 0049; antes ou depois das 0044 a 0047 dá o mesmo resultado. Seguro rodar de novo. |
+| 0051 | T14 e D5 (prévia de 04/12). Quem justificou recebe o aviso "Justificativa aceita: …" ou "Justificativa não aceita: …" (`ra_avaliar_justificativa`, leva para Hoje). O lembrete de tarefa com horário vale para toda tarefa (sem o filtro de Prioritária) e aceita "Na hora" (`lembrete_min = 0`, na constraint `ra_tarefas_lembrete_min_chk`; `ra_gerar_lembretes`). Não apaga nem muda dado de família. Rodar antes do comando da VPS. Seguro rodar de novo. |
+| 0052 | Registra o que já existia em produção e não estava nas migrações (T39, 04/12): coluna `ra_membros.sexo` com a regra `ra_membros_sexo_check`, e a retirada das permissões do visitante (anon) nas tabelas de dados. Em produção não muda nada (conferido só de leitura em 05/12), então não precisa rodar lá. Seguro rodar de novo. |
 
 ⚠️ Ordem importa: algumas migrações dizem no cabeçalho "rode ANTES do app novo" (0021 A, 0022) ou "SÓ DEPOIS" (0020). Leia a primeira linha de cada arquivo antes de rodar.
 
@@ -154,3 +156,11 @@ Os testes de tela (a bateria em `testes/bateria/`, com o app de verdade em cima 
 - @regra Painel de Preços (outro app no mesmo banco): `obter_token_painel_por_email` não devolve mais o token, só envia por e-mail (1 envio a cada 10 min, tabela `painel_token_envios`); `assinar_boletim_token` só devolve o token na primeira inscrição.
 - @regra `lib/contas.js` (troca de conta, só administrador geral): a conta guardada no aparelho some depois de 7 dias sem uso.
 - Os itens A1 e M2 (moedas de tarefa própria, meta do desafio próprio) estão na migração 0044.
+
+## Lembrete e justificativa (SQL 0051, 04/12)
+@decisao 04/12 Thomas (prévia das correções: T14 "aceita" e "não aceita"; D5 "Lembrete" com 5 opções).
+- **Aviso da justificativa** (T14): `ra_avaliar_justificativa` guarda a resposta e manda o aviso para quem justificou (`para_membro` = `ra_ocorrencias.membro_id`), com link para `/hoje`. Só Pai e Mãe da mesma família decidem.
+- **Lembrete de tarefa com horário** (D5): vale para toda tarefa, não só a Prioritária. `lembrete_min` nulo = sem lembrete; `0` = "Na hora"; 15, 30 ou 60 = minutos antes do horário.
+- **Janelas de `ra_gerar_lembretes`**: "Na hora" avisa de 0 a 30 min depois do horário, com "Está na hora: …" (sem "(às HH:MM)"). Os outros avisam de `min` antes até o horário, com "Daqui a …: … (às HH:MM)". Cada ocorrência avisa uma vez (`lembrete_em`).
+- @cuidado a constraint `ra_tarefas_lembrete_min_chk` precisa aceitar o 0 antes de o app novo gravar "Na hora": rode a 0051 antes do comando da VPS.
+- Conferido numa cópia do banco (05/12), em transação desfeita: "Na hora" avisou 1 min depois do horário, o de 15 min avisou 5 min antes, e nada avisou fora da janela.

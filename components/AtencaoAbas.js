@@ -160,6 +160,7 @@ export default function AtencaoAbas({ prioritarias = [], pessoas = [], andamento
               {r.definido && <><dt><I d={D.relogio} />Definido</dt><dd>{r.definido}</dd></>}
               {tipo === 'verd' && r.marcada && <><dt><I d={D.relogio} />Marcada</dt><dd>{r.marcada}</dd></>}
               {r.criadoPor && <><dt>Criado por</dt><dd>{r.criadoPor}</dd></>}
+              {r.detalhes && <dd className="just txt"><b>Detalhes</b><span>{r.detalhes}</span></dd>}
               {r.justificativa && <dd className="just"><b>Justificativa</b><span>{r.justificativa}</span></dd>}
             </dl>
             {r.fotoUrl && <a href={r.fotoUrl} target="_blank" rel="noreferrer" className="foto2"><img src={r.fotoUrl} alt={`Foto de ${r.titulo}`} /></a>}

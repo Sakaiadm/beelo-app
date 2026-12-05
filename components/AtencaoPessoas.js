@@ -142,6 +142,7 @@ export default function AtencaoPessoas({ prioritarias = [], pessoas = [], podeCo
             {r.definido && <><dt><I d={D.relogio} />Definido</dt><dd>{r.definido}</dd></>}
             {tipo === 'verd' && r.marcada && <><dt><I d={D.relogio} />Marcada</dt><dd>{r.marcada}</dd></>}
             {r.criadoPor && <><dt>Criado por</dt><dd>{r.criadoPor}</dd></>}
+            {r.detalhes && <dd className="just txt"><b>Detalhes</b><span>{r.detalhes}</span></dd>}
             {r.justificativa && <dd className="just"><b>Justificativa</b><span>{r.justificativa}</span></dd>}
           </dl>
           {r.fotoUrl && <a href={r.fotoUrl} target="_blank" rel="noreferrer" className="at-foto" style={{ marginTop: 10, height: 'auto', display: 'block', overflow: 'hidden' }}><img src={r.fotoUrl} alt={`Foto de ${r.titulo}`} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', display: 'block' }} /></a>}

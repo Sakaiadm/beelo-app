@@ -51,7 +51,7 @@ Toda tela com login passa por `app/(app)/layout.js` (topo, menu, avisos) e come�
 | `/login` | `app/login/page.js` | tela de login: entrar com Google ou receber um link de entrada por e-mail (sem senha); o convite mostra quem convidou e o grupo. | — |
 | `/` | `app/page.js` | raiz "/": decide se vai para Painel, Hoje ou Sem acesso. | — |
 | `/privacidade` | `app/privacidade/page.js` | página pública da política de privacidade. | — |
-| `/sem-acesso` | `app/sem-acesso/page.js` | tela para quem entrou mas ainda não tem cadastro numa família. | — |
+| `/sem-acesso` | `app/sem-acesso/page.js` | tela para quem entrou sem acesso: ainda sem cadastro numa família, ou com a conta ou o grupo desativado ("Seu acesso está desativado" ou "Este grupo está desativado", T5). | — |
 | `/termos` | `app/termos/page.js` | página pública dos termos de uso. | — |
 
 **Filtro do cartão Hoje no Painel (regra):** `components/FiltroHoje.js` põe abas por pessoa (Todos, cada pessoa, Eu) e a lista Categoria. A escolha vai no endereço (`/painel?hp=pessoa&hc=categoria`) e só filtra o cartão Hoje; os números do topo seguem contando tudo. Sem escolha, nada muda.
@@ -144,3 +144,13 @@ Desejos para aprovar e prêmios para entregar viram linhas do cartão "Precisa d
 - **Desejo (N22):** tocar numa ideia da lista envia, com "Desfazer" por 5 s (`components/SugerirDesejo.js`).
 - **Vitrine (N23):** cada sugestão de prêmio tem um "+" que acrescenta na hora (`components/NovoPremio.js`); tocar no nome abre o formulário.
 - **Cadastros (N24):** a linha "Pessoas" tem o botão "+ Pessoa" (`app/(app)/config/page.js`).
+
+## Correções da prévia (04/12, SQL 0051)
+@decisao 04/12 Thomas (prévia das correções: T5 A, T9 A, T12 A, T34 (sino, Agenda Mês e Desafios: sim; letra das bolinhas claras: não), D5 B, D9 A, Ajuda).
+- **Acesso desativado** (T5): `/sem-acesso` mostra "Seu acesso está desativado" (a pessoa foi desativada no grupo) ou "Este grupo está desativado" (o grupo está desativado, e `ra_eu` não devolve a pessoa). `lib/sessao.js` devolve `desativado` como `'pessoa'` ou `'grupo'`. Nada é apagado; a saída é o botão "Entrar com outro e-mail" (`POST /auth/sair`).
+- **"Pedir mais tempo" dentro da tarefa** (T9): na tarefa "Lançar tempo de tela" da tela Hoje, a criança vê o link "Pedir mais tempo" embaixo do formulário. Toca e abre o pedido (`PropostaForm`) ali mesmo, em vez de mandar para a aba Tela (`components/Tarefa.js`).
+- **Detalhes primeiro** (T12): a descrição da tarefa é a primeira linha dos detalhes, e aparece também nas linhas do Painel "Precisa da sua atenção" (`lib/atencao.js` devolve `detalhes`; `AtencaoAbas.js` e `AtencaoPessoas.js` mostram antes da justificativa).
+- **Sino, Agenda e Desafios** (T34): a bolinha do sino tem fundo vermelho (`.selo`, `#d6363c`); os dias em vermelho da Agenda Mês usam o token `--n2-verm-txt` (um tom mais escuro no claro e mais claro no escuro, para ler bem); os textos pequenos dos Desafios perderam a transparência (`components/DecidirSemana.js`). A letra das bolinhas de cor clara não mudou.
+- **Lembrete em Nova tarefa** (D5): quando a tarefa tem horário, aparece "Lembrete" com Nenhum, Na hora, 15 min, 30 min e 1 h (`components/TarefaForm.js`). Nenhum grava sem lembrete (nulo), nunca 0 (`salvarTarefa` em `app/acoes.js`).
+- **Concluídas no fim** (D9): em Hoje, as tarefas cumpridas da criança ficam depois das pendentes, sem título (`app/(app)/hoje/page.js`).
+- **Ajuda** (`app/(app)/ajuda/page.js`): "Peça na aba Tela" virou "Toque em “Pedir mais tempo”, embaixo da tarefa “Lançar tempo de tela”, e seus responsáveis decidem."; "Ativar avisos neste aparelho" virou "Receber avisos neste aparelho".

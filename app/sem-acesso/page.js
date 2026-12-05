@@ -1,6 +1,6 @@
 // @arquivo  page.js: tela para quem entrou mas ainda não tem cadastro numa família.
 // @tipo     tela
-// @usa      lib/sessao, components/Form, app/acoes, lib/contato
+// @usa      lib/sessao, components/Form, app/acoes, lib/contato, rota /auth/sair (botão "Entrar com outro e-mail")
 // @usado-por Next.js (rota /sem-acesso)
 import { sessao } from '@/lib/sessao';
 import { redirect } from 'next/navigation';
@@ -21,6 +21,24 @@ export default async function SemAcesso() {
   const outroEmail = convite && convite !== meu;
   const aberto = process.env.CADASTRO_ABERTO === '1';
   const zap = CONTATO.whatsapp.replace(/\D/g, '');
+  // @regra T5 (prévia das correções, 04/12): acesso tirado ou grupo desativado tem tela própria, curta. Nada de "crie seu grupo" aqui.
+  if (s.desativado) {
+    return (
+      <main className="estreito" style={{ paddingTop: 60 }}>
+        <div className="card">
+          {s.desativado === 'grupo' ? (<>
+            <h1 className="titulo">Este grupo está desativado</h1>
+            <p className="sub">Nada foi apagado. Para voltar a usar o beelo, fale com a gente.</p>
+            <p className="sub" style={{ margin: 0 }}>WhatsApp: <a href={`https://wa.me/55${zap}`}>{CONTATO.whatsapp}</a><br />E-mail: <a href={`mailto:${CONTATO.email}`}>{CONTATO.email}</a></p>
+          </>) : (<>
+            <h1 className="titulo">Seu acesso está desativado</h1>
+            <p className="sub">Nada foi apagado. Para voltar a usar o beelo, fale com quem organiza o grupo.</p>
+          </>)}
+          <form action="/auth/sair" method="post" style={{ marginTop: 16 }}><button className="btn sec">Entrar com outro e-mail</button></form>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="estreito" style={{ paddingTop: 60 }}>
       {outroEmail ? (

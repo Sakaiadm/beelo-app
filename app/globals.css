@@ -1,3 +1,8 @@
+/* @arquivo  globals.css: cores (tokens em :root, com o modo escuro), letras, telas e componentes de todo o beelo.
+   @tipo     infra
+   @usa      nada (só CSS)
+   @usado-por app/layout.js (todas as telas)
+   @cuidado  as cores ficam nos tokens de :root; o modo escuro repete as mesmas variáveis. Ao trocar um token, confira os dois temas. */
 /* Lote 1 (Raio-X V1 e V8): seis tamanhos de letra, todos em rem, para acompanhar o tamanho de letra do celular.
    Etiqueta 12,5 · Apoio 14 · Texto 16 · Título de cartão 18 · Título de tela 24 · Número 32. */
 :root {
@@ -50,7 +55,7 @@ button, input, select, textarea { font: inherit; }
 .menu a.ativo { background: #fff; color: #1a6fe0; font-weight: 700; }
 .quem { display: flex; align-items: center; gap: 8px; color: #fff; font-size: var(--f-apoio); }
 .icone-btn { position: relative; width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: #fff; text-decoration: none; }
-.selo { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: #e5484d; color: #fff; font-size: var(--f-etq); font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.selo { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: #d6363c; color: #fff; font-size: var(--f-etq); font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 90px; }
 main.estreito { max-width: 640px; }
@@ -427,6 +432,12 @@ body:has(.progresso.on) main { opacity: .6; transition: opacity .15s .25s; }
 .tarefa .det { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borda); display: flex; flex-direction: column; gap: 8px; font-size: var(--f-apoio); }
 .tarefa .det .l { display: flex; gap: 10px; }
 .tarefa .det .l span:first-child { width: 92px; flex: none; color: var(--cinza); }
+/* T12: o texto de "Detalhes" respeita as quebras de linha de quem escreveu e não estoura a largura. */
+.tarefa .det .l.txt span:last-child { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+.atn .inf .just.txt span { white-space: pre-line; overflow-wrap: anywhere; }
+/* T9: pedido de mais tempo de tela, aberto dentro da tarefa "Lançar tempo de tela". */
+.pedir-tempo { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--borda); }
+.pedir-tempo > b { display: block; margin-bottom: 2px; }
 .tarefa .det img { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--borda); display: block; }
 @media (prefers-reduced-motion: reduce) { .tarefa .abre svg { transition: none; } }
 
@@ -1687,10 +1698,10 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 /* ═══ SEÇÃO: Layout novo, etapa 1 (02/12 Thomas): cartão "Precisa da sua atenção" em abas + sanfona (components/AtencaoAbas.js) ═══
    @cuidado tudo fica dentro de .atn2, que só aparece com o seletor "Layout do app (teste)" em Novo (só administrador geral).
    O cartão também tem a classe .atn para reaproveitar detalhes já aprovados (.inf, .rb, .qi, .at-leg, .at-bt, .at-msg). */
-:root { --n2-hd-a: #1a6fe0; --n2-hd-b: #4b8ff5; --n2-verm: #e5394b; --n2-verm2: #ff6b7d; --n2-verd: #16a34a; --n2-lar: #f07c12; --n2-sombra: 0 10px 30px -12px rgba(19,32,58,.25); }
-:root[data-theme="escuro"] { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
+:root { --n2-hd-a: #1a6fe0; --n2-hd-b: #4b8ff5; --n2-verm: #e5394b; --n2-verm-txt: #c9283a; --n2-verm2: #ff6b7d; --n2-verd: #16a34a; --n2-lar: #f07c12; --n2-sombra: 0 10px 30px -12px rgba(19,32,58,.25); }
+:root[data-theme="escuro"] { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm-txt: #ff7d8c; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="claro"]) { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
+  :root:not([data-theme="claro"]) { --n2-hd-a: #1d3d78; --n2-hd-b: #2c5fb8; --n2-verm: #ff6678; --n2-verm-txt: #ff7d8c; --n2-verm2: #ff93a0; --n2-verd: #3fd38a; --n2-lar: #ff9a3d; --n2-sombra: 0 10px 30px -12px rgba(0,0,0,.7); }
 }
 .card.atn2 { padding: 0; border: 0; border-radius: 24px; overflow: hidden; box-shadow: var(--n2-sombra); }
 .atn2 .hd2 { padding: 16px 16px 0; background: linear-gradient(160deg, var(--n2-hd-a), var(--n2-hd-b)); color: #fff; }
@@ -1849,8 +1860,8 @@ button.cartao-btn:disabled { opacity: .6; cursor: default; }
 .agn .cal { gap: 5px; }
 .agn .cal a { border: 0; border-radius: 12px; background: var(--fundo); font-weight: 800; }
 .agn .cal a small { color: var(--cinza); }
-.agn .cal a.n1 { background: var(--erro-fundo); color: var(--n2-verm); }
-.agn .cal a.n1 small { color: var(--n2-verm); }
+.agn .cal a.n1 { background: var(--erro-fundo); color: var(--n2-verm-txt); }
+.agn .cal a.n1 small { color: var(--n2-verm-txt); }
 .agn .cal a.n4 { background: var(--n2-verd); color: #fff; }
 .agn .cal a.n4 small { color: #fff; }
 .agn .cal a.hoje { box-shadow: inset 0 0 0 2.5px var(--azul); }
