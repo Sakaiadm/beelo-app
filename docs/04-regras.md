@@ -139,3 +139,10 @@ Na tela Hoje, com todas as tarefas feitas antes das 19h (Brasília), a faixa diz
 - **Letra mínima também em tela estreita** (T36): a menor letra do app é a etiqueta (12,5). Em tela de 320 de largura o menu de baixo não desce mais para 10 (as colunas se ajustam ao tamanho de cada palavra) e a Agenda Semana usa 12,5 na hora, no nome da pessoa, no contador do dia e na legenda.
 - **Nome da pessoa não é cortado** (T36): nas faixas de pessoa do Painel, da Agenda Dia e de Tarefas (`.atn2 .acc2 b`) o nome quebra de linha em vez de terminar em reticências ("Vovó ...").
 - **Esc fecha as folhas** (T37, `components/EscFecha.js`, ligado em `app/(app)/layout.js`): no computador, Esc faz o mesmo que o botão "Voltar" da folha que está por cima (Sugestões, Repetir, Personalizar, Horário e as demais). Um balão de explicação ou de confirmação por cima cuida do próprio Esc, e a folha continua aberta. Folha nova no padrão `.folha` com `.folha-cab > button.folha-volta[aria-label="Voltar"]` já ganha o Esc sem mais nada.
+
+## Correções da prévia (04/12, SQL 0051)
+@decisao 04/12 Thomas (prévia das correções).
+- **Acesso desativado** (T5): quem está sem acesso ativo não entra em nenhuma tela e vê o cartão certo em `/sem-acesso`. Nada é apagado. Para voltar, fala com quem organiza o grupo; um grupo desativado só o administrador geral reativa (`lib/sessao.js`, RPC `ra_eu`).
+- **Quem justificou fica sabendo** (T14): ao aceitar ou não aceitar, a pessoa que justificou recebe "Justificativa aceita: …" ou "Justificativa não aceita: …", que abre Hoje (SQL 0051).
+- **Lembrete para toda tarefa com horário** (D5): Nenhum, Na hora, 15 min, 30 min ou 1 h. "Na hora" avisa no horário, ou até 30 min depois se o envio atrasar; os outros avisam antes do horário. Vale para toda tarefa, não só a Prioritária.
+- **Pedir mais tempo** (T9): só a criança (quem tem a tela restrita) pede mais tempo de tela, dentro da própria tarefa "Lançar tempo de tela". Os responsáveis respondem no Painel.

@@ -31,12 +31,12 @@ const ADOLESCENTE = [
   ['Dia coringa', 'Um dia difícil na semana vira dia coringa e não conta contra você. A semana não se perde por causa dele.', 'desafios'],
   ['Como sugerir um desejo', 'Na aba Desejos, toque em + Desejo, ou escolha uma ideia em Sugestões. Você pode ter até 3 desejos esperando. Seus responsáveis aprovam e definem o preço em semanas. Se não der agora, eles respondem com uma mensagem.', 'premios'],
   ['Quem vê meus desejos e pedidos', 'Só você e seus responsáveis. Seus irmãos não veem os seus desejos nem os seus pedidos de prêmio em aberto. O mural de conquistas pode ser da família toda ou só dos responsáveis e de cada pessoa: quem escolhe são eles.', 'privacidade'],
-  ['Tempo de tela', 'Se estiver ativado para você, a aba Tela mostra o tempo combinado e o realizado. Toque na tarefa “Lançar tempo de tela” e coloque o tempo de ontem (celular e computador). Envie também a foto do relatório de cada aparelho, feita na hora. Precisa de mais tempo num dia? Peça na aba Tela, e seus responsáveis decidem.', 'tela'],
+  ['Tempo de tela', 'Se estiver ativado para você, a aba Tela mostra o tempo combinado e o realizado. Toque na tarefa “Lançar tempo de tela” e coloque o tempo de ontem (celular e computador). Envie também a foto do relatório de cada aparelho, feita na hora. Precisa de mais tempo num dia? Toque em “Pedir mais tempo”, embaixo da tarefa “Lançar tempo de tela”, e seus responsáveis decidem.', 'tela'],
   ['Ideias (a lâmpada)', 'A lâmpada no topo abre as Ideias: dicas curtas para você crescer com a sua rotina. De vez em quando aparece uma faixa com uma ideia em Hoje. Toque no X para fechar ou em Ver ideia para ler. Em Meu perfil você desliga essas dicas.', 'ideias'],
   ['Dicas da Mel', 'Se o guia da Mel estiver ativo no seu grupo, aparecem dicas curtas quando você usa cada tela. Toque em Entendi ou Pular. Em Ajuda › Guia da Mel você recomeça o guia.', 'mel'],
   ['Evolução', 'Mostra como você está indo nesta semana ou neste mês: quantas tarefas fez, quantas no dia certo e o seu melhor dia.', 'evolucao'],
   ['Meu perfil, foto e modo escuro', 'Toque no seu nome ou foto no topo. Lá você escolhe uma foto sua ou um avatar e a sua cor. Vale na hora, sem botão Salvar. Também ativa os avisos no celular e o modo escuro.', 'seu-jeito'],
-  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho e permita. Use Enviar um teste para conferir. O sininho no topo guarda a lista de avisos. Tocar em um aviso o marca como lido. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
+  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Receber avisos neste aparelho e permita. Use Enviar um teste para conferir. O sininho no topo guarda a lista de avisos. Tocar em um aviso o marca como lido. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
 ];
 
 // ═══ SEÇÃO: Perguntas da criança (modo criança, Divertido e Calmo): frases curtas ═══
@@ -84,7 +84,7 @@ const PAIS = [
   ['Tempo de tela', 'Na aba Tela, em “Quem lança tempo de tela”, ative para cada pessoa (e para você). Depois defina o previsto: tempo do celular e do computador e os dias. A pessoa lança o tempo de ontem na tarefa de Hoje, com a foto do relatório de cada aparelho, e você acompanha a diferença.', 'tela'],
   ['Ideias (a lâmpada)', 'A lâmpada no topo abre ideias de conduta: como começar o combinado, o que fazer quando a pessoa resiste ou esquece, adolescentes e o que evitar. A aba Acompanhados mostra o que eles leem. De vez em quando, no Painel, aparece uma faixa com a ideia certa para o momento, no máximo uma por dia. Em Meu perfil você desliga essas dicas.', 'ideias'],
   ['Relatórios', 'Toque no período (Semana, Mês ou Outro) e na pessoa: muda na hora. Categoria e situação ficam em Mais filtros. Toque em cada parte para abrir. O botão Exportar PDF, no fim da tela, gera o relatório para guardar ou imprimir.', 'relatorios'],
-  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Ativar avisos neste aparelho. Faça isso em cada aparelho que quiser. Em Escolher quais avisos, escolha o que avisar. Vale na hora. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
+  ['Avisos neste aparelho', 'Em Meu perfil, no cartão Avisos, toque em Receber avisos neste aparelho. Faça isso em cada aparelho que quiser. Em Escolher quais avisos, escolha o que avisar. Vale na hora. Se você sair da conta, este aparelho para de receber. Quando entrar de novo, os avisos voltam sozinhos.', 'seu-jeito'],
 ];
 
 const ADMIN = [

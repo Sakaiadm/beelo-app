@@ -158,7 +158,9 @@ export async function salvarTarefa(_, fd) {
   }
   // U54: adiar 1 dia sem pedir, uma vez por semana (só com "Pode adiar" ligado).
   reg.adiar_livre = eu.papel === 'gestor' && reg.permite_adiar && fd.get('adiar_livre') === '1';
-  reg.lembrete_min = reg.prioritaria && reg.hora_inicio && [15, 30, 60].includes(Number(fd.get('lembrete_min'))) ? Number(fd.get('lembrete_min')) : null;
+  // Lembrete (D5): 0 = na hora; 15, 30 ou 60 = minutos antes. Vazio ("Nenhum") não guarda nada.
+  const lembrete = fd.get('lembrete_min');
+  reg.lembrete_min = reg.hora_inicio && lembrete !== null && lembrete !== '' && [0, 15, 30, 60].includes(Number(lembrete)) ? Number(lembrete) : null;
   if (fd.get('id') && eu.papel === 'gestor' && reg.responsavel_id === eu.id) { reg.permite_adiar = false; reg.adiar_livre = false; reg.exige_justificativa = false; }
   // @regra Responsável com "Cria tarefa para si" desligada não cria tarefa nova para si mesmo.
   if (eu.papel === 'gestor' && !fd.get('id') && fd.getAll('responsavel').includes(eu.id)) {

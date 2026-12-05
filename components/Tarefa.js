@@ -24,7 +24,7 @@ import Responder from './Responder';
 import { CONFERIR } from '@/lib/respostas';
 import { useFila } from '@/lib/fila';
 import { prepararSom, comemorar } from '@/lib/festa';
-import { RealForm } from './TelaForms';
+import { RealForm, PropostaForm } from './TelaForms';
 
 const ICONE_STATUS = {
   cumprida: ['hoje', 'var(--ok)'], cumprida_atraso: ['hoje', 'var(--ok)'], justificada: ['hoje', 'var(--aviso)'],
@@ -53,6 +53,7 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
   };
   const [aviso, setAviso] = useState('');
   const [aberto, setAberto] = useState(false);
+  const [pedirTempo, setPedirTempo] = useState(false); // T9: o pedido de mais tempo de tela abre dentro da tarefa "Lançar tempo de tela"
   const [quando, setQuando] = useState(hoje ? addDias(hoje, 1) : null); // N20: Adiar já vem em "Amanhã"
   // Sininho (só na Agenda nova): hora do último lembrete, vinda do banco ou do toque agora.
   const [lembradoEm, setLembradoEm] = useState(lembrar?.em || null);
@@ -162,6 +163,8 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
 
       {aberto && (
         <div className="det">
+          {/* @regra T12 (prévia das correções, 04/12): o que foi escrito em "Detalhes" aparece para quem abre a tarefa, antes de tudo. */}
+          {oc.tarefa?.descricao && <div className="l txt"><span>Detalhes</span><span>{oc.tarefa.descricao}</span></div>}
           <div className="l"><span>Dia</span><span>{DIAS[diaSemana(oc.data)].replace(/^./, (c) => c.toUpperCase())}, {oc.data.slice(8, 10)}/{oc.data.slice(5, 7)}</span></div>
           <div className="l"><span>Horário</span><span>{horario}{oc.horario_travado ? ' · definido pelos responsáveis' : ''}</span></div>
           <div className="l"><span>Situação</span><span>{STATUS_TXT[st]}{oc.conferido === 'conferido' ? ' · conferido' : oc.conferido === 'refazer' ? ' · pedido para refazer' : ''}</span></div>
@@ -210,6 +213,14 @@ export default function Tarefa({ oc, st: stServidor, dono, gestor, confere, fami
             : telaPassou
             ? <div className="aviso info" role="status" style={{ marginBottom: 0 }}>Esse dia já passou.{oc.justificativa_status ? '' : ' Justifique o atraso para poder lançar.'}</div>
             : <RealForm eu={oc.membro_id} membroId={oc.membro_id} familia={familia} data={tela.data} previsto={tela.previsto} atual={tela.atual} crianca={tela.crianca} restrito={tela.restrito} aoConcluir={festejar} />}
+          {/* @regra T9 (prévia das correções, 04/12): o Acompanhado pede mais tempo de tela aqui. Os Responsáveis recebem o aviso
+              "Quando propor tempo de tela" e respondem no Painel. Antes o pedido existia, mas não tinha botão em nenhuma tela. */}
+          {tela.restrito && (pedirTempo ? (
+            <div className="pedir-tempo">
+              <b>Pedir mais tempo</b>
+              <PropostaForm hoje={hoje} previsto={tela.previsto} />
+            </div>
+          ) : <button type="button" className="link-mais" onClick={() => setPedirTempo(true)}>Pedir mais tempo</button>)}
         </div>
       )}
       {aba === 'concluir' && (
