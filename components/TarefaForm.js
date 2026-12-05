@@ -16,7 +16,9 @@ import Form from './Form';
 import { salvarTarefa } from '@/app/acoes';
 import { hhmm, CORES_CAT } from '@/lib/util';
 
-// @decisao 04/12 Thomas (prévia): a categoria é obrigatória. Sem categoria escolhida, o botão Salvar fica desligado e aparece o aviso.
+// @decisao 04/12 Thomas (prévia): a categoria é obrigatória.
+// @decisao 05/12 Thomas (prévia "Categoria: aviso discreto", caminho 1): sem aviso de texto e sem Salvar cinza.
+//   O Salvar fica sempre azul; sem categoria, o toque sobe a tela até o campo, abre a grade e o campo brilha em mel uma vez.
 // Cada categoria usa a cor do próprio padrão do app (CORES_CAT), no quadradinho da grade.
 const corCat = (c) => CORES_CAT[c?.cor] || CORES_CAT.cinza;
 import { SUGESTOES, IDADES, ICONE_CAT, ICONE_SEM_CAT, CHEGADAS, resumoSugestao } from '@/lib/sugestoes';
@@ -55,6 +57,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
   const [titulo, setTitulo] = useState(t?.titulo || '');
   const [cat, setCat] = useState(t?.categoria_id || '');
   const [catAberta, setCatAberta] = useState(false);
+  // Caminho 1: "falta" deixa o contorno mel até escolher; "pisca" muda a cada toque para o brilho repetir.
+  const [catFalta, setCatFalta] = useState(0);
   const catAtual = categorias.find((c) => c.id === cat);
   const [hora, setHora] = useState({ i: hhmm(t?.hora_inicio) || '', f: hhmm(t?.hora_fim) || '', n: 0 });
   const comHora = !!hora.i;
@@ -125,6 +129,14 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
   const peso = (x) => pesoNome(x.nome);
   const listaSug = (fCat === SUAS ? suasSug : SUGESTOES).map((x, k) => ({ x, k })).filter(({ x }) => (fCat === SUAS || x.cat === fCat) && (fCat === SUAS || !fIdade || x.idade.includes(fIdade)))
     .sort((a, b) => peso(b.x) - peso(a.x) || a.k - b.k).map(({ x }) => x);
+  // Sobe até o campo Categoria (um pouco abaixo da barra de cima), abre a grade e dá uma vibradinha onde o celular permite.
+  const levarAteCategoria = () => {
+    setCatAberta(true);
+    setCatFalta((n) => n + 1);
+    const el = document.getElementById('categoria');
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
+    try { navigator.vibrate?.(30); } catch { /* sem vibração: tudo bem */ }
+  };
   const voltarPers = () => { if (dias.length === 0) setDias(SEG_SEX); setOpcao('pers'); setFolha('repetir'); };
   return (
     <Form acao={salvarTarefa} className="card">
@@ -251,7 +263,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
       <div>
         <label>Categoria</label>
         {/* @decisao 01/12 Thomas: a categoria abre para baixo, na mesma tela, em grade de ícones (igual às Sugestões). 04/12: sem "Sem categoria"; a categoria é escolhida (obrigatória). "Outros" vem por último. */}
-        <button type="button" id="categoria" className="cat-campo" aria-expanded={catAberta} onClick={() => setCatAberta((v) => !v)}>
+        <button type="button" id="categoria" className={`cat-campo${catFalta && !cat ? ' falta' : ''}`} key={`cat-${catFalta}`} aria-expanded={catAberta} onClick={() => setCatAberta((v) => !v)}>
           {catAtual
             ? <span className="cat-ic" style={{ background: corCat(catAtual)[0], color: corCat(catAtual)[1] }}><Icone nome={ICONE_CAT[catAtual.nome] || 'etiqueta'} tam={20} larg={1.8} /></span>
             : <Icone nome={ICONE_SEM_CAT} tam={20} larg={1.8} />}
@@ -261,7 +273,7 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
         {catAberta && (
           <div className="grade-cat cat-painel" role="radiogroup" aria-label="Categoria">
             {categorias.map((c) => (
-              <button key={c.id} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setCatAberta(false); }}>
+              <button key={c.id} type="button" role="radio" aria-checked={cat === c.id} className={cat === c.id ? 'on' : ''} onClick={() => { setCat(c.id); setCatAberta(false); setCatFalta(0); }}>
                 <span className="cat-ic" style={{ background: corCat(c)[0], color: corCat(c)[1] }}><Icone nome={ICONE_CAT[c.nome] || 'etiqueta'} tam={22} larg={1.8} /></span><span>{c.nome}</span>
               </button>
             ))}
@@ -299,8 +311,8 @@ export default function TarefaForm({ t, filhos, categorias, usos, ultimas, ultim
         <label htmlFor="descricao">Detalhes (opcional)</label>
         <textarea id="descricao" name="descricao" maxLength={1000} defaultValue={t?.descricao || ''} />
       </div>
-      {!cat && <p className="aviso-cat" role="alert">Escolha uma categoria para salvar a tarefa.</p>}
-      <div className="salvar-fixo"><button className="btn bloco" disabled={!cat}>Salvar tarefa</button></div>
+      {/* @regra Caminho 1 (05/12): sem categoria, o Salvar não envia; leva a pessoa até o campo. */}
+      <div className="salvar-fixo"><button className="btn bloco" onClick={(e) => { if (cat) return; e.preventDefault(); levarAteCategoria(); }}>Salvar tarefa</button></div>
     </Form>
   );
 }
