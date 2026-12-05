@@ -22,7 +22,7 @@ import HojeSemana from '@/components/HojeSemana';
 const feitaSt = (st) => st.startsWith('cumprida') || st === 'justificada';
 const atrasadaSt = (st) => st === 'atrasada' || st === 'nao_cumprida';
 
-export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lista, pessoas, eu, filtroM, veTodos, nome, porDia, cartao, novaHref, aviso, avatares, ordem }) {
+export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lista, pessoas, eu, filtroM, veTodos, nome, porDia, cartao, novaHref, aviso, avatares, ordem, ordemDia = ordem }) {
   // ═══ SEÇÃO: Cabeçalho do cartão (data e setas) ═══
   const iniM = inicioMes(d), fimM = fimMes(d);
   const ant = v === 'mes' ? addDias(iniM, -1).slice(0, 8) + '01' : addDias(d, -passo);
@@ -72,14 +72,14 @@ export default function AgendaNova({ v, d, hoje, emHoje, passo, de, ate, qs, lis
               ? (() => {
                 const faixas = [], paineis = [];
                 pessoas.forEach((p) => {
-                  const dela = lista.filter((x) => x.o.membro_id === p.id).sort(ordem);
+                  const dela = lista.filter((x) => x.o.membro_id === p.id).sort(ordemDia);
                   if (!dela.length) return;
                   faixas.push({ id: p.id, rotulo: p.id === eu.id ? 'Eu' : p.nome, avatar: av(p), feitas: dela.filter((x) => feitaSt(x.st)).length, total: dela.length, atrasadas: dela.filter((x) => atrasadaSt(x.st)).length });
                   paineis.push(dela.map(cartao));
                 });
                 return <SanfonaDia faixas={faixas} paineis={paineis} />;
               })()
-              : <div className="lista-n">{[...lista].sort(ordem).map(cartao)}</div>)}
+              : <div className="lista-n">{[...lista].sort(ordemDia).map(cartao)}</div>)}
 
           {/* ═══ SEÇÃO: Semana ═══ */}
           {v === 'semana' && (

@@ -18,7 +18,6 @@ export default function SanfonaDia({ faixas, paineis }) {
       <div key={f.id} className={`pes2${on ? ' on' : ''}`}>
         <button type="button" className="acc2" aria-expanded={on} onClick={() => setAberta(on ? null : f.id)}>
           {f.avatar}<b>{f.rotulo}</b>
-          <span className="fx">{f.feitas} de {f.total}</span>
           <span className="nn verm">{f.atrasadas || ''}</span>
           <span className="cv"><Icone nome="baixo" tam={20} /></span>
         </button>
