@@ -9,7 +9,7 @@ import { acesso, ehAcompanhado } from '@/lib/papeis';
 import { visaoCrianca } from '@/lib/jeito';
 import { ocorrencias, urlsFotos } from '@/lib/dados';
 import Link from 'next/link';
-import { hojeISO, addDias, inicioMes, fimMes, dataLonga, periodoSemana, diaSemana, statusExibido, hhmm, DIAS } from '@/lib/util';
+import { hojeISO, addDias, inicioMes, fimMes, dataLonga, periodoSemana, diaSemana, statusExibido, hhmm, agoraHHMM, DIAS } from '@/lib/util';
 import Icone from '@/components/Icone';
 import Calendario from '@/components/Calendario';
 import Tarefa from '@/components/Tarefa';
@@ -49,6 +49,19 @@ export default async function Agenda({ searchParams }) {
   const de = v === 'dia' ? d : v === 'semana' ? seg : inicioMes(d);
   const ate = v === 'dia' ? d : v === 'semana' ? addDias(seg, 6) : fimMes(d);
   const ordem = (p, q) => (hhmm(p.o.hora_inicio) || '99').localeCompare(hhmm(q.o.hora_inicio) || '99');
+  // @decisao 05/12 Thomas (prévia da Agenda do dia, "pode aplicar"): ordem do dia = atrasadas, prioritária, chegada (só sobe se faltar até 30 min),
+  // com hora, sem hora, concluídas no fim. Vale só para a visão Dia; Semana e Mês continuam por horário.
+  // @cuidado a chegada sobe acima da prioritária só nos 30 min antes do horário (ou depois dele, enquanto não foi feita).
+  const agoraMin = (() => { const [h, m] = agoraHHMM().split(':').map(Number); return h * 60 + m; })();
+  const minutosDe = (h) => { const s = hhmm(h); return s ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5)) : null; };
+  const posicaoDia = (x) => {
+    if (x.st.startsWith('cumprida') || x.st === 'justificada') return 5;
+    if (x.st === 'atrasada' || x.st === 'nao_cumprida') return 0;
+    if (x.o.tarefa?.especial === 'chegada' && x.o.hora_inicio && minutosDe(x.o.hora_inicio) - 30 <= agoraMin) return 1;
+    if (x.o.tarefa?.prioritaria) return 2;
+    return x.o.hora_inicio ? 3 : 4;
+  };
+  const ordemDia = (p, q) => posicaoDia(p) - posicaoDia(q) || ordem(p, q);
   // @decisao D10 (testes de 03/12, Thomas): a tarefa adiada some do dia original (ela já aparece no dia novo). Antes ficava nos dois,
   // com a etiqueta "Adiada" no dia antigo. No banco nada muda: a marca "adiada" continua lá para os Relatórios.
   const lista = (await ocorrencias(supabase, { de, ate, membros: alvo })).map((o) => ({ o, st: statusExibido(o, hoje) })).filter((x) => x.st !== 'adiada');
@@ -95,7 +108,7 @@ export default async function Agenda({ searchParams }) {
     return (<>
       {lembra}
       <AgendaNova v={v} d={d} hoje={hoje} emHoje={emHoje} passo={passo} de={de} ate={ate} qs={qs} lista={lista} pessoas={pessoas} eu={eu}
-        filtroM={filtroM} veTodos={veTodos} nome={nome} porDia={porDia} cartao={cartao} novaHref={novaHref} ordem={ordem} avatares={avatares}
+        filtroM={filtroM} veTodos={veTodos} nome={nome} porDia={porDia} cartao={cartao} novaHref={novaHref} ordem={ordem} ordemDia={ordemDia} avatares={avatares}
         aviso={sp.aviso === 'amanha' ? 'Tarefa salva. Como o horário de hoje já passou, ela começa amanhã.' : ''} />
     </>);
   }
